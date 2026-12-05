@@ -5,18 +5,18 @@ import { hashPassword } from "./auth.js";
 const DEMO_PASSWORD = "Acadience123!";
 
 const STUDENT_PROFILES = [
-  ["Kwame Boateng", "22237205", 96, "#1C3358"],
-  ["Ama Serwaa", "22237118", 84, "#CBCBD7"],
-  ["Kojo Antwi", "22237094", 69, "#1C3358"],
-  ["Efua Asante", "22237156", 92, "#CBCBD7"],
-  ["Yaw Darko", "22237077", 58, "#1C3358"],
-  ["Akosua Frimpong", "22237230", 78, "#CBCBD7"],
-  ["Malik Rahman", "22236988", 47, "#1C3358"],
-  ["Naa Adjei", "22237244", 88, "#CBCBD7"],
-  ["Sena Agbeko", "22237102", 73, "#1C3358"],
-  ["Abena Osei", "22236971", 64, "#CBCBD7"],
-  ["Tunde Adeyemi", "22237260", 56, "#1C3358"],
-  ["Sarah Mwangi", "22237033", 82, "#CBCBD7"],
+  ["Kwame Boateng", "22237205", 96, "#0E1B2E"],
+  ["Ama Serwaa", "22237118", 84, "#0E1B2E"],
+  ["Kojo Antwi", "22237094", 69, "#0E1B2E"],
+  ["Efua Asante", "22237156", 92, "#0E1B2E"],
+  ["Yaw Darko", "22237077", 58, "#0E1B2E"],
+  ["Akosua Frimpong", "22237230", 78, "#0E1B2E"],
+  ["Malik Rahman", "22236988", 47, "#0E1B2E"],
+  ["Naa Adjei", "22237244", 88, "#0E1B2E"],
+  ["Sena Agbeko", "22237102", 73, "#0E1B2E"],
+  ["Abena Osei", "22236971", 64, "#0E1B2E"],
+  ["Tunde Adeyemi", "22237260", 56, "#0E1B2E"],
+  ["Sarah Mwangi", "22237033", 82, "#0E1B2E"],
 ];
 
 function addMinutes(date, minutes) {
@@ -96,7 +96,7 @@ function seed() {
         fields.studentId || null,
         fields.staffId || null,
         fields.title || null,
-        fields.avatarColor || "#1C3358",
+        fields.avatarColor || "#0E1B2E",
       ).lastInsertRowid,
     );
 
@@ -107,7 +107,7 @@ function seed() {
     fullName: "Nana Adjei",
     staffId: "MU-ADM-001",
     title: "Registrar",
-    avatarColor: "#CBCBD7",
+    avatarColor: "#0E1B2E",
   });
   const amaraId = user({
     role: "lecturer",
@@ -116,7 +116,7 @@ function seed() {
     fullName: "Amara Mensah",
     staffId: "MU-L-2041",
     title: "Dr.",
-    avatarColor: "#1C3358",
+    avatarColor: "#0E1B2E",
   });
   const danielId = user({
     role: "lecturer",
@@ -125,7 +125,7 @@ function seed() {
     fullName: "Daniel Owusu",
     staffId: "MU-L-1987",
     title: "Prof.",
-    avatarColor: "#CBCBD7",
+    avatarColor: "#0E1B2E",
   });
   const farahId = user({
     role: "lecturer",
@@ -134,7 +134,7 @@ function seed() {
     fullName: "Farah Nazari",
     staffId: "MU-L-2210",
     title: "Dr.",
-    avatarColor: "#CBCBD7",
+    avatarColor: "#0E1B2E",
   });
 
   const studentIds = [];
@@ -198,10 +198,10 @@ function seed() {
 
   const venueRows = {};
   for (const [name, building, latitude, longitude, radius] of [
-    ["Lecture Hall A", "Engineering Block", 5.65062, -0.18691, 50],
-    ["CS Lab 2", "Technology Wing", 5.65121, -0.18762, 35],
-    ["Auditorium", "Great Hall", 5.64983, -0.18594, 75],
-    ["Seminar Room B", "Science Complex", 5.65196, -0.18841, 30],
+    ["Lecture Hall A", "Engineering Block", 5.65062, -0.18691, 250],
+    ["CS Lab 2", "Technology Wing", 5.65121, -0.18762, 250],
+    ["Auditorium", "Great Hall", 5.64983, -0.18594, 250],
+    ["Seminar Room B", "Science Complex", 5.65196, -0.18841, 250],
   ]) {
     const row = run(
       `INSERT INTO venues (university_id, name, building, latitude, longitude, default_radius)
@@ -428,7 +428,7 @@ function seed() {
     );
   }
 
-  run("INSERT INTO policies (university_id) VALUES (?)", universityId);
+  run("INSERT INTO policies (university_id, default_radius_m) VALUES (?, 250)", universityId);
 
   const audits = [
     ["session.started", "attendance_session", liveSessionId, "CS 301 attendance session started at Lecture Hall A", 0],
@@ -479,5 +479,7 @@ if (process.argv[1] && process.argv[1].endsWith("seed.js")) {
   const result = seedIfEmpty({ force });
   console.log(result.seeded ? "Acadience demo data seeded." : "Database already contains data.");
 }
+
+
 
 

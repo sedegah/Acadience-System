@@ -34,6 +34,12 @@ function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) 
   return <>{children}</>;
 }
 
+function BootGate({ children }: { children: ReactNode }) {
+  const { loading } = useAuth();
+  if (loading) return <PageLoader />;
+  return <>{children}</>;
+}
+
 function ScrollToTop() {
   const location = useLocation();
   useEffect(() => {
@@ -72,6 +78,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
+          <BootGate>
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<SignInPage />} />
@@ -125,6 +132,7 @@ export default function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </BootGate>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

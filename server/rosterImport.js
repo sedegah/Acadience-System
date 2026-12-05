@@ -149,6 +149,25 @@ export async function parseRosterFile({ buffer, filename }) {
     if (ext === "doc") {
       throw new Error("Legacy .doc files are not supported. Save the document as .docx and try again.");
     }
+    const html = (await mammoth.convertToHtml({ buffer })).value;
+    const tableRows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((match) => {
+      return [...match[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) =>
+        cell[1]
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/gi, " ")
+          .replace(/&amp;/gi, "&")
+          .replace(/&lt;/gi, "<")
+          .replace(/&gt;/gi, ">")
+          .replace(/&#39;|&apos;/gi, "'")
+          .replace(/&quot;/gi, '"')
+          .replace(/\s+/g, " ")
+          .trim(),
+      );
+    });
+    if (tableRows.length) {
+      const records = recordsFromRows(tableRows);
+      if (records.length) return dedupe(records);
+    }
     const result = await mammoth.extractRawText({ buffer });
     return dedupe(recordsFromText(result.value));
   }

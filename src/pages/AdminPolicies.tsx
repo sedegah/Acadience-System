@@ -96,7 +96,7 @@ export function AdminPoliciesPage() {
               <div className="field">
                 <label htmlFor="policy-radius">Default geofence radius</label>
                 <select id="policy-radius" className="select" value={form.defaultRadiusM} onChange={(event) => update("defaultRadiusM", Number(event.target.value))}>
-                  {[25, 35, 50, 75, 100, 150].map((radius) => <option key={radius} value={radius}>{radius} m</option>)}
+                  {[25, 50, 100, 150, 200, 250, 300].map((radius) => <option key={radius} value={radius}>{radius} m</option>)}
                 </select>
               </div>
               <div className="field">
@@ -187,3 +187,4 @@ export function AdminPoliciesPage() {
     </div>
   );
 }
+

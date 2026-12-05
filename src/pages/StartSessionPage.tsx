@@ -181,12 +181,12 @@ export function StartSessionPage() {
                     id="session-radius"
                     type="range"
                     min={15}
-                    max={150}
+                    max={300}
                     step={5}
                     value={radius}
                     onChange={(event) => setRadius(Number(event.target.value))}
                   />
-                  <div className="range-ticks"><span>15 m</span><span>50 m</span><span>100 m</span><span>150 m</span></div>
+                  <div className="range-ticks"><span>15 m</span><span>100 m</span><span>200 m</span><span>300 m</span></div>
                 </div>
                 <div className="field">
                   <label htmlFor="session-duration">Duration</label>
@@ -274,3 +274,4 @@ export function StartSessionPage() {
     </div>
   );
 }
+

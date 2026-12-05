@@ -264,10 +264,12 @@ export function LoadingBlock({ label = "Loading" }: { label?: string }) {
 export function PageLoader() {
   return (
     <div className="loading-screen">
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-        <div className="loader" />
-        <div className="eyebrow">Acadience · verifying session</div>
+      <div className="loading-brand">
+        <img src="/brand/acadience-mark-white.png" alt="" className="loading-brand__mark" />
+        <div className="loading-brand__name">Acadience</div>
+        <div className="loading-brand__line"><span /></div>
       </div>
+      <div className="loading-brand__caption">Attendance, intelligently verified.</div>
     </div>
   );
 }

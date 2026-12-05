@@ -51,7 +51,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
         </div>
         <div className="auth-brand__bottom">
           <div>
-            <div style={{ fontWeight: 750, color: "var(--ink)", marginBottom: 3 }}>ACADIENCE / 2026</div>
+            <div style={{ fontWeight: 750, color: "#F5F8FF", marginBottom: 3 }}>ACADIENCE / 2026</div>
             Multi-university attendance infrastructure
           </div>
           <div className="auth-signal">
@@ -70,8 +70,8 @@ function AuthFrame({ children }: { children: ReactNode }) {
             </div>
             <div className="auth-signal__row" style={{ borderTop: "1px solid var(--line-faint)", marginTop: 3, paddingTop: 7 }}>
               <Icon name="Verified" size={12} />
-              <span style={{ color: "var(--ink)", fontWeight: 700 }}>Result: Verified</span>
-              <span style={{ marginLeft: "auto", color: "var(--orange)" }}>100</span>
+              <span style={{ color: "#F5F8FF", fontWeight: 700 }}>Result: Verified</span>
+              <span style={{ marginLeft: "auto", color: "#8FB0D9" }}>100</span>
             </div>
           </div>
         </div>
@@ -249,7 +249,7 @@ export function SignInPage() {
                 className="avatar avatar--sm"
                 style={{
                   "--avatar-bg":
-                    account.role === "admin" ? "#CBCBD7" : "#1C3358",
+                    account.role === "admin" ? "#0E1B2E" : "#1C3358",
                   color: "#ffffff",
                 } as CSSProperties}
               >
@@ -526,4 +526,5 @@ export function RegisterPage() {
     </AuthFrame>
   );
 }
+
 

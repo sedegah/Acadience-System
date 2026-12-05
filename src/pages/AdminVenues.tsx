@@ -205,7 +205,7 @@ export function AdminVenuesPage() {
           <div className="field">
             <label htmlFor="venue-radius">Default geofence radius</label>
             <div className="radius-output"><b>{form.defaultRadius} m</b><span>15–300 m</span></div>
-            <input id="venue-radius" type="range" min={15} max={150} step={5} value={form.defaultRadius} onChange={(event) => setForm((current) => ({ ...current, defaultRadius: event.target.value }))} />
+            <input id="venue-radius" type="range" min={15} max={300} step={5} value={form.defaultRadius} onChange={(event) => setForm((current) => ({ ...current, defaultRadius: event.target.value }))} />
           </div>
           <div className="notice">
             <Icon name="Location" size={15} />
@@ -216,3 +216,4 @@ export function AdminVenuesPage() {
     </div>
   );
 }
+
