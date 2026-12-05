@@ -1,6 +1,7 @@
 import express from "express";
 import { all, one, run, audit, getPolicies } from "../db.js";
 import { requireAuth, requireRole, clientIp, hashPassword, publicUser } from "../auth.js";
+import { requirePermission } from "../access.js";
 import {
   courseMetrics,
   getSession,
@@ -13,7 +14,7 @@ import {
 export const adminRouter = express.Router();
 adminRouter.use((req, res, next) => {
   if (!req.path.startsWith("/admin")) return next();
-  return requireAuth(req, res, () => requireRole("admin")(req, res, next));
+  return requireAuth(req, res, () => requireRole("admin")(req, res, () => requirePermission("admin:access")(req, res, next)));
 });
 
 function mapAudit(row) {

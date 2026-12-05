@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { one, DATA_DIR } from "./db.js";
+import { permissionsFor } from "./access.js";
 
 const secretFile = path.join(DATA_DIR, ".jwt-secret");
 function loadSecret() {
@@ -235,6 +236,7 @@ export function publicUser(row) {
     avatarColor: row.avatar_color,
     selfieVerification: Boolean(row.selfie_verification),
     onboardingCompleted: Boolean(row.onboarding_completed),
+    permissions: permissionsFor(row.role),
     level: row.level || null,
     phone: row.phone || null,
     office: row.office || null,

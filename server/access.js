@@ -80,7 +80,7 @@ export function requirePermission(permission) {
  */
 export function assertTenant(user, row, label = "record") {
   if (!row) return null;
-  if (user?.role !== "admin" && row.university_id !== user.university_id) {
+  if (row.university_id !== user?.university_id) {
     const error = new Error(`That ${label} belongs to another institution.`);
     error.status = 404;
     error.code = "TENANT_MISMATCH";

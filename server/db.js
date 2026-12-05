@@ -267,6 +267,128 @@ export function getPolicies(universityId) {
   return policies;
 }
 
+// Tenant-integrity triggers (RLS-equivalent for SQLite).
+// These stop a row from referencing another institution even if an API query
+// is ever written without a university_id predicate.
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS trg_users_tenant_insert
+  BEFORE INSERT ON users
+  WHEN NEW.department_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM departments d WHERE d.id = NEW.department_id AND d.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: user department'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_users_tenant_update
+  BEFORE UPDATE OF university_id, department_id ON users
+  WHEN NEW.department_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM departments d WHERE d.id = NEW.department_id AND d.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: user department'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_courses_tenant_insert
+  BEFORE INSERT ON courses
+  WHEN (NEW.department_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM departments d WHERE d.id = NEW.department_id AND d.university_id = NEW.university_id
+    ))
+    OR (NEW.lecturer_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.lecturer_id AND u.university_id = NEW.university_id
+    ))
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: course'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_courses_tenant_update
+  BEFORE UPDATE OF university_id, department_id, lecturer_id ON courses
+  WHEN (NEW.department_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM departments d WHERE d.id = NEW.department_id AND d.university_id = NEW.university_id
+    ))
+    OR (NEW.lecturer_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.lecturer_id AND u.university_id = NEW.university_id
+    ))
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: course'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_enrollments_tenant_insert
+  BEFORE INSERT ON enrollments
+  WHEN NOT EXISTS (
+    SELECT 1 FROM courses c JOIN users u ON u.id = NEW.student_id
+    WHERE c.id = NEW.course_id AND c.university_id = u.university_id AND u.role = 'student'
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: enrollment'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_enrollments_tenant_update
+  BEFORE UPDATE OF course_id, student_id ON enrollments
+  WHEN NOT EXISTS (
+    SELECT 1 FROM courses c JOIN users u ON u.id = NEW.student_id
+    WHERE c.id = NEW.course_id AND c.university_id = u.university_id AND u.role = 'student'
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: enrollment'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_sessions_tenant_insert
+  BEFORE INSERT ON attendance_sessions
+  WHEN NOT EXISTS (
+      SELECT 1 FROM courses c WHERE c.id = NEW.course_id AND c.university_id = NEW.university_id
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.lecturer_id AND u.university_id = NEW.university_id
+    )
+    OR (NEW.venue_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM venues v WHERE v.id = NEW.venue_id AND v.university_id = NEW.university_id
+    ))
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: session'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_sessions_tenant_update
+  BEFORE UPDATE OF university_id, course_id, lecturer_id, venue_id ON attendance_sessions
+  WHEN NOT EXISTS (
+      SELECT 1 FROM courses c WHERE c.id = NEW.course_id AND c.university_id = NEW.university_id
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.lecturer_id AND u.university_id = NEW.university_id
+    )
+    OR (NEW.venue_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM venues v WHERE v.id = NEW.venue_id AND v.university_id = NEW.university_id
+    ))
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: session'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_attendance_tenant_insert
+  BEFORE INSERT ON attendance_records
+  WHEN NOT EXISTS (
+      SELECT 1 FROM attendance_sessions s WHERE s.id = NEW.session_id AND s.university_id = NEW.university_id
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.student_id AND u.university_id = NEW.university_id
+    )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: attendance'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_attendance_tenant_update
+  BEFORE UPDATE OF session_id, student_id, university_id ON attendance_records
+  WHEN NOT EXISTS (
+      SELECT 1 FROM attendance_sessions s WHERE s.id = NEW.session_id AND s.university_id = NEW.university_id
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM users u WHERE u.id = NEW.student_id AND u.university_id = NEW.university_id
+    )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: attendance'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_notifications_tenant_insert
+  BEFORE INSERT ON notifications
+  WHEN NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.user_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: notification'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_notifications_tenant_update
+  BEFORE UPDATE OF user_id, university_id ON notifications
+  WHEN NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.user_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: notification'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_audit_tenant_insert
+  BEFORE INSERT ON audit_logs
+  WHEN NEW.actor_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.actor_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: audit actor'); END;
+`);
+
 function ensureColumn(table, column, definition) {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!columns.some((entry) => entry.name === column)) {

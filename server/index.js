@@ -80,9 +80,16 @@ if (fs.existsSync(indexPath)) {
 app.use((err, req, res, next) => {
   console.error(err);
   if (res.headersSent) return next(err);
-  const status = err.status || 500;
+  const tenantViolation =
+    err.code === "SQLITE_CONSTRAINT_TRIGGER" || String(err.message || "").includes("TENANT_VIOLATION");
+  const status = tenantViolation ? 403 : err.status || 500;
   res.status(status).json({
-    error: status === 500 ? "Something went wrong on our side. Please try again." : err.message,
+    error: tenantViolation
+      ? "That action would cross an institution boundary and was blocked."
+      : status === 500
+        ? "Something went wrong on our side. Please try again."
+        : err.message,
+    ...(tenantViolation ? { code: "TENANT_VIOLATION" } : {}),
   });
 });
 

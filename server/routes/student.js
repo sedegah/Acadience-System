@@ -1,6 +1,7 @@
 import express from "express";
 import { all, one, run, audit, getPolicies, notify } from "../db.js";
 import { requireAuth, requireRole, clientIp, publicUser } from "../auth.js";
+import { requirePermission } from "../access.js";
 import { haversineMeters, classifyLocation } from "../geo.js";
 import { parseQrToken, verifyQrToken, createQrToken } from "../qr.js";
 import { broadcast } from "../events.js";
@@ -18,7 +19,7 @@ import {
 export const studentRouter = express.Router();
 studentRouter.use((req, res, next) => {
   if (!req.path.startsWith("/student")) return next();
-  return requireAuth(req, res, () => requireRole("student")(req, res, next));
+  return requireAuth(req, res, () => requireRole("student")(req, res, () => requirePermission("student:access")(req, res, next)));
 });
 
 function acceptedRecord(sessionId, studentId) {

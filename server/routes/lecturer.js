@@ -2,6 +2,7 @@ import express from "express";
 import crypto from "node:crypto";
 import { all, one, run, audit, getPolicies, notify } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
+import { requirePermission } from "../access.js";
 import { createQrToken, qrDataUrl } from "../qr.js";
 import { broadcast, addStream } from "../events.js";
 import { publicOrigin } from "../publicUrl.js";
@@ -28,7 +29,7 @@ import {
 export const lecturerRouter = express.Router();
 lecturerRouter.use((req, res, next) => {
   if (!req.path.startsWith("/lecturer")) return next();
-  return requireAuth(req, res, () => requireRole("lecturer", "admin")(req, res, next));
+  return requireAuth(req, res, () => requireRole("lecturer", "admin")(req, res, () => requirePermission("lecturer:access")(req, res, next)));
 });
 
 function ensureCourse(req, res) {
