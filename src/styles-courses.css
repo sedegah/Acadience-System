@@ -1,0 +1,221 @@
+.course-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 17px;
+  min-height: 286px;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.18s var(--ease), border-color 0.18s ease, background 0.18s ease;
+}
+
+.course-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--ink);
+  background: #5a5d61;
+}
+
+.course-tile__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.course-tile__code {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.course-tile h3 {
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin-top: 4px;
+}
+
+.course-tile p {
+  color: var(--muted-2);
+  font-size: 10.5px;
+  margin-top: 5px;
+}
+
+.course-tile__numbers {
+  display: flex;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-faint);
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.course-tile__numbers b {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.course-tile__numbers span {
+  display: block;
+  color: var(--muted-2);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
+
+.course-tile__chart {
+  margin-top: auto;
+  opacity: 0.9;
+}
+
+.course-tile__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted-2);
+  font-size: 9.5px;
+}
+
+.course-tile__foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.course-tile__open {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.course-summary-strip {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+.course-summary-strip > div {
+  padding: 14px 16px;
+  border-right: 1px solid var(--line-faint);
+  min-width: 0;
+}
+
+.course-summary-strip > div:last-child {
+  border-right: 0;
+}
+
+.course-summary-strip span {
+  display: block;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-weight: 750;
+  color: var(--muted-2);
+  margin-bottom: 4px;
+}
+
+.course-summary-strip b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 620;
+}
+
+.course-summary-strip em {
+  display: block;
+  font-style: normal;
+  color: var(--muted-2);
+  font-size: 9.5px;
+  margin-top: 4px;
+}
+
+.course-summary-strip .progress {
+  margin-top: 8px;
+  height: 6px;
+  border-width: 1px;
+}
+
+.search-box {
+  position: relative;
+  min-width: 240px;
+}
+
+.search-box > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-2);
+  z-index: 1;
+}
+
+.search-box .input {
+  padding-left: 34px;
+  min-height: 37px;
+  font-size: 12px;
+  background: var(--panel);
+}
+
+.schedule-block {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--line-faint);
+  border-radius: 9px;
+  background: rgba(42, 44, 47, 0.12);
+}
+
+.schedule-block__time {
+  min-width: 106px;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  color: var(--orange);
+  border-right: 1px solid var(--line-faint);
+  padding-right: 14px;
+}
+
+.schedule-block b {
+  font-size: 13px;
+}
+
+.schedule-block p {
+  color: var(--muted-2);
+  font-size: 10.5px;
+  margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+  .course-summary-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .course-summary-strip > div:nth-child(2) {
+    border-right: 0;
+  }
+  .course-summary-strip > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line-faint);
+  }
+}
+
+@media (max-width: 720px) {
+  .course-summary-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search-box {
+    width: 100%;
+    min-width: 0;
+  }
+  .course-tile {
+    min-height: 264px;
+  }
+}
