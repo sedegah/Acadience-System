@@ -4,6 +4,8 @@ import { all, one, run, audit, getPolicies, notify } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { createQrToken, qrDataUrl } from "../qr.js";
 import { broadcast, addStream } from "../events.js";
+import { publicOrigin } from "../publicUrl.js";
+import { parseRosterFile, importRoster } from "../rosterImport.js";
 import {
   activeSessionForLecturer,
   courseMetrics,
@@ -214,46 +216,54 @@ function parseCsv(text) {
   });
 }
 
-lecturerRouter.post("/lecturer/courses/:courseId/import", (req, res) => {
+lecturerRouter.post("/lecturer/courses/:courseId/import", async (req, res) => {
   const course = ensureCourse(req, res);
   if (!course) return;
-  const rows = Array.isArray(req.body?.students) ? req.body.students : parseCsv(req.body?.csv);
-  if (!rows.length) return res.status(400).json({ error: "The CSV file did not contain any rows." });
-  if (rows.length > 500) return res.status(413).json({ error: "Import up to 500 students at a time." });
-  const imported = [];
-  const skipped = [];
-  for (const row of rows) {
-    const email = String(row.email || row.university_email || "").trim();
-    const studentId = String(row.student_id || row.studentid || row.id || "").trim();
-    const student = one(
-      `SELECT * FROM users WHERE university_id = ? AND role = 'student'
-         AND (email = ? COLLATE NOCASE OR student_id = ?)`,
-      req.user.university_id,
-      email,
-      studentId,
-    );
-    if (!student) {
-      skipped.push({ email: email || null, studentId: studentId || null, reason: "No matching student" });
-      continue;
+  const university = one("SELECT * FROM universities WHERE id = ?", req.user.university_id);
+  let records = [];
+  try {
+    if (req.body?.fileBase64) {
+      const base64 = String(req.body.fileBase64).replace(/^data:[^;]+;base64,/, "");
+      const buffer = Buffer.from(base64, "base64");
+      if (buffer.length > 12 * 1024 * 1024) {
+        return res.status(413).json({ error: "Upload a document smaller than 12 MB." });
+      }
+      if (!buffer.length) return res.status(400).json({ error: "The uploaded file is empty." });
+      records = await parseRosterFile({ buffer, filename: req.body?.filename || "roster" });
+    } else if (Array.isArray(req.body?.students)) {
+      records = req.body.students.map((row) => ({
+        name: row.name || row.full_name || row.fullName || "",
+        email: row.email || row.university_email || null,
+        studentId: row.studentId || row.student_id || row.id || null,
+      }));
+    } else {
+      records = parseCsv(req.body?.csv).map((row) => ({
+        name: row.name || row.full_name || "",
+        email: row.email || row.university_email || null,
+        studentId: row.student_id || row.studentid || row.id || null,
+      }));
     }
-    if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, student.id)) {
-      skipped.push({ email: student.email, studentId: student.student_id, reason: "Already enrolled" });
-      continue;
-    }
-    run("INSERT INTO enrollments (course_id, student_id) VALUES (?, ?)", course.id, student.id);
-    imported.push({ email: student.email, studentId: student.student_id, name: student.full_name });
+  } catch (error) {
+    return res.status(422).json({
+      error: `The document could not be read: ${error?.message || String(error)}`,
+    });
   }
-  audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
-    actorName: req.user.full_name,
-    action: "enrollment.imported",
-    entityType: "course",
-    entityId: course.id,
-    details: { imported: imported.length, skipped: skipped.length },
+  if (!records.length) {
+    return res.status(400).json({
+      error: "No student records were found. Use columns for name, student ID and/or email.",
+    });
+  }
+  if (records.length > 500) {
+    return res.status(413).json({ error: "Import up to 500 students at a time." });
+  }
+  const result = importRoster({
+    course,
+    university,
+    records,
+    actor: req.user,
     ip: clientIp(req),
   });
-  res.json({ imported, skipped, importedCount: imported.length, skippedCount: skipped.length });
+  res.json(result);
 });
 
 lecturerRouter.get("/lecturer/venues", (req, res) => {
@@ -372,9 +382,12 @@ lecturerRouter.get("/lecturer/sessions/:id/qr", async (req, res) => {
     return res.status(410).json({ error: "This session has ended.", code: "SESSION_ENDED" });
   }
   const qr = createQrToken(owned);
-  const image = await qrDataUrl(qr.token);
+  const origin = publicOrigin(req);
+  const checkinUrl = `${origin}/web-checkin?token=${encodeURIComponent(qr.token)}`;
+  const image = await qrDataUrl(checkinUrl);
   res.json({
     token: qr.token,
+    checkinUrl,
     image,
     issuedAt: new Date(qr.issuedAt).toISOString(),
     expiresAt: new Date(qr.expiresAt).toISOString(),

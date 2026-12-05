@@ -5,18 +5,18 @@ import { hashPassword } from "./auth.js";
 const DEMO_PASSWORD = "Acadience123!";
 
 const STUDENT_PROFILES = [
-  ["Kwame Boateng", "22237205", 96, "#FF6B1A"],
-  ["Ama Serwaa", "22237118", 84, "#C9CCD1"],
-  ["Kojo Antwi", "22237094", 69, "#FF6B1A"],
-  ["Efua Asante", "22237156", 92, "#C9CCD1"],
-  ["Yaw Darko", "22237077", 58, "#FF6B1A"],
-  ["Akosua Frimpong", "22237230", 78, "#C9CCD1"],
-  ["Malik Rahman", "22236988", 47, "#FF6B1A"],
-  ["Naa Adjei", "22237244", 88, "#C9CCD1"],
-  ["Sena Agbeko", "22237102", 73, "#FF6B1A"],
-  ["Abena Osei", "22236971", 64, "#C9CCD1"],
-  ["Tunde Adeyemi", "22237260", 56, "#FF6B1A"],
-  ["Sarah Mwangi", "22237033", 82, "#C9CCD1"],
+  ["Kwame Boateng", "22237205", 96, "#1C3358"],
+  ["Ama Serwaa", "22237118", 84, "#CBCBD7"],
+  ["Kojo Antwi", "22237094", 69, "#1C3358"],
+  ["Efua Asante", "22237156", 92, "#CBCBD7"],
+  ["Yaw Darko", "22237077", 58, "#1C3358"],
+  ["Akosua Frimpong", "22237230", 78, "#CBCBD7"],
+  ["Malik Rahman", "22236988", 47, "#1C3358"],
+  ["Naa Adjei", "22237244", 88, "#CBCBD7"],
+  ["Sena Agbeko", "22237102", 73, "#1C3358"],
+  ["Abena Osei", "22236971", 64, "#CBCBD7"],
+  ["Tunde Adeyemi", "22237260", 56, "#1C3358"],
+  ["Sarah Mwangi", "22237033", 82, "#CBCBD7"],
 ];
 
 function addMinutes(date, minutes) {
@@ -96,7 +96,7 @@ function seed() {
         fields.studentId || null,
         fields.staffId || null,
         fields.title || null,
-        fields.avatarColor || "#FF6B1A",
+        fields.avatarColor || "#1C3358",
       ).lastInsertRowid,
     );
 
@@ -107,7 +107,7 @@ function seed() {
     fullName: "Nana Adjei",
     staffId: "MU-ADM-001",
     title: "Registrar",
-    avatarColor: "#C9CCD1",
+    avatarColor: "#CBCBD7",
   });
   const amaraId = user({
     role: "lecturer",
@@ -116,7 +116,7 @@ function seed() {
     fullName: "Amara Mensah",
     staffId: "MU-L-2041",
     title: "Dr.",
-    avatarColor: "#FF6B1A",
+    avatarColor: "#1C3358",
   });
   const danielId = user({
     role: "lecturer",
@@ -125,7 +125,7 @@ function seed() {
     fullName: "Daniel Owusu",
     staffId: "MU-L-1987",
     title: "Prof.",
-    avatarColor: "#C9CCD1",
+    avatarColor: "#CBCBD7",
   });
   const farahId = user({
     role: "lecturer",
@@ -134,7 +134,7 @@ function seed() {
     fullName: "Farah Nazari",
     staffId: "MU-L-2210",
     title: "Dr.",
-    avatarColor: "#FF6B1A",
+    avatarColor: "#CBCBD7",
   });
 
   const studentIds = [];
@@ -479,3 +479,5 @@ if (process.argv[1] && process.argv[1].endsWith("seed.js")) {
   const result = seedIfEmpty({ force });
   console.log(result.seeded ? "Acadience demo data seeded." : "Database already contains data.");
 }
+
+

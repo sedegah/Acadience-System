@@ -104,17 +104,35 @@ export function verifyJwt(token, expectedType) {
   return payload;
 }
 
-export function signAccessToken(user) {
+export function requestDeviceId(req) {
+  const header = req.headers?.["x-device-id"];
+  const query = req.query?.deviceId;
+  const body = req.body?.deviceId;
+  const value = header || query || body;
+  return value ? String(value).trim().slice(0, 120) : null;
+}
+
+export function signAccessToken(user, deviceId) {
   return signJwt(
-    { sub: String(user.id), role: user.role, email: user.email, universityId: user.university_id },
+    {
+      sub: String(user.id),
+      role: user.role,
+      email: user.email,
+      universityId: user.university_id,
+      did: deviceId || null,
+    },
     "access",
     ACCESS_TTL_SECONDS,
   );
 }
 
-export function signRefreshToken(user) {
+export function signRefreshToken(user, deviceId) {
   return signJwt(
-    { sub: String(user.id), universityId: user.university_id },
+    {
+      sub: String(user.id),
+      universityId: user.university_id,
+      did: deviceId || null,
+    },
     "refresh",
     REFRESH_TTL_SECONDS,
   );
@@ -137,9 +155,9 @@ function cookieString(name, token, maxAge, pathname = "/") {
   return `${name}=${encodeURIComponent(token)}; Path=${pathname}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
-export function setAuthCookies(res, user) {
-  const accessToken = signAccessToken(user);
-  const refreshToken = signRefreshToken(user);
+export function setAuthCookies(res, user, deviceId) {
+  const accessToken = signAccessToken(user, deviceId);
+  const refreshToken = signRefreshToken(user, deviceId);
   res.setHeader("Set-Cookie", [
     cookieString(ACCESS_COOKIE, accessToken, ACCESS_TTL_SECONDS, "/"),
     cookieString(REFRESH_COOKIE, refreshToken, REFRESH_TTL_SECONDS, "/api/auth"),
@@ -187,12 +205,16 @@ export function userFromRequest(req) {
   const token = accessTokenFromRequest(req);
   const payload = verifyJwt(token, "access");
   if (!payload) return null;
+  const deviceId = requestDeviceId(req);
+  if (!payload.did || !deviceId || payload.did !== deviceId) return null;
   return findUserById(payload.sub);
 }
 
 export function userFromRefreshToken(req) {
   const payload = verifyJwt(refreshTokenFromRequest(req), "refresh");
   if (!payload) return null;
+  const deviceId = requestDeviceId(req);
+  if (!payload.did || !deviceId || payload.did !== deviceId) return null;
   return findUserById(payload.sub);
 }
 

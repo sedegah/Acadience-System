@@ -57,8 +57,8 @@ export function Sparkline({
     <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={`spark-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FF6B1A" stopOpacity=".55" />
-          <stop offset="100%" stopColor="#FF6B1A" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--orange)" stopOpacity=".55" />
+          <stop offset="100%" stopColor="var(--orange)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path className="area" d={area} fill={`url(#spark-${gradientId})`} />
@@ -104,8 +104,8 @@ export function TrendChart({
     >
       <defs>
         <linearGradient id={`trend-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FF6B1A" stopOpacity=".32" />
-          <stop offset="100%" stopColor="#FF6B1A" stopOpacity=".015" />
+          <stop offset="0%" stopColor="var(--orange)" stopOpacity=".32" />
+          <stop offset="100%" stopColor="var(--orange)" stopOpacity=".015" />
         </linearGradient>
       </defs>
       {[0, 25, 50, 75, 100].map((tick) => {
@@ -113,22 +113,22 @@ export function TrendChart({
         return (
           <g key={tick}>
             <line x1={padLeft} x2={width - padRight} y1={y} y2={y} className="trend-lines" />
-            <text x={padLeft - 9} y={y + 3} textAnchor="end" fill="#b0b3b7" fontSize="8.5" fontWeight="700">
+            <text x={padLeft - 9} y={y + 3} textAnchor="end" fill="var(--muted-2)" fontSize="8.5" fontWeight="700">
               {tick}
             </text>
           </g>
         );
       })}
       <path d={area} fill={`url(#trend-${gradientId})`} />
-      <path d={line} fill="none" stroke="#FF6B1A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="var(--orange)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       {points.map((point, index) => (
         <g key={`${point.label}-${index}`}>
-          <circle cx={point.x} cy={point.y} r="3.2" fill="#FF6B1A" stroke="#55585C" strokeWidth="2" />
+          <circle cx={point.x} cy={point.y} r="3.2" fill="var(--orange)" stroke="var(--panel)" strokeWidth="2" />
           <text
             x={point.x}
             y={height - 11}
             textAnchor="middle"
-            fill="#c9ccd1"
+            fill="var(--muted-2)"
             fontSize="8"
             fontWeight="650"
           >
@@ -161,3 +161,4 @@ export function AttendanceRing({
     </div>
   );
 }
+

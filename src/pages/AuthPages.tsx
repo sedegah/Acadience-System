@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { homePathForRole, useAuth } from "../lib/auth";
 import { publicConfig } from "../lib/api";
@@ -79,14 +79,10 @@ function AuthFrame({ children }: { children: ReactNode }) {
       <main className="auth-panel">
         <div className="auth-panel__inner">
           <div className="auth-panel__top">
-            <Logo variant="light" size={30} />
+            <Logo variant="dark" size={30} />
             <span className="auth-brand__badge">MU workspace</span>
           </div>
           {children}
-          <div className="auth-legal">
-            Protected by signed JWT sessions · Dynamic QR tokens · Location data is used only to
-            verify attendance and is stored in the audit trail.
-          </div>
         </div>
       </main>
     </div>
@@ -249,7 +245,14 @@ export function SignInPage() {
               onClick={() => useDemo(account)}
               disabled={Boolean(demoLoading) || loading}
             >
-              <span className="avatar avatar--sm" style={{ "--avatar-bg": account.role === "admin" ? "#C9CCD1" : "#FF6B1A" } as React.CSSProperties}>
+              <span
+                className="avatar avatar--sm"
+                style={{
+                  "--avatar-bg":
+                    account.role === "admin" ? "#CBCBD7" : "#1C3358",
+                  color: "#ffffff",
+                } as CSSProperties}
+              >
                 {account.role === "student" ? "ST" : account.role === "lecturer" ? "LE" : "AD"}
               </span>
               <span style={{ minWidth: 0 }}>
@@ -523,3 +526,4 @@ export function RegisterPage() {
     </AuthFrame>
   );
 }
+

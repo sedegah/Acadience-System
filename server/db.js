@@ -195,6 +195,7 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
 
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_devices_device_id ON devices(device_id);
   CREATE INDEX IF NOT EXISTS ix_attendance_session ON attendance_records(session_id);
   CREATE INDEX IF NOT EXISTS ix_attendance_student ON attendance_records(student_id);
   CREATE INDEX IF NOT EXISTS ix_sessions_lecturer ON attendance_sessions(lecturer_id);

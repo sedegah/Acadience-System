@@ -15,17 +15,13 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "jsqr": "^1.4.0",
+    "mammoth": "^1.13.0",
+    "pdf-parse": "^2.4.5",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "xlsx": "^0.18.5"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "core-js",
-      "esbuild"
-    ]
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

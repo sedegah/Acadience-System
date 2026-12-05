@@ -1,4 +1,5 @@
 import type { AuthPayload } from "../types";
+import { getDeviceInfo } from "./device";
 
 const API_BASE = "/api";
 let accessToken: string | null = null;
@@ -36,7 +37,7 @@ export async function refreshAccessToken(): Promise<AuthPayload | null> {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", "X-Device-Id": getDeviceInfo().deviceId },
       });
       if (!res.ok) {
         accessToken = null;
@@ -66,7 +67,11 @@ interface ApiOptions {
 
 export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = "GET", body, headers = {}, signal, retry = true } = options;
-  const requestHeaders: Record<string, string> = { Accept: "application/json", ...headers };
+  const requestHeaders: Record<string, string> = {
+    Accept: "application/json",
+    "X-Device-Id": getDeviceInfo().deviceId,
+    ...headers,
+  };
   if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`;
   let payload: BodyInit | undefined;
   if (body instanceof FormData) {

@@ -1,8 +1,9 @@
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { Icon, type IconName } from "./Icon";
-import { Logo } from "./Brand";
-import { useEffect, useState } from "react";
+import { Avatar, SignOutIcon } from "./ui";
+import { Logo, BrandMark } from "./Brand";
 
 const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/student", label: "Home", icon: "Home", end: true },
@@ -12,15 +13,28 @@ const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/student/profile", label: "Profile", icon: "Profile" },
 ];
 
+const titles: Record<string, string> = {
+  student: "Home",
+  scan: "Scan & verify",
+  history: "Attendance history",
+  alerts: "Alerts",
+  profile: "Profile",
+};
+
 export function StudentShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [unread, setUnread] = useState(user?.unreadAlerts || 0);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     setUnread(user?.unreadAlerts || 0);
   }, [user?.unreadAlerts]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const onCount = (event: Event) => {
@@ -36,74 +50,138 @@ export function StudentShell() {
     navigate("/", { replace: true });
   };
 
-  return (
-    <div className="student-stage">
-      <section className="student-stage__brand">
-        <Logo variant="light" size={38} showTagline />
-        <div>
-          <h1>
-            Attendance,
-            <br />
-            <span>intelligently verified.</span>
-          </h1>
-          <p>
-            Your check-in is more than a scan. Acadience confirms the session, your enrolment, the
-            rotating code and your proximity to the room — all before it records you present.
-          </p>
-        </div>
-        <div className="student-stage__signal">
-          <div className="student-stage__signal-head">
-            <b>What gets verified</b>
-            <span className="status-dot" />
-          </div>
-          {[
-            ["Rotating QR token", "Signed · expires in 20s"],
-            ["Course enrolment", "Matched to your record"],
-            ["Geofence", "Venue · GPS accuracy"],
-            ["Duplicate check", "One valid record per session"],
-          ].map(([label, detail]) => (
-            <div className="student-stage__signal-row" key={label}>
-              <Icon name="Verified" size={13} />
-              <span style={{ color: "var(--ink)", fontWeight: 650 }}>{label}</span>
-              <span style={{ marginLeft: "auto" }}>{detail}</span>
-            </div>
-          ))}
-        </div>
-        <div className="student-stage__facts">
-          <div>
-            <b>QR</b>
-            dynamic
-          </div>
-          <div>
-            <b>GPS</b>
-            geofenced
-          </div>
-          <div>
-            <b>Audit</b>
-            every action
-          </div>
-        </div>
-      </section>
+  const sections = location.pathname.split("/").filter(Boolean);
+  const current = titles[sections[1] || "student"] || "Home";
+  const today = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  }).format(new Date());
 
-      <div className="student-phone">
-        <div className="phone-scroll">
-          <Outlet context={{ unread, setUnread, logout: handleLogout }} />
+  return (
+    <div className="student-app">
+      {mobileOpen && (
+        <button
+          className="mobile-scrim"
+          style={{ display: "block", zIndex: 69 }}
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+      <aside className={`student-sidebar ${mobileOpen ? "is-open" : ""}`}>
+        <div className="student-sidebar__brand">
+          <Logo variant="dark" size={31} showTagline />
         </div>
-        <nav className="bottom-nav" aria-label="Student navigation">
+        <div className="sidebar__institution">
+          <span className="uni-mark">{user?.universityShort || "MU"}</span>
+          <div style={{ minWidth: 0 }}>
+            <b>{user?.universityName}</b>
+            <span>{user?.studentId} · {user?.departmentCode}</span>
+          </div>
+        </div>
+        <nav className="side-nav" aria-label="Student navigation">
+          <div className="side-nav__section">Student workspace</div>
           {tabs.map((tab) => (
             <NavLink
               key={tab.to}
               to={tab.to}
               end={tab.end}
-              className={({ isActive }) => `bottom-nav__item ${isActive ? "is-active" : ""}`}
+              className={({ isActive }) => `side-nav__item ${isActive ? "is-active" : ""}`}
             >
-              <Icon name={tab.icon} size={19} />
+              <Icon name={tab.icon} size={18} />
               <span>{tab.label}</span>
-              {tab.label === "Alerts" && unread > 0 && <span className="nav-badge">{unread > 9 ? "9+" : unread}</span>}
+              {tab.label === "Alerts" && unread > 0 && <span className="side-nav__badge">{unread > 9 ? "9+" : unread}</span>}
             </NavLink>
           ))}
+          <div className="side-nav__section">Status</div>
+          <div className="side-nav__item" style={{ cursor: "default" }}>
+            <Icon name="Verified" size={18} />
+            <span>Identity verified</span>
+            <span className="status-dot" style={{ marginLeft: "auto" }} />
+          </div>
         </nav>
+        <div className="sidebar__status">
+          <div className="sidebar__status-head">
+            <span className="status-dot" />
+            Attendance protected
+          </div>
+          <p>Rotating QR, geofence checks and one-record-per-session are active.</p>
+        </div>
+        <div className="sidebar__user">
+          <Avatar name={user?.fullName || "Student"} color={user?.avatarColor} size="sm" />
+          <div className="user-meta">
+            <b>{user?.fullName}</b>
+            <span>Student · {user?.universityShort}</span>
+          </div>
+          <button className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+            <SignOutIcon />
+          </button>
+        </div>
+      </aside>
+
+      <div className="student-main">
+        <header className="student-topbar">
+          <div className="student-topbar__crumbs">
+            <span>Student workspace</span>
+            <span className="topbar__divider" />
+            <span className="current">{current}</span>
+          </div>
+          <div className="student-topbar__right">
+            <span className="topbar__chip">
+              <Icon name="Schedule" size={13} />
+              {today}
+            </span>
+              <NavLink to="/student/alerts" className="student-bell" aria-label="Alerts">
+              <Icon name="Alerts" size={18} />
+              {unread > 0 && <span>{unread > 9 ? "9+" : unread}</span>}
+            </NavLink>
+            <button className="student-bell" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+              <SignOutIcon size={18} />
+            </button>
+            <span className="topbar__chip" style={{ paddingRight: 9 }}>
+              <Avatar name={user?.fullName || "Student"} color={user?.avatarColor} size="sm" />
+              <span>{user?.fullName.split(" ")[0]}</span>
+            </span>
+          </div>
+        </header>
+
+        <div className="student-mobilebar">
+          <button className="icon-btn" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <BrandMark size={27} variant="dark" />
+          <span className="student-mobilebar__title">{current}</span>
+          <span className="spacer" />
+          <NavLink to="/student/alerts" className="student-bell" aria-label="Alerts">
+            <Icon name="Alerts" size={18} />
+            {unread > 0 && <span>{unread > 9 ? "9+" : unread}</span>}
+          </NavLink>
+          <button className="student-bell" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+            <SignOutIcon size={18} />
+          </button>
+        </div>
+
+        <main className={`student-page student-page--${sections[1] || "home"}`}>
+          <Outlet context={{ unread, setUnread, logout: handleLogout }} />
+        </main>
       </div>
+
+      <nav className="bottom-nav student-bottom-nav" aria-label="Student navigation">
+        {tabs.map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) => `bottom-nav__item ${isActive ? "is-active" : ""}`}
+          >
+            <Icon name={tab.icon} size={19} />
+            <span>{tab.label}</span>
+            {tab.label === "Alerts" && unread > 0 && <span className="nav-badge">{unread > 9 ? "9+" : unread}</span>}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }

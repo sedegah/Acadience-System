@@ -1,0 +1,494 @@
+/* Reverted visual baseline: the navy / lime / cyan system and Bricolage Grotesque.
+   Feature work is unchanged; this file only restores the previous styling. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --font-sans: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --bg: #0b123d;
+  --bg-deep: #080e31;
+  --sidebar: #070c2c;
+  --sidebar-2: #060a24;
+  --panel: #111946;
+  --panel-2: #0e163d;
+  --panel-3: #16204d;
+  --field: #0b133a;
+  --line: #35416e;
+  --line-soft: #27335f;
+  --line-faint: #1a2550;
+  --orange: #1c3358;
+  --orange-bright: #2a4a78;
+  --orange-soft: rgba(28, 51, 88, 0.16);
+  --mint: #1c3358;
+  --mint-bright: #8fb0d9;
+  --mint-soft: rgba(28, 51, 88, 0.14);
+  --mint-ink: #ffffff;
+  --gold: #c9a227;
+  --ink: #f7faff;
+  --muted: #b8c2dd;
+  --muted-2: #8e9abd;
+  --dark: #05081f;
+  --flag: #dde4ff;
+  --danger: #ff7a8a;
+  --success: #1c3358;
+  --info: #8fb0d9;
+  --accent-text: #8fb0d9;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5fa;
+  --bg-deep: #efeeF6;
+  --sidebar: #ffffff;
+  --sidebar-2: #faf9fe;
+  --panel: #ffffff;
+  --panel-2: #f7f6fc;
+  --panel-3: #efeeF6;
+  --field: #f2f1f8;
+  --line: #d8d7e2;
+  --line-soft: #e4e2ec;
+  --line-faint: #edecf4;
+  --orange: #1c3358;
+  --orange-bright: #2a4a78;
+  --orange-soft: rgba(28, 51, 88, 0.22);
+  --mint: #118a9b;
+  --mint-bright: #1c3358;
+  --mint-soft: rgba(17, 138, 155, 0.13);
+  --mint-ink: #ffffff;
+  --gold: #b8892b;
+  --ink: #0b123d;
+  --muted: #565d7a;
+  --muted-2: #7b819c;
+  --dark: #05081f;
+  --flag: #dde4ff;
+  --danger: #c4354c;
+  --success: #118a9b;
+  --info: #118a9b;
+  --accent-text: #1c3358;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.page-head h1,
+.auth-brand h1,
+.auth-card__head h2,
+.modal__head h2,
+.webcheck-card h1,
+.webcheck-card h2,
+.webcheck-result h1,
+.report-cover h2 {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.stat__value,
+.report-stat b,
+.qr-timer__value,
+.ring__text b,
+.integrity-score__value {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.btn--primary,
+.btn--primary:hover:not(:disabled),
+.btn--primary:focus-visible {
+  --btn-color: #ffffff;
+}
+
+.btn--primary {
+  --btn-bg: var(--orange);
+  --btn-border: var(--orange);
+}
+
+.btn--primary:hover:not(:disabled) {
+  --btn-bg: var(--orange-bright);
+  --btn-border: var(--orange-bright);
+  box-shadow: 0 9px 26px rgba(28, 51, 88, 0.28);
+}
+
+.side-nav__item.is-active,
+.side-nav__item.is-active svg,
+.bottom-nav__item.is-active,
+.segmented button.is-active,
+.tabs--orange button.is-active {
+  color: #ffffff;
+}
+
+.side-nav__item.is-active .side-nav__badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.badge--verified,
+.badge--on-track {
+  color: #ffffff;
+  border-color: var(--mint);
+  background: var(--mint);
+}
+
+.badge--live {
+  color: #ffffff;
+  border-color: var(--mint);
+  background: var(--mint);
+}
+
+.badge--live::before {
+  background: #ffffff;
+}
+
+.badge--flagged,
+.badge--watch {
+  color: var(--dark);
+  border-color: var(--flag);
+  background: var(--flag);
+}
+
+.badge--rejected,
+.badge--at-risk {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--dark);
+}
+
+.result-card--verified {
+  color: #ffffff;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+.result-card--flagged {
+  color: var(--dark);
+  background: var(--flag);
+  border-color: var(--flag);
+}
+
+.result-card--rejected {
+  color: var(--ink);
+  background: var(--dark);
+  border-color: var(--line);
+}
+
+.stat--hero {
+  color: #ffffff;
+  background: linear-gradient(135deg, #1c3358, #2a4a78);
+  border-color: #1c3358;
+}
+
+.stat--hero .stat__label,
+.stat--hero .stat__meta {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.stat--hero .stat__icon {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.scan-cta,
+.scan-cta b,
+.scan-cta span {
+  color: #ffffff;
+}
+
+.scan-cta__icon {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.scan-cta::after {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.phone-card--orange,
+.card--orange {
+  color: #ffffff;
+}
+
+.phone-card--orange .eyebrow,
+.phone-card--orange .tiny,
+.phone-card--orange .muted {
+  color: rgba(255, 255, 255, 0.76) !important;
+}
+
+.progress__fill,
+.qr-progress__fill,
+.check-row__mark.is-valid {
+  background: var(--mint);
+}
+
+.check-row__mark.is-valid {
+  border-color: var(--mint);
+  color: #ffffff;
+}
+
+.check-row__mark.is-warning {
+  background: var(--flag);
+  border-color: var(--flag);
+  color: var(--dark);
+}
+
+.check-row__mark.is-failed {
+  background: var(--dark);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.integrity-score__value {
+  color: var(--ink);
+}
+
+.auth-brand {
+  background:
+    radial-gradient(ellipse at 84% 6%, rgba(28, 51, 88, 0.14), transparent 32%),
+    radial-gradient(ellipse at 10% 88%, rgba(28, 51, 88, 0.07), transparent 28%),
+    #0b123d;
+  border-right-color: #1a2550;
+}
+
+.auth-brand h1 {
+  color: #ffffff;
+  font-size: clamp(46px, 4.5vw, 70px);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+.auth-brand h1 span {
+  display: block;
+  margin-top: 8px;
+  color: #8fb0d9;
+}
+
+.auth-brand__sub,
+.auth-brand__features,
+.auth-brand__bottom,
+.auth-brand__eyebrow,
+.auth-brand__top .logo-tagline {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.auth-brand__badge {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.auth-brand__eyebrow::before {
+  background: #8fb0d9;
+}
+
+.auth-signal__row .status-dot {
+  background: #8fb0d9;
+}
+
+.auth-signal {
+  background: rgba(8, 19, 34, 0.48);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.auth-signal__head b {
+  color: #ffffff;
+}
+
+.auth-signal__row {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.auth-demo__account {
+  background: var(--panel-2);
+  border-color: var(--line-faint);
+}
+
+.auth-demo__account:hover {
+  background: var(--field);
+  border-color: var(--line);
+}
+
+.auth-theme-toggle .theme-toggle {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.auth-hero-lines {
+  display: block !important;
+}
+
+.hero-highlight {
+  display: inline !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--mint-bright) !important;
+  font-style: normal;
+}
+
+[data-theme="light"] .btn--primary {
+  --btn-bg: var(--orange);
+  --btn-border: var(--orange);
+  --btn-color: #ffffff;
+}
+
+[data-theme="light"] .badge--verified,
+[data-theme="light"] .badge--on-track {
+  color: #ffffff;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+[data-theme="light"] .badge--live {
+  color: #ffffff;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+[data-theme="light"] .badge--rejected,
+[data-theme="light"] .badge--at-risk {
+  color: var(--ink);
+  background: var(--dark);
+  border-color: var(--line);
+}
+
+[data-theme="light"] .badge--flagged,
+[data-theme="light"] .badge--watch {
+  color: var(--dark);
+  background: var(--flag);
+  border-color: var(--flag);
+}
+
+[data-theme="light"] .result-card--rejected {
+  color: var(--ink);
+  background: var(--dark);
+  border-color: var(--line);
+}
+
+[data-theme="light"] .result-card--verified {
+  color: #ffffff;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
+[data-theme="light"] .stat--hero {
+  color: #ffffff;
+  background: linear-gradient(135deg, #1c3358, #2a4a78);
+  border-color: #1c3358;
+}
+
+[data-theme="light"] .scan-cta,
+[data-theme="light"] .scan-cta b,
+[data-theme="light"] .scan-cta span,
+[data-theme="light"] .phone-card--orange {
+  color: #ffffff;
+}
+
+[data-theme="light"] .auth-brand {
+  background:
+    radial-gradient(ellipse at 84% 6%, rgba(28, 51, 88, 0.14), transparent 32%),
+    radial-gradient(ellipse at 10% 88%, rgba(28, 51, 88, 0.07), transparent 28%),
+    #0b123d;
+}
+
+[data-theme="light"] .auth-brand h1,
+[data-theme="light"] .auth-brand h1 span {
+  color: #ffffff;
+}
+
+[data-theme="light"] .auth-brand h1 span {
+  color: #8fb0d9;
+}
+
+[data-theme="light"] .btn--light {
+  --btn-bg: var(--ink);
+  --btn-border: var(--ink);
+  --btn-color: #ffffff;
+}
+
+[data-theme="light"] .btn--dark {
+  --btn-bg: #1c3358;
+  --btn-border: #1c3358;
+  --btn-color: #ffffff;
+}
+
+[data-theme="light"] .tabs button.is-active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+[data-theme="light"] .theme-toggle,
+[data-theme="light"] .signout-icon,
+[data-theme="light"] .student-bell {
+  color: var(--muted);
+}
+
+@media (max-width: 1290px) {
+  .auth-brand h1 {
+    font-size: clamp(40px, 4.8vw, 58px);
+  }
+}
+
+/* Soft status treatment for missed/absent on light surfaces */
+.badge--rejected,
+.badge--at-risk {
+  background: #fbe4e1;
+  border-color: #efc4bd;
+  color: #9b2c22;
+}
+
+.badge--rejected::before,
+.badge--at-risk::before {
+  color: #9b2c22;
+}
+
+[data-theme="light"] .badge--rejected,
+[data-theme="light"] .badge--at-risk {
+  background: #fbe4e1;
+  border-color: #efc4bd;
+  color: #9b2c22;
+}
+
+.result-card--rejected {
+  color: #ffffff;
+  background: #7d241d;
+  border-color: #7d241d;
+}
+
+[data-theme="light"] .result-card--rejected {
+  color: #ffffff;
+  background: #7d241d;
+  border-color: #7d241d;
+}
+
+[data-theme="light"] .side-nav__item.is-active,
+[data-theme="light"] .side-nav__item.is-active svg,
+[data-theme="light"] .bottom-nav__item.is-active,
+[data-theme="light"] .segmented button.is-active,
+[data-theme="light"] .tabs--orange button.is-active {
+  color: #ffffff;
+}
+
+[data-theme="light"] .side-nav__item.is-active .side-nav__badge {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+}

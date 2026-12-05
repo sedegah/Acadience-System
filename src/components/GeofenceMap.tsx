@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 type MapMode = "venue" | "inside" | "weak" | "outside" | "none";
 
 function Pin({
-  color = "#FF6B1A",
+  color = "var(--orange)",
   size = 34,
   label,
   className,
@@ -19,7 +19,7 @@ function Pin({
     <div className={className} style={{ position: "absolute", ...style }}>
       <svg width={size} height={size} viewBox="0 0 32 40" style={{ filter: "drop-shadow(0 4px 6px rgba(0,0,0,.28))" }}>
         <path d="M16 39S2 26.5 2 15.5a14 14 0 0 1 28 0C30 26.5 16 39 16 39z" fill={color} />
-        <circle cx="16" cy="15.5" r="5.2" fill="#3A3D40" />
+        <circle cx="16" cy="15.5" r="5.2" fill="var(--dark)" />
         <circle cx="16" cy="15.5" r="2" fill={color} />
       </svg>
       {label && <span className="pin-label">{label}</span>}
@@ -54,7 +54,7 @@ export function GeofenceMap({
     none: { left: "50%", top: "50%" },
   };
   const position = positions[mode];
-  const studentColor = mode === "outside" ? "#2A2C2F" : mode === "weak" ? "#C9CCD1" : "#F4F4F2";
+  const studentColor = mode === "outside" ? "var(--danger)" : mode === "weak" ? "var(--flag)" : "var(--ink)";
   return (
     <div className={`map-frame ${className}`}>
       {showMeta && (
@@ -75,7 +75,7 @@ export function GeofenceMap({
         <div className="geo-map__fence">
           <span className="geo-map__fence-label">{radiusM} m</span>
         </div>
-        <Pin color="#FF6B1A" size={34} style={{ left: "50%", top: "50%", transform: "translate(-50%, -72%)", zIndex: 3 }} label="Venue" />
+        <Pin color="var(--orange)" size={34} style={{ left: "50%", top: "50%", transform: "translate(-50%, -72%)", zIndex: 3 }} label="Venue" />
         {mode !== "venue" && mode !== "none" && (
           <Pin
             color={studentColor}
@@ -111,10 +111,10 @@ export function MiniMap({
       <div className="geo-map__fence" style={{ width: 120, height: 120 }}>
         <span className="geo-map__fence-label">{radiusM} m</span>
       </div>
-      <Pin color="#FF6B1A" size={28} style={{ left: "50%", top: "50%", transform: "translate(-50%, -70%)", zIndex: 3 }} />
+      <Pin color="var(--orange)" size={28} style={{ left: "50%", top: "50%", transform: "translate(-50%, -70%)", zIndex: 3 }} />
       {mode !== "venue" && (
         <Pin
-          color={mode === "outside" ? "#2A2C2F" : "#F4F4F2"}
+          color={mode === "outside" ? "var(--danger)" : "var(--ink)"}
           size={22}
           style={{
             left: mode === "outside" ? "79%" : "57%",
@@ -128,3 +128,4 @@ export function MiniMap({
     </div>
   );
 }
+

@@ -134,7 +134,7 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
 
 export function Avatar({
   name,
-  color = "#FF6B1A",
+  color = "#0E8C7F",
   size = "md",
   className = "",
 }: {
@@ -149,10 +149,18 @@ export function Avatar({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+  const lightBackground = (() => {
+    const hex = String(color).replace("#", "");
+    if (hex.length !== 6) return false;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 190;
+  })();
   return (
     <span
       className={`avatar ${size !== "md" ? `avatar--${size}` : ""} ${className}`}
-      style={{ "--avatar-bg": color } as CSSProperties}
+      style={{ "--avatar-bg": color, color: lightBackground ? "var(--dark)" : "#ffffff" } as CSSProperties}
       aria-hidden="true"
     >
       {letters}
@@ -396,3 +404,24 @@ export function Switch({
 export function SectionLabel({ children }: { children: ReactNode }) {
   return <div className="eyebrow">{children}</div>;
 }
+
+export function SignOutIcon({ size = 17 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5M21 12H9" />
+    </svg>
+  );
+}
+
+

@@ -11,7 +11,9 @@ import {
   clientIp,
   generateOtp,
   userFromRefreshToken,
+  requestDeviceId,
 } from "../auth.js";
+import { resolveStudentDevice, studentDeviceIsValid } from "../devices.js";
 
 export const authRouter = express.Router();
 
@@ -74,8 +76,15 @@ authRouter.post("/auth/login", (req, res) => {
   const email = safeEmail(req.body?.email);
   const password = String(req.body?.password || "");
   const expectedRole = req.body?.role;
+  const deviceId = requestDeviceId(req);
   if (!validEmail(email) || !password) {
     return res.status(400).json({ error: "Enter your university email and password." });
+  }
+  if (!deviceId) {
+    return res.status(400).json({
+      error: "Device identification is required. Enable browser storage and try again.",
+      code: "DEVICE_REQUIRED",
+    });
   }
   const user = one(
     `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
@@ -96,7 +105,32 @@ authRouter.post("/auth/login", (req, res) => {
       code: "ROLE_MISMATCH",
     });
   }
-  const tokens = setAuthCookies(res, user);
+  if (user.role === "student") {
+    const policy = getPolicies(user.university_id);
+    const binding = resolveStudentDevice({
+      userId: user.id,
+      deviceId,
+      label: req.body?.deviceLabel,
+      deviceBinding: Boolean(policy.device_binding),
+    });
+    if (!binding.ok) {
+      audit({
+        universityId: user.university_id,
+        actorId: user.id,
+        actorName: user.full_name,
+        action: "auth.device_blocked",
+        entityType: "device",
+        entityId: deviceId,
+        details: { code: binding.code },
+        ip: clientIp(req),
+      });
+      return res.status(binding.code === "DEVICE_IN_USE" ? 409 : 403).json({
+        error: binding.message,
+        code: binding.code,
+      });
+    }
+  }
+  const tokens = setAuthCookies(res, user, deviceId);
   audit({
     universityId: user.university_id,
     actorId: user.id,
@@ -104,7 +138,7 @@ authRouter.post("/auth/login", (req, res) => {
     action: "auth.signed_in",
     entityType: "user",
     entityId: user.id,
-    details: { method: "jwt" },
+    details: { method: "jwt", deviceId },
     ip: clientIp(req),
   });
   res.json({ user: profileResponse(user), ...tokens });
@@ -116,11 +150,19 @@ authRouter.get("/auth/me", requireAuth, (req, res) => {
 
 authRouter.post("/auth/refresh", (req, res) => {
   const user = userFromRefreshToken(req);
-  if (!user) {
+  const deviceId = requestDeviceId(req);
+  if (!user || !deviceId) {
     clearSessionCookie(res);
     return res.status(401).json({ error: "Your refresh token is invalid or has expired.", code: "REFRESH_EXPIRED" });
   }
-  const tokens = setAuthCookies(res, user);
+  if (user.role === "student" && !studentDeviceIsValid(user.id, deviceId)) {
+    clearSessionCookie(res);
+    return res.status(403).json({
+      error: "This device is no longer linked to your student account. Sign in again or ask your administrator to reset the device.",
+      code: "DEVICE_UNLINKED",
+    });
+  }
+  const tokens = setAuthCookies(res, user, deviceId);
   res.json({ user: profileResponse(user), ...tokens });
 });
 
@@ -226,6 +268,17 @@ authRouter.post("/auth/verify-registration", (req, res) => {
     return res.status(401).json({ error: "That verification code is incorrect." });
   }
   const payload = JSON.parse(otp.payload);
+  const deviceId = requestDeviceId(req);
+  if (!deviceId) {
+    return res.status(400).json({ error: "Device identification is required to create an account.", code: "DEVICE_REQUIRED" });
+  }
+  const deviceOwner = one("SELECT user_id FROM devices WHERE device_id = ?", deviceId);
+  if (deviceOwner) {
+    return res.status(409).json({
+      error: "This device is already linked to another Acadience student account.",
+      code: "DEVICE_IN_USE",
+    });
+  }
   if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", payload.email)) {
     return res.status(409).json({ error: "An account already exists for this email." });
   }
@@ -252,7 +305,18 @@ authRouter.post("/auth/verify-registration", (req, res) => {
       WHERE u.id = ?`,
     userId,
   );
-  const tokens = setAuthCookies(res, user);
+  if (payload.role === "student") {
+    const binding = resolveStudentDevice({
+      userId,
+      deviceId,
+      label: req.body?.deviceLabel,
+      deviceBinding: Boolean(getPolicies(payload.universityId).device_binding),
+    });
+    if (!binding.ok) {
+      return res.status(409).json({ error: binding.message, code: binding.code });
+    }
+  }
+  const tokens = setAuthCookies(res, user, deviceId);
   audit({
     universityId: payload.universityId,
     actorId: userId,
@@ -260,7 +324,7 @@ authRouter.post("/auth/verify-registration", (req, res) => {
     action: "auth.account_created",
     entityType: "user",
     entityId: userId,
-    details: { role: payload.role, email: payload.email },
+    details: { role: payload.role, email: payload.email, deviceId },
     ip: clientIp(req),
   });
   notify({
@@ -277,23 +341,23 @@ authRouter.post("/auth/verify-registration", (req, res) => {
 });
 
 authRouter.post("/auth/device", requireAuth, (req, res) => {
-  const deviceId = String(req.body?.deviceId || "").trim();
+  const deviceId = requestDeviceId(req);
   const label = String(req.body?.label || "This browser").trim().slice(0, 80);
   if (!deviceId) return res.status(400).json({ error: "A device identifier is required." });
-  const existing = one(
-    "SELECT * FROM devices WHERE user_id = ? AND device_id = ?",
-    req.user.id,
+  if (req.user.role !== "student") {
+    return res.json({ ok: true, device: { deviceId, label } });
+  }
+  const policy = getPolicies(req.user.university_id);
+  const binding = resolveStudentDevice({
+    userId: req.user.id,
     deviceId,
-  );
-  if (existing) {
-    run("UPDATE devices SET last_seen_at = ?, label = ? WHERE id = ?", new Date().toISOString(), label, existing.id);
-  } else {
-    run(
-      "INSERT INTO devices (user_id, device_id, label) VALUES (?, ?, ?)",
-      req.user.id,
-      deviceId,
-      label,
-    );
+    label,
+    deviceBinding: Boolean(policy.device_binding),
+  });
+  if (!binding.ok) {
+    return res.status(409).json({ error: binding.message, code: binding.code });
+  }
+  {
     audit({
       universityId: req.user.university_id,
       actorId: req.user.id,

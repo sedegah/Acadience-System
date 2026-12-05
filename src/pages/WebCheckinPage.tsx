@@ -1,0 +1,426 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { api } from "../lib/api";
+import type { Check, CheckInResponse, Session } from "../types";
+import { getDeviceInfo } from "../lib/device";
+import { Badge, Button, StatusBadge, useToast } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { Logo } from "../components/Brand";
+import { GeofenceMap } from "../components/GeofenceMap";
+import { formatDate, formatTime } from "../lib/utils";
+
+interface Preview {
+  tokenValid: boolean;
+  tokenError: string | null;
+  session: Session;
+  course: { id: number; code: string; name: string };
+  university: { name: string; short_name: string; domain: string };
+  policy: { minGpsAccuracyM: number; deviceBinding: boolean; flagUncertainGps: boolean };
+  demoLocations: {
+    inside: { latitude: number; longitude: number; accuracy: number };
+    weak: { latitude: number; longitude: number; accuracy: number };
+    outside: { latitude: number; longitude: number; accuracy: number };
+  };
+}
+
+type Coords = { latitude: number; longitude: number; accuracy: number; source: "gps" | "inside" | "weak" | "outside" };
+
+function distanceMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+  const R = 6371008.8;
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export function WebCheckinPage() {
+  const [searchParams] = useSearchParams();
+  const { push } = useToast();
+  const [token, setToken] = useState(searchParams.get("token") || "");
+  const [tokenInput, setTokenInput] = useState(searchParams.get("token") || "");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [identity, setIdentity] = useState({ studentId: "", fullName: "", courseCode: "" });
+  const [coords, setCoords] = useState<Coords | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<CheckInResponse | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const device = useMemo(getDeviceInfo, []);
+
+  const loadPreview = async (value: string) => {
+    const clean = value.trim();
+    if (!clean) return;
+    setLoadingPreview(true);
+    setPreview(null);
+    setPreviewError(null);
+    setResult(null);
+    setToken(clean);
+    try {
+      const next = await api<Preview>("/public/check-in/preview", {
+        method: "POST",
+        body: { token: clean },
+      });
+      setPreview(next);
+      if (!next.tokenValid) setPreviewError(next.tokenError);
+    } catch (err) {
+      setPreviewError((err as Error).message);
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
+
+  useEffect(() => {
+    const queryToken = searchParams.get("token");
+    if (queryToken) loadPreview(queryToken);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const requestGps = () => {
+    setLocationError(null);
+    if (!navigator.geolocation) {
+      setLocationError("This browser does not expose location. Allow location or use a demo location below.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: Math.round(position.coords.accuracy),
+          source: "gps",
+        });
+        setLocating(false);
+      },
+      (error) => {
+        setLocating(false);
+        setLocationError(
+          error.code === error.PERMISSION_DENIED
+            ? "Location permission was denied. Allow precise location in your browser, then try again."
+            : "Your location could not be determined. Move near a window and try again.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    );
+  };
+
+  const chooseDemo = (kind: "inside" | "weak" | "outside") => {
+    if (!preview) return;
+    setCoords({ ...preview.demoLocations[kind], source: kind });
+    setLocationError(null);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!preview || !coords) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const response = await api<CheckInResponse>("/public/check-in", {
+        method: "POST",
+        body: {
+          token,
+          studentId: identity.studentId,
+          fullName: identity.fullName,
+          courseCode: identity.courseCode,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          deviceId: device.deviceId,
+          deviceLabel: device.label,
+        },
+      });
+      setResult(response);
+      push({
+        title:
+          response.result === "flagged"
+            ? "Attendance recorded — review pending"
+            : response.result === "duplicate"
+              ? "Already checked in"
+              : "Check-in rejected",
+        message: response.message,
+        tone: response.result === "flagged" ? "success" : response.result === "rejected" ? "error" : "info",
+      });
+    } catch (err) {
+      const message = (err as Error).message;
+      setSubmitError(message);
+      push({ title: "Could not record attendance", message, tone: "error" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const approximateDistance = useMemo(() => {
+    if (!preview || !coords) return null;
+    return Math.round(
+      distanceMeters(
+        { latitude: preview.session.latitude, longitude: preview.session.longitude },
+        coords,
+      ),
+    );
+  }, [preview, coords]);
+
+  const mapMode = useMemo(() => {
+    if (!coords) return "venue" as const;
+    if (coords.source === "outside") return "outside" as const;
+    if (coords.source === "weak" || (preview && coords.accuracy > preview.policy.minGpsAccuracyM)) return "weak" as const;
+    return "inside" as const;
+  }, [coords, preview]);
+
+  return (
+    <div className="webcheck-shell">
+      <header className="webcheck-top">
+        <Logo variant="dark" size={34} showTagline />
+        <div className="webcheck-top__right">
+          <span className="badge badge--neutral">Camera scan · web check-in</span>
+          <Link to="/" className="btn btn--small btn--ghost">Open app</Link>
+        </div>
+      </header>
+
+      <main className="webcheck-layout">
+        <section className="webcheck-main">
+          {!token || (!preview && !loadingPreview) ? (
+            <div className="webcheck-card">
+              <div className="eyebrow">Camera scan fallback</div>
+              <h1>Mark attendance from the browser</h1>
+              <p className="webcheck-lead">
+                Scanning the QR with your phone’s camera opens this page. Enter your student details, confirm your
+                course, and verify your location. The check-in is recorded for lecturer review.
+              </p>
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  loadPreview(tokenInput);
+                }}
+              >
+                <div className="field">
+                  <label htmlFor="web-token">Attendance code or link</label>
+                  <textarea
+                    id="web-token"
+                    className="textarea"
+                    placeholder="Paste the ACD1.… code or the full check-in link"
+                    value={tokenInput}
+                    onChange={(event) => setTokenInput(event.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" variant="primary" loading={loadingPreview}>Open check-in</Button>
+              </form>
+              {previewError && <div className="notice notice--error">{previewError}</div>}
+            </div>
+          ) : loadingPreview ? (
+            <div className="webcheck-card">
+              <div className="loader" style={{ margin: "40px auto" }} />
+              <p className="center tiny muted">Verifying the signed QR token…</p>
+            </div>
+          ) : result ? (
+            <div className={`webcheck-result webcheck-result--${result.result === "rejected" ? "rejected" : result.result === "duplicate" ? "flagged" : "flagged"}`}>
+              <span className="webcheck-result__icon">
+                <Icon name={result.result === "rejected" ? "Rejected" : "Flagged"} size={25} />
+              </span>
+              <div className="eyebrow">Check-in result</div>
+              <h1>
+                {result.result === "flagged"
+                  ? "Attendance recorded"
+                  : result.result === "duplicate"
+                    ? "Already checked in"
+                    : "Check-in rejected"}
+              </h1>
+              <p>{result.message}</p>
+              {preview && (
+                <div className="webcheck-result__meta">
+                  <span>{preview.course.code} · {preview.course.name}</span>
+                  <span>{preview.session.venueName}</span>
+                  <span>{formatDate(preview.session.startsAt)} · {formatTime(preview.session.startsAt)}</span>
+                </div>
+              )}
+              {result.checks?.length > 0 && (
+                <div className="checks webcheck-checks">
+                  {result.checks.map((check: Check) => (
+                    <div className="check-row" key={check.key}>
+                      <span className={`check-row__mark ${check.status === "valid" ? "is-valid" : check.status === "warning" ? "is-warning" : "is-failed"}`}>
+                        <Icon name={check.status === "valid" ? "Verified" : check.status === "warning" ? "Flagged" : "Rejected"} size={12} />
+                      </span>
+                      <span className="check-row__body"><b>{check.label}</b><span>{check.detail}</span></span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {result.result !== "rejected" && (
+                <div className="notice" style={{ marginTop: 16 }}>
+                  <Icon name="Integrity" size={15} />
+                  <span>Camera-web check-ins are always flagged for lecturer review. Your attendance is not silently converted to an absence.</span>
+                </div>
+              )}
+              <div className="inline" style={{ gap: 8, marginTop: 18, flexWrap: "wrap" }}>
+                {result.result === "rejected" && (
+                  <Button variant="primary" onClick={() => { setResult(null); setCoords(null); }}>Try again</Button>
+                )}
+                <Button onClick={() => { setResult(null); setPreview(null); setToken(""); setTokenInput(""); }}>Use a new code</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="webcheck-card webcheck-session-card">
+                <div className="inline--between" style={{ alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="eyebrow">Session verified</div>
+                    <h1>{preview?.course.code} · {preview?.course.name}</h1>
+                    <p className="webcheck-lead">
+                      {preview?.session.venueName} · {formatDate(preview?.session.startsAt || "")} · closes {formatTime(preview?.session.endsAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={preview?.session.status || "active"} />
+                </div>
+                <div className="webcheck-facts">
+                  <span><Icon name="Geofence" size={13} /> {preview?.session.radiusM} m geofence</span>
+                  <span><Icon name="Late" size={13} /> late after {preview?.session.lateAfterMin} min</span>
+                  <span><Icon name="University" size={13} /> {preview?.university.name}</span>
+                </div>
+              </div>
+
+              {previewError && (
+                <div className="notice notice--error">
+                  <Icon name="Rejected" size={15} />
+                  <span>{previewError} Ask your lecturer to refresh the QR code.</span>
+                </div>
+              )}
+
+              <form className="webcheck-card" onSubmit={submit}>
+                <div className="eyebrow">Step 1 · Confirm identity</div>
+                <h2>Enter your student details</h2>
+                <p className="webcheck-lead">
+                  These must match the course roster. One device can only be linked to one student account.
+                </p>
+                <div className="webcheck-form-grid">
+                  <div className="field">
+                    <label htmlFor="web-student-id">Student ID</label>
+                    <input
+                      id="web-student-id"
+                      className="input"
+                      placeholder="e.g. 22237205"
+                      value={identity.studentId}
+                      onChange={(event) => setIdentity((current) => ({ ...current, studentId: event.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="web-full-name">Full name</label>
+                    <input
+                      id="web-full-name"
+                      className="input"
+                      placeholder="Your full name as registered"
+                      value={identity.fullName}
+                      onChange={(event) => setIdentity((current) => ({ ...current, fullName: event.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="web-course-code">Course code</label>
+                    <input
+                      id="web-course-code"
+                      className="input"
+                      placeholder="e.g. CS 301"
+                      value={identity.courseCode}
+                      onChange={(event) => setIdentity((current) => ({ ...current, courseCode: event.target.value.toUpperCase() }))}
+                      required
+                    />
+                    <span className="field__hint">Type the course code shown on this page.</span>
+                  </div>
+                </div>
+
+                <div className="webcheck-divider"><span>Step 2 · Verify location</span></div>
+
+                <div className="webcheck-location-grid">
+                  <div>
+                    <div className="map-frame" style={{ minHeight: 230 }}>
+                      <GeofenceMap
+                        venueName={preview?.session.venueName || "Venue"}
+                        building={preview?.session.venueBuilding}
+                        radiusM={preview?.session.radiusM || 50}
+                        distanceM={approximateDistance}
+                        mode={mapMode}
+                        studentName={identity.fullName || "You"}
+                        showMeta={false}
+                      />
+                    </div>
+                    <div className="inline--between" style={{ marginTop: 8 }}>
+                      <span className="tiny muted">
+                        {coords ? `${approximateDistance} m from centre · ±${coords.accuracy} m` : "Location not captured"}
+                      </span>
+                      {coords && <Badge tone={mapMode === "outside" ? "rejected" : mapMode === "weak" ? "flagged" : "verified"}>{mapMode}</Badge>}
+                    </div>
+                  </div>
+                  <div className="stack--sm">
+                    <Button type="button" variant="primary" icon="Location" loading={locating} onClick={requestGps}>
+                      Use my current location
+                    </Button>
+                    <p className="tiny muted" style={{ lineHeight: 1.5 }}>
+                      Allow precise location. If you are outside the geofence, the check-in will be rejected and you can try again closer to the room.
+                    </p>
+                    <div className="webcheck-demo">
+                      <div className="eyebrow">Demo locations</div>
+                      <div className="demo-locations__grid" style={{ marginTop: 7 }}>
+                        <button type="button" onClick={() => chooseDemo("inside")} className={coords?.source === "inside" ? "is-selected" : ""}>At venue</button>
+                        <button type="button" onClick={() => chooseDemo("weak")} className={coords?.source === "weak" ? "is-selected" : ""}>Weak GPS</button>
+                        <button type="button" onClick={() => chooseDemo("outside")} className={coords?.source === "outside" ? "is-selected" : ""}>Outside</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {locationError && <div className="notice notice--error">{locationError}</div>}
+                {submitError && <div className="notice notice--error">{submitError}</div>}
+
+                <div className="webcheck-submit">
+                  <div className="notice" style={{ flex: 1 }}>
+                    <Icon name="Flagged" size={15} />
+                    <span>This fallback is flagged for lecturer review. It is not treated as a silently verified check-in.</span>
+                  </div>
+                  <Button type="submit" variant="primary" size="big" loading={submitting} disabled={!coords || !preview?.tokenValid}>
+                    Mark attendance
+                  </Button>
+                </div>
+              </form>
+            </>
+          )}
+        </section>
+
+        <aside className="webcheck-aside">
+          <div className="webcheck-aside__card">
+            <div className="eyebrow">Why this page exists</div>
+            <h3>Scanned with your camera?</h3>
+            <p>
+              The QR opens a browser fallback when the Acadience app is not installed. Identity details are checked
+              against the enrolled roster before anything is recorded.
+            </p>
+          </div>
+          <div className="webcheck-aside__card">
+            <div className="eyebrow">Device lock</div>
+            <h3>One student per device</h3>
+            <p>
+              A device that has already checked in or signed in as another student cannot be used for a second
+              account. This is how Acadience deters shared-device proxy attendance.
+            </p>
+          </div>
+          <div className="webcheck-aside__card">
+            <div className="eyebrow">Integrity</div>
+            <h3>Reviewed, not ignored</h3>
+            <p>
+              Camera-web check-ins are clearly marked for lecturer review. GPS accuracy, geofence distance and the
+              identity match are all kept on the record.
+            </p>
+          </div>
+        </aside>
+      </main>
+      <footer className="webcheck-foot">
+        Acadience · Attendance, intelligently verified. · Dynamic QR + GPS geofencing
+      </footer>
+    </div>
+  );
+}

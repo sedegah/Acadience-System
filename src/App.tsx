@@ -1,0 +1,132 @@
+import { useEffect, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
+import { PageLoader, ToastProvider } from "./components/ui";
+import { AppShell } from "./components/AppShell";
+import { StudentShell } from "./components/StudentShell";
+import { SignInPage, RegisterPage } from "./pages/AuthPages";
+import { LecturerDashboard } from "./pages/LecturerDashboard";
+import { LecturerCourses, CourseDetail } from "./pages/LecturerCourses";
+import { SessionsPage } from "./pages/SessionsPage";
+import { StartSessionPage } from "./pages/StartSessionPage";
+import { LiveSessionPage } from "./pages/LiveSessionPage";
+import { SessionReviewPage } from "./pages/SessionReviewPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { StudentHome } from "./pages/StudentHome";
+import { StudentScanPage } from "./pages/StudentScanPage";
+import { StudentHistoryPage } from "./pages/StudentHistoryPage";
+import { StudentAlertsPage } from "./pages/StudentAlertsPage";
+import { StudentProfilePage } from "./pages/StudentProfilePage";
+import { AdminOverview } from "./pages/AdminOverview";
+import { AdminUsersPage } from "./pages/AdminUsers";
+import { AdminVenuesPage } from "./pages/AdminVenues";
+import { AdminPoliciesPage } from "./pages/AdminPolicies";
+import { AdminAuditPage } from "./pages/AdminAudit";
+import { WebCheckinPage } from "./pages/WebCheckinPage";
+import { Logo } from "./components/Brand";
+import type { Role } from "./types";
+
+function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  if (!user) return <Navigate to="/" replace />;
+  if (!roles.includes(user.role)) return <Navigate to={homePathForRole(user.role)} replace />;
+  return <>{children}</>;
+}
+
+function ScrollToTop() {
+  const location = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+  return null;
+}
+
+function NotFound() {
+  const { user } = useAuth();
+  return (
+    <div className="loading-screen">
+      <div style={{ textAlign: "center", maxWidth: 420, padding: 28 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 22 }}>
+          <Logo variant="light" size={38} />
+        </div>
+        <div className="eyebrow">404 · Not found</div>
+        <h1 style={{ fontSize: 36, margin: "8px 0 8px" }}>This page isn’t verified.</h1>
+        <p className="muted" style={{ fontSize: 13 }}>
+          The page you’re looking for doesn’t exist or you don’t have access to it.
+        </p>
+        <a
+          href={homePathForRole(user?.role)}
+          className="btn btn--primary"
+          style={{ marginTop: 20, display: "inline-flex" }}
+        >
+          Back to your workspace
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ToastProvider>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<SignInPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/web-checkin" element={<WebCheckinPage />} />
+
+            <Route
+              element={
+                <Protected roles={["lecturer"]}>
+                  <AppShell role="lecturer" />
+                </Protected>
+              }
+            >
+              <Route path="/lecturer" element={<LecturerDashboard />} />
+              <Route path="/lecturer/courses" element={<LecturerCourses />} />
+              <Route path="/lecturer/courses/:courseId" element={<CourseDetail />} />
+              <Route path="/lecturer/sessions" element={<SessionsPage />} />
+              <Route path="/lecturer/sessions/new" element={<StartSessionPage />} />
+              <Route path="/lecturer/sessions/:sessionId/live" element={<LiveSessionPage />} />
+              <Route path="/lecturer/sessions/:sessionId/review" element={<SessionReviewPage />} />
+              <Route path="/lecturer/reports" element={<ReportsPage />} />
+            </Route>
+
+            <Route
+              element={
+                <Protected roles={["student"]}>
+                  <StudentShell />
+                </Protected>
+              }
+            >
+              <Route path="/student" element={<StudentHome />} />
+              <Route path="/student/scan" element={<StudentScanPage />} />
+              <Route path="/student/history" element={<StudentHistoryPage />} />
+              <Route path="/student/alerts" element={<StudentAlertsPage />} />
+              <Route path="/student/profile" element={<StudentProfilePage />} />
+            </Route>
+
+            <Route
+              element={
+                <Protected roles={["admin"]}>
+                  <AppShell role="admin" />
+                </Protected>
+              }
+            >
+              <Route path="/admin" element={<AdminOverview />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/venues" element={<AdminVenuesPage />} />
+              <Route path="/admin/policies" element={<AdminPoliciesPage />} />
+              <Route path="/admin/audit" element={<AdminAuditPage />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

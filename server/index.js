@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { lecturerRouter } from "./routes/lecturer.js";
 import { studentRouter } from "./routes/student.js";
 import { adminRouter } from "./routes/admin.js";
+import { publicRouter } from "./routes/public.js";
 import { userFromRequest } from "./auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api", publicRouter);
 app.use("/api", authRouter);
 app.use("/api", lecturerRouter);
 app.use("/api", studentRouter);

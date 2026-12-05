@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { CourseMetrics, PublicConfig, Session, StudentMetric } from "../types";
@@ -16,7 +16,7 @@ import {
 } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { Sparkline } from "../components/Charts";
-import { formatDate, formatDateTime, formatTime, pct, readCsvFile } from "../lib/utils";
+import { formatDate, formatDateTime, formatTime, pct } from "../lib/utils";
 
 export function LecturerCourses() {
   const navigate = useNavigate();
@@ -106,7 +106,7 @@ export function LecturerCourses() {
             <Link to={`/lecturer/courses/${course.id}`} key={course.id} className="course-tile">
               <div className="course-tile__top">
                 <span className="course-code-mark" style={{ width: 40, height: 40, fontSize: 12 }}>
-                  {course.code.split(" ")[1]?.[0] || "C"}
+                  {course.code.split(" ")[1] || course.code}
                 </span>
                 <Badge tone={course.rate >= 75 ? "verified" : course.rate >= 60 ? "flagged" : "rejected"} symbol={false}>
                   {course.rate >= 75 ? "On track" : course.rate >= 60 ? "Watch" : "At risk"}
@@ -259,8 +259,9 @@ export function CourseDetail() {
   const [importOpen, setImportOpen] = useState(false);
   const [studentQuery, setStudentQuery] = useState("");
   const [csv, setCsv] = useState("");
+  const [rosterFile, setRosterFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [importResult, setImportResult] = useState<{ importedCount: number; skippedCount: number } | null>(null);
+  const [importResult, setImportResult] = useState<{ importedCount: number; skippedCount: number; createdAccounts?: number } | null>(null);
 
   const load = () => {
     setError(null);
@@ -307,16 +308,32 @@ export function CourseDetail() {
     setBusy(true);
     setImportResult(null);
     try {
-      const result = await api<{ importedCount: number; skippedCount: number }>(
+      let body: Record<string, unknown>;
+      if (rosterFile) {
+        if (rosterFile.size > 12 * 1024 * 1024) {
+          throw new Error("Upload a document smaller than 12 MB.");
+        }
+        const fileBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("The document could not be read."));
+          reader.readAsDataURL(rosterFile);
+        });
+        body = { fileBase64, filename: rosterFile.name };
+      } else {
+        body = { csv };
+      }
+      const result = await api<{ importedCount: number; skippedCount: number; createdAccounts?: number }>(
         `/lecturer/courses/${courseId}/import`,
-        { method: "POST", body: { csv } },
+        { method: "POST", body },
       );
       setImportResult(result);
       push({
-        title: "CSV import complete",
-        message: `${result.importedCount} enrolled · ${result.skippedCount} skipped`,
+        title: "Roster import complete",
+        message: `${result.importedCount} enrolled${result.createdAccounts ? ` · ${result.createdAccounts} new student records` : ""} · ${result.skippedCount} skipped`,
         tone: result.importedCount ? "success" : "info",
       });
+      setRosterFile(null);
       load();
     } catch (err) {
       push({ title: "Import failed", message: (err as Error).message, tone: "error" });
@@ -567,7 +584,7 @@ export function CourseDetail() {
           <div className="stack">
             <section className="card">
               <div className="card__body" style={{ display: "flex", gap: 18, alignItems: "center" }}>
-                <div className="ring" style={{ "--value": course.rate } as React.CSSProperties}>
+                <div className="ring" style={{ "--value": course.rate } as CSSProperties}>
                   <div className="ring__text"><b>{course.rate}%</b><span>Overall</span></div>
                 </div>
                 <div>
@@ -621,8 +638,8 @@ export function CourseDetail() {
       <Modal
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Import roster from CSV"
-        subtitle="Columns: student_id, email, name (header optional)."
+        title="Import roster from a document"
+        subtitle="PDF, Word, Excel or CSV · student names with an ID and/or email."
         wide
         footer={
           <>
@@ -635,41 +652,61 @@ export function CourseDetail() {
       >
         <form id="import-form" className="auth-form" onSubmit={runImport}>
           <div className="field">
-            <label htmlFor="csv-file">Choose a CSV file</label>
+            <label htmlFor="roster-file">Upload roster document</label>
             <input
-              id="csv-file"
+              id="roster-file"
               className="input"
               type="file"
-              accept=".csv,text/csv"
-              onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                try {
-                  setCsv(await readCsvFile(file));
-                  push({ title: "CSV loaded", message: `${file.name} is ready to import.`, tone: "info" });
-                } catch (err) {
-                  push({ title: "Could not read CSV", message: (err as Error).message, tone: "error" });
+              accept=".pdf,.docx,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+              onChange={(event) => {
+                const file = event.target.files?.[0] || null;
+                setRosterFile(file);
+                if (file) {
+                  setCsv("");
+                  push({ title: "Document selected", message: `${file.name} is ready to import.`, tone: "info" });
                 }
               }}
             />
+            <span className="field__hint">
+              Up to 12 MB. The file should list student names with an ID and/or email. Missing accounts are created
+              on the course roster so they can be marked present or absent.
+            </span>
           </div>
+          {rosterFile && (
+            <div className="notice">
+              <Icon name="Import CSV" size={15} />
+              <span>
+                <b>{rosterFile.name}</b> · {(rosterFile.size / 1024).toFixed(0)} KB selected.
+              </span>
+            </div>
+          )}
           <div className="field">
-            <label htmlFor="csv-text">Or paste CSV</label>
+            <label htmlFor="csv-text">Or paste CSV rows</label>
             <textarea
               id="csv-text"
               className="textarea"
               placeholder={"student_id,email,name\n22237205,student@meridian.edu,Kwame Boateng"}
               value={csv}
-              onChange={(event) => setCsv(event.target.value)}
-              required
+              onChange={(event) => {
+                setCsv(event.target.value);
+                if (event.target.value) setRosterFile(null);
+              }}
             />
+          </div>
+          <div className="notice notice--plain">
+            <Icon name="Students" size={15} />
+            <span>
+              Imported students without an Acadience account are added as unverified roster records. They appear in
+              the session review as present, late or absent based on check-in.
+            </span>
           </div>
           {importResult && (
             <div className="notice">
-              <Icon name="Import CSV" size={15} />
+              <Icon name="Verified" size={15} />
               <span>
-                <b>{importResult.importedCount} students imported.</b> {importResult.skippedCount} were skipped
-                because they were already enrolled or didn’t match an account.
+                <b>{importResult.importedCount} students added to the roster.</b>{" "}
+                {importResult.createdAccounts ? `${importResult.createdAccounts} new student records were created. ` : ""}
+                {importResult.skippedCount} were skipped as duplicates or incomplete records.
               </span>
             </div>
           )}
@@ -678,3 +715,5 @@ export function CourseDetail() {
     </div>
   );
 }
+
+

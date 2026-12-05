@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import type { Role } from "../types";
-import { Avatar, Badge, IconButton } from "./ui";
+import { Avatar, Badge, IconButton, SignOutIcon } from "./ui";
 import { Icon, type IconName } from "./Icon";
 import { Logo, BrandMark } from "./Brand";
 
@@ -48,15 +48,6 @@ const titleMap: Record<string, string> = {
   profile: "Profile",
 };
 
-function SignOutGlyph() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <path d="m16 17 5-5-5-5M21 12H9" />
-    </svg>
-  );
-}
-
 export function AppShell({ role }: { role: Role }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -69,9 +60,12 @@ export function AppShell({ role }: { role: Role }) {
   }, [location.pathname]);
 
   const segments = location.pathname.split("/").filter(Boolean);
-  const current = segments.length
-    ? titleMap[segments[segments.length - 1]] || titleMap[segments[segments.length - 2]] || "Acadience"
-    : "Dashboard";
+  const current =
+    segments.length === 1
+      ? role === "admin"
+        ? "Overview"
+        : "Dashboard"
+      : titleMap[segments[segments.length - 1]] || titleMap[segments[segments.length - 2]] || "Acadience";
   const section = role === "admin" ? "Administration" : "Lecturer";
 
   const handleLogout = async () => {
@@ -84,7 +78,7 @@ export function AppShell({ role }: { role: Role }) {
       {menuOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
         <div className="sidebar__brand">
-          <Logo variant="light" size={31} showTagline />
+          <Logo variant="dark" size={31} showTagline />
         </div>
         <div className="sidebar__institution">
           <span className="uni-mark">{user?.universityShort || "MU"}</span>
@@ -110,8 +104,8 @@ export function AppShell({ role }: { role: Role }) {
           <NavLink to={role === "admin" ? "/admin/audit" : "/lecturer/sessions"} className="side-nav__item">
             <Icon name="Verified" size={18} />
             <span>Verification engine</span>
-            <span className="side-nav__badge" style={{ background: "#FF6B1A", color: "#2A2C2F" }}>
-              <span className="status-dot" style={{ width: 5, height: 5, background: "#2A2C2F" }} />
+            <span className="side-nav__badge" style={{ background: "#0E8C7F", color: "#05081f" }}>
+              <span className="status-dot" style={{ width: 5, height: 5, background: "#05081f" }} />
             </span>
           </NavLink>
         </nav>
@@ -130,8 +124,8 @@ export function AppShell({ role }: { role: Role }) {
               {role === "admin" ? "Administrator" : "Lecturer"} · {user?.universityShort}
             </span>
           </div>
-          <button className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
-            <SignOutGlyph />
+          <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">
+            <SignOutIcon size={17} />
           </button>
         </div>
       </aside>
@@ -139,12 +133,12 @@ export function AppShell({ role }: { role: Role }) {
       <div className="main-area">
         <div className="mobile-topbar">
           <IconButton icon="Settings" label="Open navigation" onClick={() => setMenuOpen(true)} />
-          <BrandMark size={26} variant="light" />
+          <BrandMark size={26} variant="dark" />
           <span className="mobile-title">Acadience · {section}</span>
           <span className="spacer" />
-          <Badge tone="quiet" symbol={false}>
-            JWT
-          </Badge>
+          <button className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+            <SignOutIcon size={18} />
+          </button>
         </div>
 
         <div className="topbar">
@@ -162,10 +156,13 @@ export function AppShell({ role }: { role: Role }) {
               <Icon name="Integrity" size={13} />
               Verification online
             </span>
-            <span className="topbar__chip" style={{ paddingRight: 4 }}>
+            <span className="topbar__chip" style={{ paddingRight: 9 }}>
               <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
-              <span style={{ marginRight: 5 }}>{user?.initials}</span>
+              <span style={{ marginRight: 2 }}>{user?.fullName.split(" ")[0]}</span>
             </span>
+              <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">
+              <SignOutIcon size={17} />
+            </button>
           </div>
         </div>
 

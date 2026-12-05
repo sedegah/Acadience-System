@@ -172,7 +172,7 @@
   padding: 14px;
   border: 1px solid var(--line-faint);
   border-radius: 9px;
-  background: rgba(42, 44, 47, 0.12);
+  background: rgba(5, 8, 31, 0.12);
 }
 
 .schedule-block__time {

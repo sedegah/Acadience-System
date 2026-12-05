@@ -66,7 +66,7 @@ export function LecturerDashboard() {
 
   if (!data) {
     return (
-      <div className="page">
+      <div className="page page--dashboard">
         <PageHeader eyebrow="Lecturer workspace" title={`${greeting()}${user ? `, ${user.fullName.split(" ")[0]}` : ""}`} />
         {error ? (
           <div className="notice notice--error">
@@ -84,7 +84,7 @@ export function LecturerDashboard() {
   const rejectedTotal = data.recentSessions.reduce((sum, session) => sum + session.rejected, 0);
 
   return (
-    <div className="page">
+    <div className="page page--dashboard">
       <PageHeader
         eyebrow="Lecturer workspace"
         title={`${greeting()}, ${firstName}`}
@@ -183,7 +183,7 @@ export function LecturerDashboard() {
         />
       </div>
 
-      <div className="grid grid--wide-left">
+      <div className="grid grid--wide-left dashboard-row dashboard-row--top">
         <section className="card">
           <div className="card__head">
             <div>
@@ -210,7 +210,7 @@ export function LecturerDashboard() {
                     <tr key={entry.courseId}>
                       <td>
                         <div className="cell-person">
-                          <span className="course-code-mark">{entry.code.split(" ")[1]?.[0] || "C"}</span>
+                          <span className="course-code-mark">{entry.code.split(" ")[1] || entry.code}</span>
                           <div>
                             <b>{entry.code}</b>
                             <span>{entry.name}</span>
@@ -278,7 +278,7 @@ export function LecturerDashboard() {
         </section>
       </div>
 
-      <div className="grid grid--wide-left">
+      <div className="grid grid--wide-left dashboard-row dashboard-row--bottom">
         <section className="card">
           <div className="card__head">
             <div>
@@ -301,11 +301,11 @@ export function LecturerDashboard() {
               </thead>
               <tbody>
                 {data.belowThreshold.length ? (
-                  data.belowThreshold.map((student) => (
+                  data.belowThreshold.slice(0, 4).map((student) => (
                     <tr key={`${student.id}-${student.courseId}`}>
                       <td>
                         <div className="cell-person">
-                          <Avatar name={student.name} size="sm" color="#C9CCD1" />
+                          <Avatar name={student.name} size="sm" color="#CBCBD7" />
                           <div>
                             <b>{student.name}</b>
                             <span>{student.studentId}</span>
@@ -383,77 +383,13 @@ export function LecturerDashboard() {
         </section>
       </div>
 
-      <section className="card">
-        <div className="card__head">
-          <div>
-            <div className="card__title">Recent sessions</div>
-            <div className="card__sub">Every session keeps its own signed token history and audit trail</div>
-          </div>
-          <Link to="/lecturer/sessions" className="btn btn--small btn--ghost">
-            All sessions <Icon name="Schedule" size={14} />
-          </Link>
-        </div>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Session</th>
-                <th>Venue</th>
-                <th>Date</th>
-                <th>Attendance</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.recentSessions.length ? (
-                data.recentSessions.map((session) => (
-                  <tr key={session.id}>
-                    <td>
-                      <div className="cell-person">
-                        <span className="course-code-mark">{session.courseCode.split(" ")[1]?.[0] || "C"}</span>
-                        <div>
-                          <b>{session.courseCode}</b>
-                          <span>{session.courseName}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="muted">{session.venueName}</td>
-                    <td>
-                      <div>{new Date(session.startsAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</div>
-                      <div className="tiny dim">{formatTime(session.startsAt)}</div>
-                    </td>
-                    <td>
-                      <div className="inline">
-                        <b className="mono">{session.attendanceRate}%</b>
-                        <span className="tiny dim">
-                          {session.accepted}/{session.enrolled}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge status={session.status} />
-                    </td>
-                    <td>
-                      <div className="table-actions">
-                        <Link className="btn btn--small" to={`/lecturer/sessions/${session.id}/review`}>
-                          Review
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="table-empty">
-                    No sessions yet. Start your first attendance session.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div className="dashboard-footlink">
+        <Link to="/lecturer/sessions" className="btn btn--small btn--ghost">
+          All attendance sessions <Icon name="Schedule" size={14} />
+        </Link>
+        <span>Every session keeps its signed-token history and audit trail.</span>
+      </div>
     </div>
   );
 }
+

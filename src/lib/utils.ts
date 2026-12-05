@@ -135,6 +135,42 @@ export function readCsvFile(file: File): Promise<string> {
   });
 }
 
+export function groupByDate<T>(
+  items: T[],
+  getDate: (item: T) => string,
+): { key: string; label: string; items: T[] }[] {
+  const groups = new Map<string, { key: string; label: string; items: T[]; sort: number }>();
+  for (const item of items) {
+    const date = new Date(getDate(item));
+    if (Number.isNaN(date.getTime())) continue;
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    let group = groups.get(key);
+    if (!group) {
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+      const diff = Math.round((startDate - startToday) / 86400000);
+      const label =
+        diff === 0
+          ? "Today"
+          : diff === -1
+            ? "Yesterday"
+            : new Intl.DateTimeFormat("en-GB", {
+                weekday: "long",
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              }).format(date);
+      group = { key, label, items: [], sort: startDate };
+      groups.set(key, group);
+    }
+    group.items.push(item);
+  }
+  return [...groups.values()]
+    .sort((a, b) => b.sort - a.sort)
+    .map(({ sort, ...group }) => group);
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

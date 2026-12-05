@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { AuthPayload, Role, User } from "../types";
 import { api, refreshAccessToken, setAccessToken } from "./api";
+import { getDeviceInfo } from "./device";
 
 interface AuthContextValue {
   user: User | null;
@@ -50,9 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string, role?: Role) => {
+    const device = getDeviceInfo();
     const data = await api<AuthPayload>("/auth/login", {
       method: "POST",
-      body: { email, password, role },
+      body: { email, password, role, deviceId: device.deviceId, deviceLabel: device.label },
       retry: false,
     });
     setAccessToken(data.accessToken);
@@ -65,9 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const verifyRegistration = useCallback(async (otpId: string, code: string) => {
+    const device = getDeviceInfo();
     const data = await api<AuthPayload>("/auth/verify-registration", {
       method: "POST",
-      body: { otpId, code },
+      body: { otpId, code, deviceId: device.deviceId, deviceLabel: device.label },
       retry: false,
     });
     setAccessToken(data.accessToken);

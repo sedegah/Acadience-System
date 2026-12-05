@@ -5,40 +5,40 @@ const palette: Record<
   { pin: string; frame: string; inner: string; hole: string; ring: string; text: string; sub: string }
 > = {
   light: {
-    pin: "#FF6B1A",
-    frame: "#3A3D40",
-    inner: "#FF6B1A",
-    hole: "#3A3D40",
-    ring: "#FF6B1A",
-    text: "#F4F4F2",
-    sub: "#C9CCD1",
+    pin: "#8FB0D9",
+    frame: "#0E1B2E",
+    inner: "#F7FAFF",
+    hole: "#0E1B2E",
+    ring: "#8FB0D9",
+    text: "#F7FAFF",
+    sub: "#B8C2DD",
   },
   dark: {
-    pin: "#FF6B1A",
-    frame: "#2A2C2F",
-    inner: "#FF6B1A",
-    hole: "#2A2C2F",
-    ring: "#FF6B1A",
-    text: "#2A2C2F",
-    sub: "#55585C",
+    pin: "#1C3358",
+    frame: "#0E1B2E",
+    inner: "#8FB0D9",
+    hole: "#0E1B2E",
+    ring: "#1C3358",
+    text: "#101A28",
+    sub: "#586577",
   },
   orange: {
-    pin: "#2A2C2F",
-    frame: "#FF6B1A",
-    inner: "#2A2C2F",
-    hole: "#FF6B1A",
-    ring: "#2A2C2F",
-    text: "#2A2C2F",
-    sub: "#3A3D40",
+    pin: "#05081F",
+    frame: "#1C3358",
+    inner: "#05081F",
+    hole: "#1C3358",
+    ring: "#05081F",
+    text: "#05081F",
+    sub: "#070C2C",
   },
   mono: {
-    pin: "#F4F4F2",
-    frame: "#696C70",
-    inner: "#F4F4F2",
-    hole: "#696C70",
-    ring: "#F4F4F2",
-    text: "#F4F4F2",
-    sub: "#C9CCD1",
+    pin: "#F7FAFF",
+    frame: "#070C2C",
+    inner: "#F7FAFF",
+    hole: "#070C2C",
+    ring: "#F7FAFF",
+    text: "#F7FAFF",
+    sub: "#B8C2DD",
   },
 };
 
@@ -109,7 +109,8 @@ export function Logo({
         <div
           style={{
             color: c.text,
-            fontWeight: 720,
+            fontFamily: "var(--font-sans)",
+            fontWeight: 750,
             fontSize: Math.max(14, size * 0.44),
             letterSpacing: "0.14em",
             lineHeight: 1,
@@ -121,6 +122,7 @@ export function Logo({
           <div
             style={{
               color: c.sub,
+              fontFamily: "var(--font-sans)",
               fontSize: Math.max(8, size * 0.22),
               letterSpacing: "0.015em",
               marginTop: 5,
@@ -137,12 +139,9 @@ export function Logo({
 export function BrandGlyph({ size = 22 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <path
-        d="M12 21s-7-5.9-7-11a7 7 0 0 1 14 0c0 5.1-7 11-7 11z"
-        fill="#FF6B1A"
-      />
-      <rect x="8.5" y="6.5" width="7" height="7" rx="1.2" fill="#3A3D40" />
-      <rect x="10.3" y="8.3" width="3.4" height="3.4" rx=".4" fill="#FF6B1A" />
+      <path d="M12 21s-7-5.9-7-11a7 7 0 0 1 14 0c0 5.1-7 11-7 11z" fill="#1C3358" />
+      <rect x="8.5" y="6.5" width="7" height="7" rx="1.2" fill="#070C2C" />
+      <rect x="10.3" y="8.3" width="3.4" height="3.4" rx=".4" fill="#1C3358" />
     </svg>
   );
 }

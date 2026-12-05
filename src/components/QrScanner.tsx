@@ -60,7 +60,15 @@ export function QrScanner({
       inversionAttempts: "dontInvert",
     });
     if (result?.data) {
-      const token = result.data.trim();
+      let token = result.data.trim();
+      if (token.includes("token=")) {
+        try {
+          token = new URL(token, window.location.origin).searchParams.get("token") || token;
+        } catch {
+          const match = token.match(/[?&]token=([^&]+)/);
+          if (match) token = decodeURIComponent(match[1]);
+        }
+      }
       const now = Date.now();
       if (
         token.startsWith("ACD1.") &&

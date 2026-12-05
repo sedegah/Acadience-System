@@ -1,6 +1,6 @@
 import express from "express";
 import { all, one, run, audit, getPolicies, notify } from "../db.js";
-import { requireAuth, requireRole, clientIp } from "../auth.js";
+import { requireAuth, requireRole, clientIp, publicUser } from "../auth.js";
 import { haversineMeters, classifyLocation } from "../geo.js";
 import { parseQrToken, verifyQrToken, createQrToken } from "../qr.js";
 import { broadcast } from "../events.js";
@@ -242,7 +242,7 @@ studentRouter.get("/student/profile", (req, res) => {
   const totalSessions = courses.reduce((sum, course) => sum + course.sessions, 0);
   res.json({
     profile: {
-      ...req.user,
+      ...publicUser(req.user),
       selfieVerification: Boolean(req.user.selfie_verification),
     },
     devices,

@@ -126,7 +126,9 @@ adminRouter.get("/admin/users", (req, res) => {
   }
   const users = all(
     `SELECT u.*, d.name AS department_name, d.code AS department_code,
-            (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = u.id) AS course_count
+            (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = u.id) AS course_count,
+            (SELECT label FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_label,
+            (SELECT device_id FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_id
        FROM users u LEFT JOIN departments d ON d.id = u.department_id
       WHERE ${where}
       ORDER BY CASE u.role WHEN 'admin' THEN 0 WHEN 'lecturer' THEN 1 ELSE 2 END, u.full_name`,
@@ -140,6 +142,8 @@ adminRouter.get("/admin/users", (req, res) => {
     }),
     createdAt: row.created_at,
     courseCount: Number(row.course_count || 0),
+    deviceLabel: row.device_label || null,
+    deviceId: row.device_id || null,
   }));
   const summary = {
     total: users.length,
@@ -229,13 +233,39 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   res.json({ ok: true, active: Boolean(updated.active) });
 });
 
-adminRouter.get("/admin/enrollments", (req, res) => {
-  const courses = all(
-    `SELECT c.id, c.code, c.name, c.level,
-            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
-       FROM courses c WHERE c.university_id = ? ORDER BY c.code`,
+adminRouter.delete("/admin/users/:id/device", (req, res) => {
+  const user = one(
+    "SELECT * FROM users WHERE id = ? AND university_id = ?",
+    Number(req.params.id),
     req.user.university_id,
   );
+  if (!user) return res.status(404).json({ error: "User not found." });
+  const removed = run("DELETE FROM devices WHERE user_id = ?", user.id);
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "device.reset",
+    entityType: "user",
+    entityId: user.id,
+    details: { name: user.full_name, devicesRemoved: Number(removed.changes || 0) },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, removed: Number(removed.changes || 0) });
+});
+
+adminRouter.get("/admin/enrollments", (req, res) => {
+  const courses = all(
+    `SELECT c.id, c.code, c.name, c.level, d.name AS department_name, d.code AS department_code,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+       FROM courses c LEFT JOIN departments d ON d.id = c.department_id
+      WHERE c.university_id = ? ORDER BY d.name, c.code`,
+    req.user.university_id,
+  ).map((course) => ({
+    ...course,
+    department_name: course.department_name || "Unassigned department",
+    department_code: course.department_code || "—",
+  }));
   const students = all(
     "SELECT id, full_name, student_id, email FROM users WHERE university_id = ? AND role = 'student' AND active = 1 ORDER BY full_name",
     req.user.university_id,
