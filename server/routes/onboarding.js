@@ -162,6 +162,9 @@ onboardingRouter.put("/onboarding/departments", requireAuth, requireRole("admin"
 });
 
 onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", "lecturer"), (req, res) => {
+  if (req.user.onboarding_completed) {
+    return res.status(409).json({ error: "Your onboarding is already complete. Contact your administrator to change institution." });
+  }
   const fullName = String(req.body?.fullName || "").trim();
   const universityId = Number(req.body?.universityId || req.user.university_id);
   const departmentId = Number(req.body?.departmentId);
