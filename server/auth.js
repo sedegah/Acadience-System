@@ -6,6 +6,8 @@ import { permissionsFor } from "./access.js";
 
 const secretFile = path.join(DATA_DIR, ".jwt-secret");
 function loadSecret() {
+  const workerEnv = globalThis.__ACADIENCE_ENV;
+  if (workerEnv?.ACADIENCE_JWT_SECRET) return workerEnv.ACADIENCE_JWT_SECRET;
   if (process.env.ACADIENCE_JWT_SECRET) return process.env.ACADIENCE_JWT_SECRET;
   if (fs.existsSync(secretFile)) return fs.readFileSync(secretFile, "utf8").trim();
   const secret = crypto.randomBytes(64).toString("base64url");
@@ -153,7 +155,8 @@ export function parseCookies(header = "") {
 }
 
 function cookieString(name, token, maxAge, pathname = "/") {
-  return `${name}=${encodeURIComponent(token)}; Path=${pathname}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  const secure = globalThis.__ACADIENCE_SECURE_COOKIES ? "; Secure" : "";
+  return `${name}=${encodeURIComponent(token)}; Path=${pathname}; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
 export function setAuthCookies(res, user, deviceId) {

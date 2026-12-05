@@ -1,7 +1,4 @@
 import crypto from "node:crypto";
-import * as XLSX from "xlsx";
-import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 import { one, run, audit } from "./db.js";
 import { hashPassword } from "./auth.js";
 
@@ -132,6 +129,7 @@ function dedupe(records) {
 export async function parseRosterFile({ buffer, filename }) {
   const ext = String(filename || "").toLowerCase().split(".").pop();
   if (ext === "xlsx" || ext === "xls") {
+    const XLSX = await import("xlsx");
     const workbook = XLSX.read(buffer, { type: "buffer", cellDates: false });
     const records = [];
     for (const sheetName of workbook.SheetNames) {
@@ -149,7 +147,8 @@ export async function parseRosterFile({ buffer, filename }) {
     if (ext === "doc") {
       throw new Error("Legacy .doc files are not supported. Save the document as .docx and try again.");
     }
-    const html = (await mammoth.convertToHtml({ buffer })).value;
+    const mammoth = await import("mammoth");
+    const html = (await mammoth.default.convertToHtml({ buffer })).value;
     const tableRows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((match) => {
       return [...match[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) =>
         cell[1]
@@ -168,10 +167,12 @@ export async function parseRosterFile({ buffer, filename }) {
       const records = recordsFromRows(tableRows);
       if (records.length) return dedupe(records);
     }
-    const result = await mammoth.extractRawText({ buffer });
+    const mammoth = await import("mammoth");
+    const result = await mammoth.default.extractRawText({ buffer });
     return dedupe(recordsFromText(result.value));
   }
   if (ext === "pdf") {
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: buffer });
     try {
       const result = await parser.getText();

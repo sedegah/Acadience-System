@@ -11,6 +11,7 @@
     "seed:demo": "node server/seed.js --force"
   },
   "dependencies": {
+    "@cloudflare/containers": "^0.3.7",
     "express": "^5.3.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",

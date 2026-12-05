@@ -1,0 +1,23 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "acadience",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "PUBLIC_URL": "https://acadience.sedegahkimathi.workers.dev"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACADIENCE_PROD", "class_name": "AcadienceProd" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AcadienceProd"] }
+  ]
+}

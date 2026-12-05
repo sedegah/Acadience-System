@@ -6,17 +6,54 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, "..");
 export const DATA_DIR = process.env.ACADIENCE_DATA_DIR || path.join(ROOT, "data");
-fs.mkdirSync(DATA_DIR, { recursive: true });
 
-const dbPath = process.env.ACADIENCE_DB || path.join(DATA_DIR, "acadience.db");
-export const db = new DatabaseSync(dbPath);
+const doSql = globalThis.__ACADIENCE_DO_SQL || null;
+const dbPath = doSql ? ":durable-object:" : process.env.ACADIENCE_DB || path.join(DATA_DIR, "acadience.db");
+if (!doSql) fs.mkdirSync(DATA_DIR, { recursive: true });
 
-db.exec(`
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
-  PRAGMA synchronous = NORMAL;
-  PRAGMA busy_timeout = 5000;
-`);
+class DurableStatement {
+  constructor(owner, sql) {
+    this.owner = owner;
+    this.sql = sql;
+  }
+  get(...params) {
+    return this.owner.sql.exec(this.sql, ...params).toArray()[0];
+  }
+  all(...params) {
+    return this.owner.sql.exec(this.sql, ...params).toArray();
+  }
+  run(...params) {
+    const cursor = this.owner.sql.exec(this.sql, ...params);
+    const last = this.owner.sql.exec("SELECT last_insert_rowid() AS id").one();
+    return {
+      changes: Number(cursor.rowsWritten || 0),
+      lastInsertRowid: Number(last?.id || 0),
+    };
+  }
+}
+
+class DurableDatabase {
+  constructor(sql) {
+    this.sql = sql;
+  }
+  prepare(sql) {
+    return new DurableStatement(this, sql);
+  }
+  exec(sql) {
+    this.sql.exec(sql);
+  }
+}
+
+export const db = doSql ? new DurableDatabase(doSql) : new DatabaseSync(dbPath);
+
+if (!doSql) {
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA busy_timeout = 5000;
+  `);
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS universities (
@@ -405,4 +442,4 @@ ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");
 
-export const dbFile = dbPath;
+export const dbFile = doSql ? "durable-object" : dbPath;

@@ -1,6 +1,8 @@
 import os from "node:os";
 
 export function publicOrigin(req) {
+  const workerEnv = globalThis.__ACADIENCE_ENV;
+  if (workerEnv?.PUBLIC_URL) return workerEnv.PUBLIC_URL.replace(/\/$/, "");
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
   const host = req.get("host") || "localhost:4317";
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
