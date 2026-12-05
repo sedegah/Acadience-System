@@ -29,7 +29,7 @@ export function ensureBootstrapWorkspace() {
     const inserted = run(
       `INSERT INTO users
          (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color, onboarding_completed, is_platform_admin)
-       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358', 1, 1)`,
+       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, NULL, 1, 1, '#1C3358', 1, 1)`,
       university.id,
       BOOTSTRAP_ADMIN_EMAIL,
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
@@ -56,5 +56,6 @@ export function ensureBootstrapWorkspace() {
   );
   return { university, admin };
 }
+
 
 
