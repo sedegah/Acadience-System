@@ -167,7 +167,6 @@ export async function parseRosterFile({ buffer, filename }) {
       const records = recordsFromRows(tableRows);
       if (records.length) return dedupe(records);
     }
-    const mammoth = await import("mammoth");
     const result = await mammoth.default.extractRawText({ buffer });
     return dedupe(recordsFromText(result.value));
   }

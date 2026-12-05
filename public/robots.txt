@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /lecturer/
+Disallow: /student/
+Disallow: /onboarding
+Disallow: /setup
+Disallow: /web-checkin
+Disallow: /api/
+
+Sitemap: https://acadience.sedegahkimathi.workers.dev/sitemap.xml
+Host: https://acadience.sedegahkimathi.workers.dev

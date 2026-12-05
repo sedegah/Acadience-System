@@ -33,8 +33,8 @@ class DurableStatement {
 }
 
 class DurableDatabase {
-  constructor(sql) {
-    this.sql = sql;
+  get sql() {
+    return globalThis.__ACADIENCE_DO_SQL;
   }
   prepare(sql) {
     return new DurableStatement(this, sql);
@@ -44,7 +44,7 @@ class DurableDatabase {
   }
 }
 
-export const db = doSql ? new DurableDatabase(doSql) : new DatabaseSync(dbPath);
+export const db = doSql ? new DurableDatabase() : new DatabaseSync(dbPath);
 
 if (!doSql) {
   db.exec(`

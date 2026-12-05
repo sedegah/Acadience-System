@@ -397,7 +397,7 @@ export function AdminSignInPage() {
             Open administration
           </Button>
           <div className="auth-meta">
-            <Link to="/admin/register">Onboard an institution</Link>
+            <span />
             <Link to="/">Student or lecturer sign in</Link>
           </div>
         </form>

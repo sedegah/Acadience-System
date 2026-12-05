@@ -1,7 +1,6 @@
 import { one, run } from "./db.js";
 import { hashPassword } from "./auth.js";
 import { seedDepartments } from "./departments.js";
-import { GHANA_UNIVERSITIES } from "./ghanaUniversities.js";
 
 /**
  * Bootstrap workspace for the MVP.
@@ -25,30 +24,12 @@ export function ensureBootstrapWorkspace() {
   }
   seedDepartments(university.id, run);
 
-  for (const entry of GHANA_UNIVERSITIES) {
-    let seeded = one("SELECT * FROM universities WHERE domain = ? COLLATE NOCASE", entry.domain);
-    if (!seeded) {
-      const inserted = run(
-        `INSERT INTO universities (name, short_name, slug, domain, institution_type, location, onboarding_completed)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`,
-        entry.name,
-        entry.shortName,
-        entry.domain.replace(/[^a-z0-9]+/g, "-"),
-        entry.domain,
-        entry.type,
-        entry.location,
-      );
-      seeded = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
-    }
-    seedDepartments(seeded.id, run);
-  }
-
   let admin = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE", BOOTSTRAP_ADMIN_EMAIL);
   if (!admin) {
     const inserted = run(
       `INSERT INTO users
-         (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color)
-       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358')`,
+         (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color, onboarding_completed)
+       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358', 1)`,
       university.id,
       BOOTSTRAP_ADMIN_EMAIL,
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
@@ -57,10 +38,22 @@ export function ensureBootstrapWorkspace() {
     admin = one("SELECT * FROM users WHERE id = ?", Number(inserted.lastInsertRowid));
   } else {
     run(
-      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1, password_hash = ? WHERE id = ?",
+      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1, onboarding_completed = 1, password_hash = ? WHERE id = ?",
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
       admin.id,
     );
   }
+  run("UPDATE universities SET onboarding_completed = 1 WHERE id = ?", university.id);
+  // The product uses one platform institution. Remove unclaimed university
+  // rows and their departments to keep production data compact.
+  run(
+    `DELETE FROM universities
+      WHERE id <> ?
+        AND domain <> 'acadience.edu'
+        AND id NOT IN (SELECT DISTINCT university_id FROM users)
+        AND id NOT IN (SELECT DISTINCT university_id FROM courses)`,
+    university.id,
+  );
   return { university, admin };
 }
+

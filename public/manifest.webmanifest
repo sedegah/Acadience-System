@@ -1,0 +1,15 @@
+{
+  "name": "Acadience",
+  "short_name": "Acadience",
+  "description": "Verified university attendance with dynamic QR codes and GPS geofencing.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F5FA",
+  "theme_color": "#0E1B2E",
+  "icons": [
+    { "src": "/brand/acadience-icon.png", "sizes": "64x64", "type": "image/png" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

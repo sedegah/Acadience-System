@@ -12,15 +12,6 @@ interface Department {
   code: string;
 }
 
-interface InstitutionOption {
-  id: number;
-  name: string;
-  shortName: string;
-  domain: string;
-  type: string | null;
-  location: string | null;
-  departments: Department[];
-}
 
 interface OnboardingStatus {
   completed: boolean;
@@ -74,8 +65,6 @@ export function OnboardingPage() {
     academicYear: "",
   });
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [institutions, setInstitutions] = useState<InstitutionOption[]>([]);
-  const [universityId, setUniversityId] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [custom, setCustom] = useState<{ name: string; code: string }[]>([]);
   const [newDepartment, setNewDepartment] = useState({ name: "", code: "" });
@@ -90,23 +79,13 @@ export function OnboardingPage() {
   });
 
   useEffect(() => {
-    Promise.all([
-      api<OnboardingStatus>("/onboarding/status", { retry: false }),
-      api<{ institutions: InstitutionOption[] }>("/onboarding/institutions", { retry: false }),
-    ])
-      .then(([data, institutionData]) => {
+    api<OnboardingStatus>("/onboarding/status", { retry: false })
+      .then((data) => {
         if (data.completed) {
           navigate(homePathForRole(data.role), { replace: true });
           return;
         }
         setStatus(data);
-        setInstitutions(institutionData.institutions);
-        const own = institutionData.institutions.find((institution) => institution.id === data.university.id);
-        const initialInstitution = own || (data.role !== "admin" ? institutionData.institutions[0] : null);
-        setUniversityId(initialInstitution?.id || data.university.id);
-        if (initialInstitution) {
-          setDepartments(initialInstitution.departments);
-        }
         setInstitution({
           name: data.university.name,
           shortName: data.university.shortName,
@@ -115,12 +94,11 @@ export function OnboardingPage() {
           location: data.university.location || "",
           academicYear: data.university.academicYear || "2026/2027",
         });
-        if (!initialInstitution) setDepartments(data.departments);
+        setDepartments(data.departments);
         setSelected(data.role === "admin" ? data.departments.map((department) => department.id) : []);
-        const startingDepartments = initialInstitution?.departments || data.departments;
         setProfile({
           fullName: data.profile.fullName || "",
-          departmentId: String(startingDepartments[0]?.id || ""),
+          departmentId: String(data.departments[0]?.id || ""),
           studentId: data.profile.studentId || "",
           level: data.profile.level || "Level 100",
           title: data.profile.title || "Dr.",
@@ -203,7 +181,6 @@ export function OnboardingPage() {
         method: "PUT",
         body: {
           fullName: profile.fullName,
-          universityId,
           departmentId: Number(profile.departmentId),
           studentId: profile.studentId,
           level: profile.level,
@@ -239,7 +216,6 @@ export function OnboardingPage() {
   };
 
   const departmentName = departments.find((department) => String(department.id) === profile.departmentId)?.name;
-  const selectedInstitution = institutions.find((institution) => institution.id === universityId);
 
   return (
     <div className="onboarding-shell">
@@ -394,29 +370,9 @@ export function OnboardingPage() {
                   <input id="ob-fullname" className="input" value={profile.fullName} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} />
                 </div>
                 <div className="field span-2">
-                  <label htmlFor="ob-institution">Institution</label>
-                  <select
-                    id="ob-institution"
-                    className="select"
-                    value={universityId || ""}
-                    onChange={(event) => {
-                      const nextId = Number(event.target.value);
-                      const institution = institutions.find((entry) => entry.id === nextId);
-                      setUniversityId(nextId);
-                      setDepartments(institution?.departments || []);
-                      setProfile((current) => ({
-                        ...current,
-                        departmentId: String(institution?.departments[0]?.id || ""),
-                      }));
-                    }}
-                  >
-                    {institutions.map((institution) => (
-                      <option key={institution.id} value={institution.id}>
-                        {institution.name} · {institution.location || institution.shortName}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="field__hint">Gmail accounts choose their institution during this step.</span>
+                  <label>Institution</label>
+                  <input className="input" value={status.university.name} readOnly />
+                  <span className="field__hint">You are joining the Acadience attendance workspace.</span>
                 </div>
                 <div className="field">
                   <label htmlFor="ob-dept">Department</label>
@@ -481,8 +437,8 @@ export function OnboardingPage() {
                 <p>Check that these details are correct before finishing.</p>
               </div>
               <div className="onboarding-summary">
-                <div><span>Institution</span><b>{selectedInstitution?.name || status.university.name}</b></div>
-                <div><span>Institution email</span><b>@{selectedInstitution?.domain || status.university.domain}</b></div>
+                <div><span>Institution</span><b>{status.university.name}</b></div>
+                <div><span>Institution email</span><b>@{status.university.domain}</b></div>
                 <div><span>Department</span><b>{departmentName || "Not selected"}</b></div>
                 <div><span>Role</span><b>{status.role === "student" ? "Student" : "Lecturer"}</b></div>
                 <div><span>Name</span><b>{profile.fullName}</b></div>

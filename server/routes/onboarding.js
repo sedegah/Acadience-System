@@ -37,35 +37,6 @@ onboardingRouter.get("/onboarding/status", requireAuth, (req, res) => {
   });
 });
 
-onboardingRouter.get("/onboarding/institutions", requireAuth, (req, res) => {
-  const universities = all(
-    `SELECT id, name, short_name, domain, institution_type, location
-       FROM universities
-      WHERE domain <> 'acadience.edu'
-      ORDER BY name`,
-  );
-  const departments = all(
-    "SELECT id, university_id, name, code FROM departments ORDER BY name",
-  );
-  const grouped = new Map();
-  for (const department of departments) {
-    const list = grouped.get(department.university_id) || [];
-    list.push({ id: department.id, name: department.name, code: department.code });
-    grouped.set(department.university_id, list);
-  }
-  res.json({
-    institutions: universities.map((university) => ({
-      id: university.id,
-      name: university.name,
-      shortName: university.short_name,
-      domain: university.domain,
-      type: university.institution_type,
-      location: university.location,
-      departments: grouped.get(university.id) || [],
-    })),
-  });
-});
-
 onboardingRouter.patch("/onboarding/institution", requireAuth, requireRole("admin"), (req, res) => {
   const name = String(req.body?.name || "").trim();
   const shortName = String(req.body?.shortName || "").trim().slice(0, 12).toUpperCase();
