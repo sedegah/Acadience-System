@@ -37,6 +37,35 @@ onboardingRouter.get("/onboarding/status", requireAuth, (req, res) => {
   });
 });
 
+onboardingRouter.get("/onboarding/institutions", requireAuth, (req, res) => {
+  const universities = all(
+    `SELECT id, name, short_name, domain, institution_type, location
+       FROM universities
+      WHERE domain <> 'acadience.edu'
+      ORDER BY name`,
+  );
+  const departments = all(
+    "SELECT id, university_id, name, code FROM departments ORDER BY name",
+  );
+  const grouped = new Map();
+  for (const department of departments) {
+    const list = grouped.get(department.university_id) || [];
+    list.push({ id: department.id, name: department.name, code: department.code });
+    grouped.set(department.university_id, list);
+  }
+  res.json({
+    institutions: universities.map((university) => ({
+      id: university.id,
+      name: university.name,
+      shortName: university.short_name,
+      domain: university.domain,
+      type: university.institution_type,
+      location: university.location,
+      departments: grouped.get(university.id) || [],
+    })),
+  });
+});
+
 onboardingRouter.patch("/onboarding/institution", requireAuth, requireRole("admin"), (req, res) => {
   const name = String(req.body?.name || "").trim();
   const shortName = String(req.body?.shortName || "").trim().slice(0, 12).toUpperCase();
@@ -134,6 +163,7 @@ onboardingRouter.put("/onboarding/departments", requireAuth, requireRole("admin"
 
 onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", "lecturer"), (req, res) => {
   const fullName = String(req.body?.fullName || "").trim();
+  const universityId = Number(req.body?.universityId || req.user.university_id);
   const departmentId = Number(req.body?.departmentId);
   const studentId = req.user.role === "student" ? String(req.body?.studentId || "").trim() : null;
   const level = req.user.role === "student" ? String(req.body?.level || "").trim().slice(0, 20) : null;
@@ -141,18 +171,21 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
   const office = req.user.role === "lecturer" ? String(req.body?.office || "").trim().slice(0, 80) : null;
   const phone = String(req.body?.phone || "").trim().slice(0, 30) || null;
   if (fullName.length < 3) return res.status(400).json({ error: "Enter your full name." });
+  const university = one("SELECT * FROM universities WHERE id = ?", universityId);
+  if (!university) return res.status(400).json({ error: "Choose your institution." });
   const department = one(
     "SELECT * FROM departments WHERE id = ? AND university_id = ?",
     departmentId,
-    req.user.university_id,
+    university.id,
   );
   if (!department) return res.status(400).json({ error: "Choose a department from your institution." });
   if (req.user.role === "student" && !studentId) {
     return res.status(400).json({ error: "Enter your student ID." });
   }
   run(
-    `UPDATE users SET full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
+    `UPDATE users SET university_id = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
       WHERE id = ?`,
+    university.id,
     fullName,
     department.id,
     studentId,
@@ -163,7 +196,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     req.user.id,
   );
   audit({
-    universityId: req.user.university_id,
+    universityId: university.id,
     actorId: req.user.id,
     actorName: fullName,
     action: "onboarding.profile_completed",

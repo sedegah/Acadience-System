@@ -218,13 +218,13 @@ export function SignInPage() {
 
         <form className="auth-form" onSubmit={submit}>
           <div className="field">
-            <label htmlFor="signin-email">University email</label>
+            <label htmlFor="signin-email">Email</label>
             <input
               id="signin-email"
               className="input"
               type="email"
               autoComplete="username"
-              placeholder={`name@${config?.university.domain || "university.edu"}`}
+              placeholder="name@gmail.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={loading}
@@ -549,7 +549,7 @@ export function RegisterPage() {
                 id="register-email"
                 className="input"
                 type="email"
-                placeholder={`name@${config?.university.domain || "university.edu"}`}
+                placeholder="name@gmail.com"
                 value={form.email}
                 onChange={(event) => update("email", event.target.value)}
                 required
@@ -557,21 +557,6 @@ export function RegisterPage() {
               <span className="field__hint">Must end in @{config?.university.domain || "university.edu"} for this workspace.</span>
             </div>
             <div className="form-grid">
-              <div className="field">
-                <label htmlFor="register-department">Department</label>
-                <select
-                  id="register-department"
-                  className="select"
-                  value={form.departmentId}
-                  onChange={(event) => update("departmentId", event.target.value)}
-                >
-                  {(config?.departments || []).map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.code} · {department.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
               {role === "student" && (
                 <div className="field">
                   <label htmlFor="register-id">Student ID</label>

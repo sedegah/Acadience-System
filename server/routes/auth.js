@@ -330,7 +330,7 @@ authRouter.post("/auth/register", (req, res) => {
   const email = safeEmail(rawEmail);
   const name = String(fullName || "").trim();
   if (name.length < 3) return res.status(400).json({ error: "Enter your full name." });
-  if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid university email address." });
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   if (String(password || "").length < 8) {
     return res.status(400).json({ error: "Use a password with at least 8 characters." });
   }
@@ -340,12 +340,12 @@ authRouter.post("/auth/register", (req, res) => {
   if (!studentId && role === "student") {
     return res.status(400).json({ error: "Enter your student identification number." });
   }
-  const university = one(
-    "SELECT * FROM universities WHERE ? LIKE '%@' || domain",
-    email,
-  );
+  const gmailAccount = email.endsWith("@gmail.com");
+  const university = gmailAccount
+    ? one("SELECT * FROM universities ORDER BY id LIMIT 1")
+    : one("SELECT * FROM universities WHERE ? LIKE '%@' || domain", email);
   if (!university) {
-    return res.status(400).json({ error: "That email doesn’t belong to a registered Acadience institution." });
+    return res.status(400).json({ error: "Use a Gmail address for now, or an email from a registered institution." });
   }
   const department = departmentId
     ? one(

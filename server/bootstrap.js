@@ -1,6 +1,7 @@
 import { one, run } from "./db.js";
 import { hashPassword } from "./auth.js";
 import { seedDepartments } from "./departments.js";
+import { GHANA_UNIVERSITIES } from "./ghanaUniversities.js";
 
 /**
  * Bootstrap workspace for the MVP.
@@ -23,6 +24,24 @@ export function ensureBootstrapWorkspace() {
     university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
   }
   seedDepartments(university.id, run);
+
+  for (const entry of GHANA_UNIVERSITIES) {
+    let seeded = one("SELECT * FROM universities WHERE domain = ? COLLATE NOCASE", entry.domain);
+    if (!seeded) {
+      const inserted = run(
+        `INSERT INTO universities (name, short_name, slug, domain, institution_type, location, onboarding_completed)
+         VALUES (?, ?, ?, ?, ?, ?, 1)`,
+        entry.name,
+        entry.shortName,
+        entry.domain.replace(/[^a-z0-9]+/g, "-"),
+        entry.domain,
+        entry.type,
+        entry.location,
+      );
+      seeded = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
+    }
+    seedDepartments(seeded.id, run);
+  }
 
   let admin = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE", BOOTSTRAP_ADMIN_EMAIL);
   if (!admin) {
