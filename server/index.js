@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { lecturerRouter } from "./routes/lecturer.js";
 import { studentRouter } from "./routes/student.js";
 import { adminRouter } from "./routes/admin.js";
+import { onboardingRouter } from "./routes/onboarding.js";
 import { publicRouter } from "./routes/public.js";
 import { userFromRequest } from "./auth.js";
 import { ensureBootstrapWorkspace } from "./bootstrap.js";
@@ -49,6 +50,7 @@ app.use("/api", authRouter);
 app.use("/api", lecturerRouter);
 app.use("/api", studentRouter);
 app.use("/api", adminRouter);
+app.use("/api", onboardingRouter);
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found." });
 });

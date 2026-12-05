@@ -9,6 +9,10 @@ export interface Policy {
   flagUncertainGps: boolean;
   deviceBinding: boolean;
   selfieVerification: boolean;
+  onboardingCompleted: boolean;
+  level: string | null;
+  phone: string | null;
+  office: string | null;
   notifyBelowThreshold: boolean;
   notifySessionEvents: boolean;
 }
@@ -27,6 +31,10 @@ export interface User {
   active: boolean;
   avatarColor: string;
   selfieVerification: boolean;
+  onboardingCompleted: boolean;
+  level: string | null;
+  phone: string | null;
+  office: string | null;
   universityName: string;
   universityShort: string;
   universityDomain: string;
@@ -189,4 +197,5 @@ export interface AuthPayload {
   expiresIn: number;
   refreshExpiresIn: number;
 }
+
 

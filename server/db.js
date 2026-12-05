@@ -267,4 +267,20 @@ export function getPolicies(universityId) {
   return policies;
 }
 
+function ensureColumn(table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((entry) => entry.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
+ensureColumn("universities", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("universities", "institution_type", "TEXT");
+ensureColumn("universities", "location", "TEXT");
+ensureColumn("universities", "academic_year", "TEXT");
+ensureColumn("users", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "level", "TEXT");
+ensureColumn("users", "phone", "TEXT");
+ensureColumn("users", "office", "TEXT");
+
 export const dbFile = dbPath;

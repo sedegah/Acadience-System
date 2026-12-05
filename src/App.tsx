@@ -24,6 +24,7 @@ import { AdminPoliciesPage } from "./pages/AdminPolicies";
 import { AdminAuditPage } from "./pages/AdminAudit";
 import { WebCheckinPage } from "./pages/WebCheckinPage";
 import { SetupPage } from "./pages/SetupPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { Logo } from "./components/Brand";
 import type { Role } from "./types";
 
@@ -32,6 +33,7 @@ function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) 
   if (loading) return <PageLoader />;
   if (!user) return <Navigate to={roles.includes("admin") ? "/admin/login" : "/"} replace />;
   if (!roles.includes(user.role)) return <Navigate to={homePathForRole(user.role)} replace />;
+  if (!user.onboardingCompleted) return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
 }
 
@@ -90,6 +92,7 @@ export default function App() {
             <Route path="/admin/login" element={<AdminSignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/setup" element={<SetupPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/web-checkin" element={<WebCheckinPage />} />
 
             <Route

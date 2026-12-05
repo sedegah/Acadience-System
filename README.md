@@ -1,50 +1,36 @@
 # Acadience
 
-QR-based smart attendance for universities, with signed rotating QR tokens, GPS geofencing and a lecturer review workflow.
+Acadience is a smart attendance platform for universities. It turns a simple QR scan into a verified attendance record by checking the session, the student, the enrolled roster, the device and the distance to the room.
 
-## Run locally
+## What it does
 
-```bash
-pnpm install
-pnpm build
-pnpm start
-```
+- Guides administrators through institution setup and department selection on first sign-in.
+- Gives students and lecturers a first-sign-in profile and department onboarding flow.
+- Creates a unique, rotating check-in code for every attendance session.
+- Verifies that a student is enrolled before accepting a check-in.
+- Uses location to confirm the student is at the venue.
+- Ensures one student account cannot be shared across multiple devices.
+- Lets lecturers review uncertain, flagged or rejected check-ins.
+- Keeps an audit trail of every attendance decision.
+- Supports PDF, Word, Excel and CSV roster imports.
+- Gives students a browser fallback when they scan a code without the app.
 
-Open `http://localhost:4317`.
+## Who uses it
 
-On first start the server bootstraps the Acadience University workspace, a catalogue of 33 academic departments, and the bootstrap administrator account defined in `server/bootstrap.js`. Sign in at `/admin/login`.
+**Students** can see their timetable, scan an attendance code, review their attendance history and monitor their standing.
 
-The database lives in `data/` and is gitignored. To start over, stop the server and delete `data/acadience.db*`; the setup screen returns on the next start.
+**Lecturers** can create courses, manage class rosters, start attendance sessions, share live check-in codes and review attendance.
 
-### Optional local demo data
+**Administrators** manage the institution, departments, users, venues, attendance policies and audit records.
 
-Demo seeding is disabled by default. It is only available for local development:
+## Attendance integrity
 
-```bash
-pnpm seed:demo
-```
+Attendance is never accepted from a scan alone. Acadience checks the active session, the signed code, roster enrolment, device binding, location accuracy and geofence distance before recording a result. Suspicious check-ins are flagged for human review rather than silently accepted.
 
-### Environment
+## Accessibility
 
-Copy `.env.example` to `.env` for production. At minimum set:
-- `ACADIENCE_JWT_SECRET` — 64+ random characters
-- `PUBLIC_URL` — the public HTTPS origin (used by camera-scanned QR codes)
-- `ACADIENCE_DATA_DIR` — persistent data location
+The student experience is responsive across desktop, tablet and mobile, including a camera-based browser check-in page for students without the app installed.
 
-Run with `node --env-file=.env server/index.js`.
+## About
 
-## Product behaviour
-
-- Students and lecturers sign in at `/`; administrators have a separate entry at `/admin/login`.
-- Administrators are not attached to an academic department. Students and lecturers are.
-- Staff IDs are not collected yet; student IDs remain in use.
-- QR tokens rotate every 10 minutes (`qr_refresh_seconds = 600`).
-- The default geofence radius is 250 m.
-- One student account can only be bound to one device, and one device cannot be used by two student accounts.
-- Camera-scanned QR codes open `/web-checkin`, which requires student ID, full name and course code before a flagged check-in is recorded.
-- Lecturers and admins can import PDF, DOCX, XLSX and CSV rosters. Students without an account are created as unverified roster records, so absences can be tracked immediately.
-- Session review separates present, late, flagged, rejected and not-checked-in students.
-
-## Deployment status
-
-The application is deployment-ready as a single Node service with a persistent SQLite volume. See [DEPLOYMENT.md](DEPLOYMENT.md) for the Cloudflare and Vercel constraints. A full Cloudflare Workers + D1 port was **not** applied here because this environment has no Cloudflare credentials, and Cloudflare D1 does not provide Postgres-style row-level security.
+Acadience — attendance, intelligently verified.
