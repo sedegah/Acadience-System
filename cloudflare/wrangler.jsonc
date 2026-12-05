@@ -10,7 +10,7 @@
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "PUBLIC_URL": "https://acadience.sedegahkimathi.workers.dev"
+    "PUBLIC_URL": "https://acadience-system.vercel.app"
   },
   "durable_objects": {
     "bindings": [

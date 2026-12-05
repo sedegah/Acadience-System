@@ -10,6 +10,7 @@ export interface Policy {
   deviceBinding: boolean;
   selfieVerification: boolean;
   onboardingCompleted: boolean;
+  platformAdmin?: boolean;
   level: string | null;
   phone: string | null;
   office: string | null;
@@ -32,6 +33,7 @@ export interface User {
   avatarColor: string;
   selfieVerification: boolean;
   onboardingCompleted: boolean;
+  platformAdmin?: boolean;
   level: string | null;
   phone: string | null;
   office: string | null;

@@ -123,26 +123,17 @@ export function AdminUsersPage() {
   }), [users]);
 
   const departmentGroups = useMemo(() => {
-    const map = new Map<string, { key: string; code: string; name: string; users: AdminUser[] }>();
-    for (const user of filtered) {
-      const isAdmin = user.role === "admin";
-      const key = isAdmin ? "administration" : user.departmentCode || "unassigned";
-      const group = map.get(key) || {
-        key,
-        code: isAdmin ? "ADM" : user.departmentCode || "—",
-        name: isAdmin ? "Administration" : user.departmentName || "Unassigned department",
-        users: [],
-      };
-      group.users.push(user);
-      map.set(key, group);
-    }
-    return [...map.values()].sort((a, b) => {
-      if (a.key === "administration") return 1;
-      if (b.key === "administration") return -1;
-      if (a.key === "unassigned") return 1;
-      if (b.key === "unassigned") return -1;
-      return a.name.localeCompare(b.name);
-    });
+    const definitions = [
+      { key: "admin", code: "DEV", name: "Platform team", role: "admin" as const },
+      { key: "lecturer", code: "LEC", name: "Lecturers", role: "lecturer" as const },
+      { key: "student", code: "STU", name: "Students", role: "student" as const },
+    ];
+    return definitions
+      .map((definition) => ({
+        ...definition,
+        users: filtered.filter((user) => user.role === definition.role),
+      }))
+      .filter((group) => group.users.length > 0);
   }, [filtered]);
 
   const courseDepartmentGroups = useMemo(() => {
@@ -266,9 +257,9 @@ export function AdminUsersPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Institution directory"
+        eyebrow="Platform directory"
         title="Users & enrolment"
-        subtitle="Students, lecturers and administrators in this tenant. Every account is scoped to this institution."
+        subtitle="All students, lecturers and administrators across Acadience. Developer access is platform-wide."
         actions={
           <Button variant="primary" icon="Students" onClick={() => { setAddOpen(true); setCreated(null); }}>
             Add user
@@ -279,8 +270,8 @@ export function AdminUsersPage() {
       <div className="stat-grid">
         <div className="stat"><div className="stat__top"><span className="stat__label">Total users</span><span className="stat__icon"><Icon name="Students" size={14} /></span></div><div><div className="stat__value">{counts.all}</div><div className="stat__meta">Across all roles</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Students</span><span className="stat__icon"><Icon name="Profile" size={14} /></span></div><div><div className="stat__value">{counts.student}</div><div className="stat__meta">{enrollment?.courses.length || 0} courses available</div></div></div>
-        <div className="stat"><div className="stat__top"><span className="stat__label">Lecturers</span><span className="stat__icon"><Icon name="Course" size={14} /></span></div><div><div className="stat__value">{counts.lecturer}</div><div className="stat__meta">Teaching this institution</div></div></div>
-        <div className="stat"><div className="stat__top"><span className="stat__label">Departments</span><span className="stat__icon"><Icon name="University" size={14} /></span></div><div><div className="stat__value">{departments.length}</div><div className="stat__meta">Academic units</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Lecturers</span><span className="stat__icon"><Icon name="Course" size={14} /></span></div><div><div className="stat__value">{counts.lecturer}</div><div className="stat__meta">Teaching on the platform</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Courses</span><span className="stat__icon"><Icon name="Course" size={14} /></span></div><div><div className="stat__value">{enrollment?.courses.length || 0}</div><div className="stat__meta">Across the platform</div></div></div>
       </div>
 
       {error && <div className="notice notice--error">{error}</div>}
@@ -302,26 +293,26 @@ export function AdminUsersPage() {
       <section className="card">
         <div className="card__head">
           <div>
-            <div className="card__title">Directory grouped by department</div>
-            <div className="card__sub">Students and lecturers are grouped under their academic department</div>
+            <div className="card__title">Platform users</div>
+            <div className="card__sub">Everyone using Acadience, grouped by role</div>
           </div>
-          <Badge tone="neutral" symbol={false}>{departmentGroups.length} directory groups</Badge>
+          <Badge tone="neutral" symbol={false}>{filtered.length} users</Badge>
         </div>
         {!users ? <LoadingBlock label="Loading users" /> : (
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>User</th><th>Role</th><th>Department</th><th>Courses</th><th>Status</th><th /></tr></thead>
+              <thead><tr><th>User</th><th>Role</th><th>Courses</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {departmentGroups.length ? departmentGroups.map((group) => (
                   <Fragment key={group.key}>
                     <tr className="group-row">
-                      <td colSpan={6}>
+                      <td colSpan={5}>
                         <div className="table-group-head">
                           <span className="table-group-head__code">{group.code}</span>
                           <span className="table-group-head__name">{group.name}</span>
                           <span className="table-group-head__count">
                             {group.users.length} {group.users.length === 1 ? "person" : "people"}
-                            {group.key !== "administration" && (
+                            {group.key !== "admin" && (
                               <>
                                 {" "}· {group.users.filter((user) => user.role === "student").length} students · {group.users.filter((user) => user.role === "lecturer").length} lecturers
                               </>
@@ -345,8 +336,7 @@ export function AdminUsersPage() {
                           </div>
                         </td>
                         <td><Badge tone={user.role === "admin" ? "rejected" : user.role === "lecturer" ? "verified" : "neutral"} symbol={false}>{roleLabel(user.role)}</Badge></td>
-                        <td className="muted">{user.role === "admin" ? "Institution-wide" : user.departmentName || "—"}</td>
-                        <td>{user.role === "student" ? user.courseCount : user.role === "lecturer" ? "Teaching" : "All departments"}</td>
+                        <td>{user.role === "student" ? user.courseCount : user.role === "lecturer" ? "Teaching" : "Platform"}</td>
                         <td><Badge tone={user.active ? "neutral" : "rejected"} symbol={false}>{user.active ? "Active" : "Inactive"}</Badge></td>
                         <td>
                           <div className="table-actions">
@@ -417,30 +407,6 @@ export function AdminUsersPage() {
             </Button>
           </div>
         </form>
-      </section>
-
-      <section className="card">
-        <div className="card__head">
-          <div>
-            <div className="card__title">Academic departments</div>
-            <div className="card__sub">Every department available to students and lecturers</div>
-          </div>
-          <Badge tone="neutral" symbol={false}>{departments.length} departments</Badge>
-        </div>
-        <div className="card__body">
-          <div className="department-catalog">
-            {departments.map((department) => {
-              const count = users?.filter((user) => user.departmentCode === department.code).length || 0;
-              return (
-                <div className="department-catalog__item" key={department.id}>
-                  <span className="department-catalog__code">{department.code}</span>
-                  <span className="department-catalog__name">{department.name}</span>
-                  <span className="department-catalog__count">{count} {count === 1 ? "person" : "people"}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       </section>
 
       <div className="grid grid--2">

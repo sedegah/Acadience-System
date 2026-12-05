@@ -438,6 +438,7 @@ ensureColumn("universities", "institution_type", "TEXT");
 ensureColumn("universities", "location", "TEXT");
 ensureColumn("universities", "academic_year", "TEXT");
 ensureColumn("users", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");

@@ -41,28 +41,25 @@ function mapAudit(row) {
 
 adminRouter.get("/admin/overview", (req, res) => {
   const universityId = req.user.university_id;
+  const platform = Boolean(req.user.is_platform_admin);
   const policy = getPolicies(universityId);
+  const count = (sql, ...params) => Number(one(sql, ...params).count || 0);
   const counts = {
-    students: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1", universityId).count,
-    lecturers: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1", universityId).count,
-    courses: one("SELECT COUNT(*) AS count FROM courses WHERE university_id = ?", universityId).count,
-    departments: one("SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", universityId).count,
-    venues: one("SELECT COUNT(*) AS count FROM venues WHERE university_id = ?", universityId).count,
-    activeUsers: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND active = 1", universityId).count,
-    liveSessions: one(
-      "SELECT COUNT(*) AS count FROM attendance_sessions WHERE university_id = ? AND status = 'active' AND ends_at > ?",
-      universityId,
-      new Date().toISOString(),
-    ).count,
+    students: count(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'student' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1", ...(platform ? [] : [universityId])),
+    lecturers: count(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'lecturer' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1", ...(platform ? [] : [universityId])),
+    courses: count(platform ? "SELECT COUNT(*) AS count FROM courses" : "SELECT COUNT(*) AS count FROM courses WHERE university_id = ?", ...(platform ? [] : [universityId])),
+    departments: count(platform ? "SELECT COUNT(*) AS count FROM departments" : "SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", ...(platform ? [] : [universityId])),
+    venues: count(platform ? "SELECT COUNT(*) AS count FROM venues" : "SELECT COUNT(*) AS count FROM venues WHERE university_id = ?", ...(platform ? [] : [universityId])),
+    activeUsers: count(platform ? "SELECT COUNT(*) AS count FROM users WHERE active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND active = 1", ...(platform ? [] : [universityId])),
+    liveSessions: count(platform ? "SELECT COUNT(*) AS count FROM attendance_sessions WHERE status = 'active' AND ends_at > ?" : "SELECT COUNT(*) AS count FROM attendance_sessions WHERE university_id = ? AND status = 'active' AND ends_at > ?", ...(platform ? [new Date().toISOString()] : [universityId, new Date().toISOString()])),
   };
   const departments = all(
-    "SELECT * FROM departments WHERE university_id = ? ORDER BY name",
-    universityId,
+    platform ? "SELECT * FROM departments ORDER BY name" : "SELECT * FROM departments WHERE university_id = ? ORDER BY name",
+    ...(platform ? [] : [universityId]),
   ).map((department) => {
     const courses = all(
-      "SELECT id FROM courses WHERE department_id = ? AND university_id = ?",
-      department.id,
-      universityId,
+      platform ? "SELECT id FROM courses WHERE department_id = ?" : "SELECT id FROM courses WHERE department_id = ? AND university_id = ?",
+      ...(platform ? [department.id] : [department.id, universityId]),
     ).map((course) => courseMetrics(course.id, policy.min_attendance));
     const accepted = courses.reduce((sum, course) => sum + course.accepted, 0);
     const slots = courses.reduce((sum, course) => sum + course.totalSlots, 0);
@@ -72,24 +69,26 @@ adminRouter.get("/admin/overview", (req, res) => {
       code: department.code,
       courses: courses.length,
       students: one(
-        `SELECT COUNT(DISTINCT e.student_id) AS count
-           FROM enrollments e JOIN courses c ON c.id = e.course_id
-          WHERE c.department_id = ? AND c.university_id = ?`,
-        department.id,
-        universityId,
+        platform
+          ? `SELECT COUNT(DISTINCT e.student_id) AS count FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE c.department_id = ?`
+          : `SELECT COUNT(DISTINCT e.student_id) AS count FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE c.department_id = ? AND c.university_id = ?`,
+        ...(platform ? [department.id] : [department.id, universityId]),
       ).count,
       rate: percent(accepted, slots),
     };
   });
-  const report = reportFor({ universityId, minAttendance: policy.min_attendance });
+  const report = reportFor({ universityId: platform ? null : universityId, minAttendance: policy.min_attendance });
   const liveSessions = all(
-    `${SESSION_SELECT} WHERE s.university_id = ? AND s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC`,
-    universityId,
-    new Date().toISOString(),
+    platform
+      ? `${SESSION_SELECT} WHERE s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC`
+      : `${SESSION_SELECT} WHERE s.university_id = ? AND s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC`,
+    ...(platform ? [new Date().toISOString()] : [universityId, new Date().toISOString()]),
   ).map((row) => sessionSummary(row));
   const recentAudit = all(
-    "SELECT * FROM audit_logs WHERE university_id = ? ORDER BY created_at DESC LIMIT 5",
-    universityId,
+    platform
+      ? "SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 5"
+      : "SELECT * FROM audit_logs WHERE university_id = ? ORDER BY created_at DESC LIMIT 5",
+    ...(platform ? [] : [universityId]),
   ).map(mapAudit);
   res.json({
     counts,
@@ -108,14 +107,16 @@ adminRouter.get("/admin/overview", (req, res) => {
     liveSessions,
     recentAudit,
     policy: { minAttendance: policy.min_attendance },
+    platform,
   });
 });
 
 adminRouter.get("/admin/users", (req, res) => {
   const role = ["student", "lecturer", "admin"].includes(req.query.role) ? req.query.role : null;
   const q = String(req.query.q || "").trim();
-  const params = [req.user.university_id];
-  let where = "u.university_id = ?";
+  const platform = Boolean(req.user.is_platform_admin);
+  const params = platform ? [] : [req.user.university_id];
+  let where = platform ? "1 = 1" : "u.university_id = ?";
   if (role) {
     where += " AND u.role = ?";
     params.push(role);
@@ -127,20 +128,18 @@ adminRouter.get("/admin/users", (req, res) => {
   }
   const users = all(
     `SELECT u.*, d.name AS department_name, d.code AS department_code,
+            un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
             (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = u.id) AS course_count,
             (SELECT label FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_label,
             (SELECT device_id FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_id
-       FROM users u LEFT JOIN departments d ON d.id = u.department_id
+       FROM users u
+       LEFT JOIN departments d ON d.id = u.department_id
+       JOIN universities un ON un.id = u.university_id
       WHERE ${where}
       ORDER BY CASE u.role WHEN 'admin' THEN 0 WHEN 'lecturer' THEN 1 ELSE 2 END, u.full_name`,
     ...params,
   ).map((row) => ({
-    ...publicUser({
-      ...row,
-      university_name: req.user.university_name,
-      university_short: req.user.university_short,
-      university_domain: req.user.university_domain,
-    }),
+    ...publicUser(row),
     createdAt: row.created_at,
     courseCount: Number(row.course_count || 0),
     deviceLabel: row.device_label || null,

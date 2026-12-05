@@ -440,9 +440,19 @@ export function lecturerDashboard(lecturerId, universityId, minAttendance) {
 }
 
 export function reportFor({ universityId, lecturerId = null, minAttendance = 75 }) {
+  const conditions = [];
+  const params = [];
+  if (universityId) {
+    conditions.push("c.university_id = ?");
+    params.push(universityId);
+  }
+  if (lecturerId) {
+    conditions.push("c.lecturer_id = ?");
+    params.push(lecturerId);
+  }
   const courseRows = all(
-    `SELECT c.id FROM courses c WHERE c.university_id = ? ${lecturerId ? "AND c.lecturer_id = ?" : ""} ORDER BY c.code`,
-    ...(lecturerId ? [universityId, lecturerId] : [universityId]),
+    `SELECT c.id FROM courses c ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""} ORDER BY c.code`,
+    ...params,
   );
   const courses = courseRows
     .map((row) => courseMetrics(row.id, minAttendance))
@@ -474,7 +484,7 @@ export function reportFor({ universityId, lecturerId = null, minAttendance = 75 
   );
   return {
     generatedAt: new Date().toISOString(),
-    scope: lecturerId ? "Lecturer" : "Institution",
+    scope: lecturerId ? "Lecturer" : universityId ? "Institution" : "Platform",
     overallRate: percent(accepted, slots),
     sessionsConducted: sessions.length,
     studentsTracked: new Set(students.map((student) => student.id)).size,

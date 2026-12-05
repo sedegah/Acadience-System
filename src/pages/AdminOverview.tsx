@@ -59,8 +59,8 @@ export function AdminOverview() {
   if (!data) {
     return (
       <div className="page page--dashboard">
-        <PageHeader eyebrow="Institution" title="Overview" />
-        {error ? <div className="notice notice--error">{error}</div> : <div className="card"><LoadingBlock label="Loading institution overview" /></div>}
+        <PageHeader eyebrow="Platform" title="Overview" />
+        {error ? <div className="notice notice--error">{error}</div> : <div className="card"><LoadingBlock label="Loading platform overview" /></div>}
       </div>
     );
   }
@@ -68,9 +68,9 @@ export function AdminOverview() {
   return (
     <div className="page page--dashboard">
       <PageHeader
-        eyebrow="Institution overview"
-        title={user?.universityName || "Institution"}
-        subtitle="A tenant-scoped view of attendance, verification quality and academic activity."
+        eyebrow="Platform overview"
+        title="Acadience platform"
+        subtitle="All users, attendance, verification quality and academic activity across the platform."
         actions={
           <>
             <Button icon="Users" onClick={() => navigate("/admin/users")}>Manage users</Button>
@@ -89,19 +89,18 @@ export function AdminOverview() {
       <div className="grid grid--wide-left dashboard-row dashboard-row--top">
         <section className="card">
           <div className="card__head">
-            <div><div className="card__title">Attendance by department</div><div className="card__sub">Average across all completed sessions</div></div>
-            <Badge tone="quiet" symbol={false}>{data.counts.departments} departments</Badge>
+            <div><div className="card__title">Platform activity</div><div className="card__sub">Users, courses and venues across your platform</div></div>
+            <Badge tone="quiet" symbol={false}>{data.counts.activeUsers} users</Badge>
           </div>
           <div className="card__body">
-            {data.departments.length ? (
-              <>
-                <BarChart data={data.departments.map((department) => ({ label: department.code, value: department.rate, meta: department.name }))} height={136} />
-                <div className="inline" style={{ justifyContent: "space-between", marginTop: 12 }}>
-                  <span className="tiny muted">Hover a bar for the exact rate</span>
-                  <span className="tiny muted">Institution threshold {data.policy.minAttendance}%</span>
-                </div>
-              </>
-            ) : <Empty compact title="No department data" />}
+            <div className="kv"><span>Students</span><b>{data.counts.students}</b></div>
+            <div className="kv"><span>Lecturers</span><b>{data.counts.lecturers}</b></div>
+            <div className="kv"><span>Platform team</span><b>{Math.max(0, data.counts.activeUsers - data.counts.students - data.counts.lecturers)}</b></div>
+            <div className="kv"><span>Active courses</span><b>{data.counts.courses}</b></div>
+            <div className="kv"><span>Registered venues</span><b>{data.counts.venues}</b></div>
+            <div className="inline" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+              <span className="tiny muted">Platform threshold {data.policy.minAttendance}%</span>
+            </div>
           </div>
         </section>
 
@@ -132,7 +131,7 @@ export function AdminOverview() {
       <div className="grid grid--wide-left dashboard-row dashboard-row--bottom">
         <section className="card">
           <div className="card__head">
-            <div><div className="card__title">Institution attendance trend</div><div className="card__sub">Weekly attendance across all departments</div></div>
+            <div><div className="card__title">Platform attendance trend</div><div className="card__sub">Weekly attendance across all courses</div></div>
             <Link to="/admin/audit" className="btn btn--small btn--ghost">Audit log <Icon name="Integrity" size={13} /></Link>
           </div>
           <div className="card__body"><TrendChart data={data.trend} height={170} /></div>
@@ -140,7 +139,7 @@ export function AdminOverview() {
 
         <section className="card">
           <div className="card__head">
-            <div><div className="card__title">Live sessions</div><div className="card__sub">Across the institution</div></div>
+            <div><div className="card__title">Live sessions</div><div className="card__sub">Across the platform</div></div>
             <Badge tone="live">{data.liveSessions.length} live</Badge>
           </div>
           <div>
@@ -163,7 +162,7 @@ export function AdminOverview() {
         <Link to="/admin/audit" className="btn btn--small btn--ghost">
           Open full audit log <Icon name="Integrity" size={14} />
         </Link>
-        <span>{data.departments.length} departments · {data.counts.courses} courses · {data.counts.venues} venues</span>
+        <span>{data.counts.activeUsers} users · {data.counts.courses} courses · {data.counts.venues} venues</span>
       </div>
     </div>
   );

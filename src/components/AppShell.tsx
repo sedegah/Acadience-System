@@ -81,14 +81,14 @@ export function AppShell({ role }: { role: Role }) {
           <Logo variant="dark" size={31} showTagline />
         </div>
         <div className="sidebar__institution">
-          <span className="uni-mark">{user?.universityShort || "MU"}</span>
+          <span className="uni-mark">{role === "admin" ? "DEV" : user?.universityShort || "ACU"}</span>
           <div style={{ minWidth: 0 }}>
-            <b>{user?.universityName || "Meridian University"}</b>
-            <span>{user?.departmentName || "Institution workspace"}</span>
+            <b>{role === "admin" ? "Acadience Platform" : user?.universityName || "Acadience University"}</b>
+            <span>{role === "admin" ? "Developer workspace" : user?.departmentName || "Institution workspace"}</span>
           </div>
         </div>
         <nav className="side-nav" aria-label="Primary navigation">
-          <div className="side-nav__section">Workspace</div>
+          <div className="side-nav__section">{role === "admin" ? "Platform" : "Workspace"}</div>
           {nav.map((item) => (
             <NavLink
               key={item.to}
@@ -121,7 +121,7 @@ export function AppShell({ role }: { role: Role }) {
           <div className="user-meta">
             <b>{user?.fullName}</b>
             <span>
-              {role === "admin" ? "Administrator" : "Lecturer"} · {user?.universityShort}
+              {role === "admin" ? "Platform developer" : `Lecturer · ${user?.universityShort}`}
             </span>
           </div>
           <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">

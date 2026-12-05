@@ -28,8 +28,8 @@ export function ensureBootstrapWorkspace() {
   if (!admin) {
     const inserted = run(
       `INSERT INTO users
-         (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color, onboarding_completed)
-       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358', 1)`,
+         (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color, onboarding_completed, is_platform_admin)
+       VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358', 1, 1)`,
       university.id,
       BOOTSTRAP_ADMIN_EMAIL,
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
@@ -38,7 +38,7 @@ export function ensureBootstrapWorkspace() {
     admin = one("SELECT * FROM users WHERE id = ?", Number(inserted.lastInsertRowid));
   } else {
     run(
-      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1, onboarding_completed = 1, password_hash = ? WHERE id = ?",
+      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1, onboarding_completed = 1, is_platform_admin = 1, title = NULL, password_hash = ? WHERE id = ?",
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
       admin.id,
     );
@@ -56,4 +56,5 @@ export function ensureBootstrapWorkspace() {
   );
   return { university, admin };
 }
+
 

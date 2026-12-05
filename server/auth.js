@@ -239,6 +239,7 @@ export function publicUser(row) {
     avatarColor: row.avatar_color,
     selfieVerification: Boolean(row.selfie_verification),
     onboardingCompleted: Boolean(row.onboarding_completed),
+    platformAdmin: Boolean(row.is_platform_admin),
     permissions: permissionsFor(row.role),
     level: row.level || null,
     phone: row.phone || null,
