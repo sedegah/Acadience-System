@@ -38,6 +38,8 @@ Thumbs.db
 .vscode/
 
 # test artefacts
+.review/
 playwright-report/
 test-results/
 *.log
+.env.example

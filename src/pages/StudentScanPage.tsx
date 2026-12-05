@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
+import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { QrScanner } from "../components/QrScanner";
@@ -112,35 +113,22 @@ export function StudentScanPage() {
     setLocationError(null);
   };
 
-  const requestGps = () => {
+  const requestGps = async () => {
     setLocationError(null);
-    if (!navigator.geolocation) {
-      setLocationError("This browser does not expose location. Use a demo location below to test the flow.");
-      return;
-    }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCoords({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: Math.round(position.coords.accuracy),
-          source: "gps",
-        });
-        setLocating(false);
-      },
-      (error) => {
-        setLocating(false);
-        const message =
-          error.code === error.PERMISSION_DENIED
-            ? "Location permission was denied. Allow precise location in your browser, or use a demo location below."
-            : error.code === error.TIMEOUT
-              ? "Getting your location took too long. Try again near a window, or use a demo location below."
-              : "Your location could not be determined. Use a demo location below to test the flow.";
-        setLocationError(message);
-      },
-      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 0 },
-    );
+    try {
+      const position = await getHighAccuracyPosition(8000);
+      setCoords({
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        source: "gps",
+      });
+    } catch (error) {
+      setLocationError(locationErrorMessage(error));
+    } finally {
+      setLocating(false);
+    }
   };
 
   const chooseDemo = (kind: "inside" | "weak" | "outside") => {
@@ -531,4 +519,5 @@ function CheckRow({ check }: { check: Check }) {
     </div>
   );
 }
+
 

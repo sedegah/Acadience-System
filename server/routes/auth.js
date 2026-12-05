@@ -64,12 +64,90 @@ authRouter.get("/public/config", (req, res) => {
       domain: university.domain,
     },
     departments,
-    demoAccounts: [
-      { role: "student", label: "Student", email: "student@meridian.edu", password: "Acadience123!" },
-      { role: "lecturer", label: "Lecturer", email: "lecturer@meridian.edu", password: "Acadience123!" },
-      { role: "admin", label: "Administrator", email: "admin@meridian.edu", password: "Acadience123!" },
-    ],
   });
+});
+
+authRouter.get("/setup/status", (req, res) => {
+  const users = one("SELECT COUNT(*) AS count FROM users").count;
+  const universities = one("SELECT COUNT(*) AS count FROM universities").count;
+  res.json({ needsSetup: Number(users) === 0 && Number(universities) === 0 });
+});
+
+authRouter.post("/setup", (req, res) => {
+  const users = one("SELECT COUNT(*) AS count FROM users").count;
+  if (Number(users) > 0) {
+    return res.status(409).json({ error: "Acadience has already been set up. Sign in as an administrator." });
+  }
+  const institution = String(req.body?.institutionName || "").trim();
+  const domain = String(req.body?.domain || "").trim().toLowerCase().replace(/^@/, "").replace(/^https?:\/\//, "");
+  const adminName = String(req.body?.adminName || "").trim();
+  const email = safeEmail(req.body?.email);
+  const password = String(req.body?.password || "");
+  const departmentName = String(req.body?.departmentName || "General Studies").trim();
+  const departmentCode = String(req.body?.departmentCode || "GEN").trim().toUpperCase();
+  if (institution.length < 2) return res.status(400).json({ error: "Enter the institution name." });
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return res.status(400).json({ error: "Enter a valid email domain, such as university.edu." });
+  if (adminName.length < 3) return res.status(400).json({ error: "Enter the administrator’s full name." });
+  if (!validEmail(email) || !email.endsWith(`@${domain}`)) {
+    return res.status(400).json({ error: `The administrator email must end in @${domain}.` });
+  }
+  if (password.length < 8) return res.status(400).json({ error: "Use an administrator password with at least 8 characters." });
+  if (departmentName.length < 2 || !/^[A-Z]{2,5}$/.test(departmentCode)) {
+    return res.status(400).json({ error: "Enter a department name and a 2–5 letter code." });
+  }
+  const slug = institution.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "institution";
+  let university;
+  try {
+    university = run(
+      "INSERT INTO universities (name, short_name, slug, domain) VALUES (?, ?, ?, ?)",
+      institution,
+      institution.split(/\s+/).map((word) => word[0]).join("").slice(0, 4).toUpperCase(),
+      slug,
+      domain,
+    );
+  } catch {
+    return res.status(409).json({ error: "That institution domain is already registered." });
+  }
+  const universityId = Number(university.lastInsertRowid);
+  const department = run(
+    "INSERT INTO departments (university_id, name, code) VALUES (?, ?, ?)",
+    universityId,
+    departmentName,
+    departmentCode,
+  );
+  const departmentId = Number(department.lastInsertRowid);
+  const inserted = run(
+    `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color)
+     VALUES (?, ?, 'admin', ?, ?, ?, 'ADM-001', 'Administrator', 1, 1, '#1C3358')`,
+    universityId,
+    departmentId,
+    email,
+    hashPassword(password),
+    adminName,
+  );
+  const userId = Number(inserted.lastInsertRowid);
+  run("INSERT INTO policies (university_id, default_radius_m, qr_refresh_seconds) VALUES (?, 250, 600)", universityId);
+  const user = one(
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            d.name AS department_name, d.code AS department_code
+       FROM users u
+       JOIN universities un ON un.id = u.university_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE u.id = ?`,
+    userId,
+  );
+  const tokens = setAuthCookies(res, user, requestDeviceId(req));
+  audit({
+    universityId,
+    actorId: userId,
+    actorName: adminName,
+    action: "institution.created",
+    entityType: "university",
+    entityId: universityId,
+    details: { institution, domain, department: departmentCode },
+    ip: clientIp(req),
+  });
+  res.status(201).json({ user: profileResponse(user), ...tokens });
 });
 
 authRouter.post("/auth/login", (req, res) => {
@@ -182,6 +260,69 @@ authRouter.post("/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
+authRouter.post("/auth/forgot-password", (req, res) => {
+  const email = safeEmail(req.body?.email);
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter your university email address." });
+  const user = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1", email);
+  if (!user) {
+    return res.json({
+      message: "If that email belongs to an account, a reset code has been created. Ask your administrator if you do not receive one.",
+    });
+  }
+  const code = generateOtp();
+  const otpId = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+  run(
+    "INSERT INTO otps (id, email, code, payload, expires_at) VALUES (?, ?, ?, ?, ?)",
+    otpId,
+    email,
+    code,
+    JSON.stringify({ purpose: "password_reset", email }),
+    expiresAt,
+  );
+  audit({
+    universityId: user.university_id,
+    actorId: user.id,
+    actorName: user.full_name,
+    action: "auth.password_reset_requested",
+    entityType: "user",
+    entityId: user.id,
+    ip: clientIp(req),
+  });
+  res.json({
+    message: "A password reset code has been created.",
+    otpId,
+    demoCode: code,
+    expiresAt,
+  });
+});
+
+authRouter.post("/auth/reset-password", (req, res) => {
+  const otpId = String(req.body?.otpId || "");
+  const code = String(req.body?.code || "").trim();
+  const password = String(req.body?.password || "");
+  const otp = one("SELECT * FROM otps WHERE id = ?", otpId);
+  if (!otp || otp.consumed_at) return res.status(400).json({ error: "This reset request is no longer valid." });
+  if (new Date(otp.expires_at).getTime() < Date.now()) return res.status(410).json({ error: "That reset code has expired. Request a new one." });
+  if (code !== otp.code) return res.status(401).json({ error: "That reset code is incorrect." });
+  if (password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
+  const payload = JSON.parse(otp.payload);
+  if (payload.purpose !== "password_reset") return res.status(400).json({ error: "This reset request is invalid." });
+  const user = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1", payload.email);
+  if (!user) return res.status(404).json({ error: "Account not found." });
+  run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(password), user.id);
+  run("UPDATE otps SET consumed_at = ? WHERE id = ?", new Date().toISOString(), otp.id);
+  audit({
+    universityId: user.university_id,
+    actorId: user.id,
+    actorName: user.full_name,
+    action: "auth.password_reset_completed",
+    entityType: "user",
+    entityId: user.id,
+    ip: clientIp(req),
+  });
+  res.json({ ok: true });
+});
 authRouter.post("/auth/register", (req, res) => {
   const {
     fullName,
@@ -371,3 +512,5 @@ authRouter.post("/auth/device", requireAuth, (req, res) => {
   }
   res.json({ ok: true, device: { deviceId, label } });
 });
+
+

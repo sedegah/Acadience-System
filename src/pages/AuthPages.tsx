@@ -1,17 +1,11 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { homePathForRole, useAuth } from "../lib/auth";
-import { publicConfig } from "../lib/api";
-import { Button, useToast } from "../components/ui";
-import { Logo, BrandMark } from "../components/Brand";
+import { api, publicConfig } from "../lib/api";
+import { Button, Modal, useToast } from "../components/ui";
+import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
 import type { PublicConfig, Role } from "../types";
-
-const demoFallback = [
-  { role: "student" as Role, label: "Student", email: "student@meridian.edu", password: "Acadience123!" },
-  { role: "lecturer" as Role, label: "Lecturer", email: "lecturer@meridian.edu", password: "Acadience123!" },
-  { role: "admin" as Role, label: "Administrator", email: "admin@meridian.edu", password: "Acadience123!" },
-];
 
 function AuthFrame({ children }: { children: ReactNode }) {
   return (
@@ -98,19 +92,37 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<Role | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [config, setConfig] = useState<PublicConfig | null>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetStep, setResetStep] = useState<"request" | "code">("request");
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOtpId, setResetOtpId] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetDemoCode, setResetDemoCode] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   useEffect(() => {
-    publicConfig()
-      .then(setConfig)
-      .catch(() => setConfig(null));
-  }, []);
+    api<{ needsSetup: boolean }>("/setup/status", { retry: false })
+      .then((status) => {
+        if (status.needsSetup) {
+          navigate("/setup", { replace: true });
+          return;
+        }
+        publicConfig()
+          .then(setConfig)
+          .catch(() => setConfig(null));
+      })
+      .catch(() => {
+        publicConfig()
+          .then(setConfig)
+          .catch(() => setConfig(null));
+      });
+  }, [navigate]);
 
   if (user) return <Navigate to={homePathForRole(user.role)} replace />;
-
-  const demoAccounts = config?.demoAccounts || demoFallback;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -131,20 +143,50 @@ export function SignInPage() {
     }
   };
 
-  const useDemo = async (account: (typeof demoAccounts)[number]) => {
-    setError(null);
-    setDemoLoading(account.role);
-    setRole(account.role);
-    setEmail(account.email);
-    setPassword(account.password);
+  const requestReset = async (event: FormEvent) => {
+    event.preventDefault();
+    setResetError(null);
+    setResetBusy(true);
     try {
-      const loggedIn = await login(account.email, account.password, account.role);
-      push({ title: `Demo ${account.label.toLowerCase()} signed in`, message: loggedIn.universityName, tone: "success" });
-      navigate(homePathForRole(loggedIn.role), { replace: true });
+      const data = await api<{ otpId?: string; demoCode?: string; message: string }>("/auth/forgot-password", {
+        method: "POST",
+        body: { email: resetEmail },
+        retry: false,
+      });
+      if (!data.otpId) {
+        setResetError(data.message);
+        return;
+      }
+      setResetOtpId(data.otpId);
+      setResetDemoCode(data.demoCode || "");
+      setResetStep("code");
     } catch (err) {
-      setError((err as Error).message);
+      setResetError((err as Error).message);
     } finally {
-      setDemoLoading(null);
+      setResetBusy(false);
+    }
+  };
+
+  const completeReset = async (event: FormEvent) => {
+    event.preventDefault();
+    setResetError(null);
+    setResetBusy(true);
+    try {
+      await api("/auth/reset-password", {
+        method: "POST",
+        body: { otpId: resetOtpId, code: resetCode, password: resetPassword },
+        retry: false,
+      });
+      setForgotOpen(false);
+      setEmail(resetEmail);
+      setPassword("");
+      setResetCode("");
+      setResetPassword("");
+      push({ title: "Password updated", message: "Sign in with your new password.", tone: "success" });
+    } catch (err) {
+      setResetError((err as Error).message);
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -156,7 +198,7 @@ export function SignInPage() {
             Welcome back
           </div>
           <h2>Sign in</h2>
-          <p>{config?.university.name || "Meridian University"} · attendance workspace</p>
+          <p>{config?.university.name || "Your institution"} · attendance workspace</p>
         </div>
 
         <div className="segmented auth-role" role="tablist" aria-label="Choose account type">
@@ -185,7 +227,7 @@ export function SignInPage() {
               placeholder={`name@${config?.university.domain || "university.edu"}`}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              disabled={loading || Boolean(demoLoading)}
+              disabled={loading}
             />
           </div>
           <div className="field">
@@ -208,65 +250,91 @@ export function SignInPage() {
               placeholder="••••••••"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              disabled={loading || Boolean(demoLoading)}
+              disabled={loading}
             />
           </div>
 
           {error && <div className="notice notice--error">{error}</div>}
 
-          <Button type="submit" variant="primary" size="big" loading={loading} disabled={Boolean(demoLoading)}>
+          <Button type="submit" variant="primary" size="big" loading={loading}>
             Sign in as {role === "admin" ? "administrator" : role}
           </Button>
 
           <div className="auth-meta">
             <button
               type="button"
-              onClick={() =>
-                push({
-                  title: "Password reset",
-                  message: "This demo workspace has no mail service. Ask the administrator to issue a new password.",
-                  tone: "info",
-                })
-              }
+              onClick={() => {
+                setResetEmail(email);
+                setForgotOpen(true);
+                setResetStep("request");
+                setResetError(null);
+                setResetDemoCode("");
+              }}
             >
               Forgot password?
             </button>
-            <Link to="/register">Create account · verify university email</Link>
+            <Link to="/register">Create account</Link>
           </div>
         </form>
-
-        <div className="auth-divider">Demo accounts · seeded workspace</div>
-        <div className="auth-demo">
-          {demoAccounts.map((account) => (
-            <button
-              key={account.role}
-              type="button"
-              className="auth-demo__account"
-              onClick={() => useDemo(account)}
-              disabled={Boolean(demoLoading) || loading}
-            >
-              <span
-                className="avatar avatar--sm"
-                style={{
-                  "--avatar-bg":
-                    account.role === "admin" ? "#0E1B2E" : "#1C3358",
-                  color: "#ffffff",
-                } as CSSProperties}
-              >
-                {account.role === "student" ? "ST" : account.role === "lecturer" ? "LE" : "AD"}
-              </span>
-              <span style={{ minWidth: 0 }}>
-                <b>{account.role === "student" ? "Kwame Boateng" : account.role === "lecturer" ? "Dr. Amara Mensah" : "Nana Adjei"}</b>
-                <span>{account.email}</span>
-              </span>
-              <span className="role-tag">{demoLoading === account.role ? "Opening…" : "Use"}</span>
-            </button>
-          ))}
-        </div>
       </div>
       <div className="auth-footer">
         New to Acadience? <Link to="/register">Create your account</Link>
       </div>
+
+      <Modal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title={resetStep === "request" ? "Reset your password" : "Enter reset code"}
+        subtitle={resetStep === "request" ? "We will generate a short-lived reset code for your account." : resetEmail}
+        footer={
+          resetStep === "request" ? (
+            <>
+              <Button onClick={() => setForgotOpen(false)}>Cancel</Button>
+              <Button variant="primary" loading={resetBusy} onClick={() => document.getElementById("forgot-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+                Continue
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={() => setResetStep("request")}>Back</Button>
+              <Button variant="primary" loading={resetBusy} onClick={() => document.getElementById("reset-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+                Update password
+              </Button>
+            </>
+          )
+        }
+      >
+        {resetStep === "request" ? (
+          <form id="forgot-form" className="auth-form" onSubmit={requestReset}>
+            <div className="field">
+              <label htmlFor="forgot-email">Account email</label>
+              <input id="forgot-email" className="input" type="email" value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} required />
+            </div>
+            {resetError && <div className="notice notice--error">{resetError}</div>}
+            <div className="notice">
+              <span>No mail provider is configured yet. The reset code will be shown here on this deployment.</span>
+            </div>
+          </form>
+        ) : (
+          <form id="reset-form" className="auth-form" onSubmit={completeReset}>
+            {resetDemoCode && (
+              <div className="verification-banner">
+                Reset code (shown because mail is not configured):
+                <b>{resetDemoCode}</b>
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="reset-code">Six-digit reset code</label>
+              <input id="reset-code" className="input otp-input" inputMode="numeric" maxLength={6} value={resetCode} onChange={(event) => setResetCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+            </div>
+            <div className="field">
+              <label htmlFor="reset-password">New password</label>
+              <input id="reset-password" className="input" type="password" minLength={8} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} required />
+            </div>
+            {resetError && <div className="notice notice--error">{resetError}</div>}
+          </form>
+        )}
+      </Modal>
     </AuthFrame>
   );
 }
@@ -485,7 +553,7 @@ export function RegisterPage() {
         ) : (
           <form className="auth-form" onSubmit={verify}>
             <div className="verification-banner">
-              Demo mail delivery is local. Your verification code is:
+              Mail delivery is not configured on this deployment. Your verification code is:
               <b>{otpInfo?.demoCode}</b>
             </div>
             <div className="field">

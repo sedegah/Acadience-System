@@ -87,7 +87,7 @@ export function AdminPoliciesPage() {
               <div className="field">
                 <label htmlFor="policy-refresh">QR refresh interval</label>
                 <select id="policy-refresh" className="select" value={form.qrRefreshSeconds} onChange={(event) => update("qrRefreshSeconds", Number(event.target.value))}>
-                  {[15, 20, 30, 45].map((seconds) => <option key={seconds} value={seconds}>Every {seconds} seconds</option>)}
+                  {[300, 600, 900, 1200].map((seconds) => <option key={seconds} value={seconds}>Every {seconds / 60} minutes</option>)}
                 </select>
                 <span className="field__hint">Default rotation for new sessions.</span>
               </div>

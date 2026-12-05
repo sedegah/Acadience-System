@@ -208,7 +208,13 @@ export function LiveSessionPage() {
           <div className="qr-timer">
             <div>
               <div className="qr-timer__label">Code refreshes in</div>
-              <div className="qr-timer__value">{isLive ? `00:${String(Math.max(0, secondsLeft)).padStart(2, "0")}` : "--:--"}</div>
+              <div className="qr-timer__value">
+                {isLive
+                  ? `${String(Math.floor(Math.max(0, secondsLeft) / 60)).padStart(2, "0")}:${String(
+                      Math.max(0, secondsLeft) % 60,
+                    ).padStart(2, "0")}`
+                  : "--:--"}
+              </div>
             </div>
             <div className="qr-progress"><div className="qr-progress__fill" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} /></div>
           </div>

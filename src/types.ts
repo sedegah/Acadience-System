@@ -180,7 +180,6 @@ export interface Venue {
 export interface PublicConfig {
   university: { id: number; name: string; shortName: string; domain: string };
   departments: { id: number; name: string; code: string }[];
-  demoAccounts: { role: Role; label: string; email: string; password: string }[];
 }
 
 export interface AuthPayload {
@@ -190,3 +189,4 @@ export interface AuthPayload {
   expiresIn: number;
   refreshExpiresIn: number;
 }
+

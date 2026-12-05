@@ -354,7 +354,7 @@ function venuePayload(body) {
   const name = String(body?.name || "").trim();
   const latitude = Number(body?.latitude);
   const longitude = Number(body?.longitude);
-  const radius = Number(body?.defaultRadius) || 50;
+  const radius = Number(body?.defaultRadius) || 250;
   if (name.length < 2) return { error: "Enter a venue name." };
   if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) return { error: "Enter a valid latitude." };
   if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) return { error: "Enter a valid longitude." };

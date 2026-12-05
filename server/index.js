@@ -16,8 +16,10 @@ const app = express();
 const PORT = Number(process.env.PORT || 4317);
 const HOST = process.env.HOST || "0.0.0.0";
 
-const seedResult = seedIfEmpty();
-if (seedResult.seeded) console.log("Seeded Acadience demo data.");
+if (process.env.ACADIENCE_SEED_DEMO === "1") {
+  const seedResult = seedIfEmpty();
+  if (seedResult.seeded) console.log("Seeded Acadience demo data (explicit ACADIENCE_SEED_DEMO=1).");
+}
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "2mb" }));

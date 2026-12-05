@@ -428,7 +428,7 @@ function seed() {
     );
   }
 
-  run("INSERT INTO policies (university_id, default_radius_m) VALUES (?, 250)", universityId);
+  run("INSERT INTO policies (university_id, default_radius_m, qr_refresh_seconds) VALUES (?, 250, 600)", universityId);
 
   const audits = [
     ["session.started", "attendance_session", liveSessionId, "CS 301 attendance session started at Lecture Hall A", 0],

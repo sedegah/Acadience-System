@@ -85,7 +85,7 @@ db.exec(`
     building TEXT,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
-    default_radius INTEGER NOT NULL DEFAULT 50,
+    default_radius INTEGER NOT NULL DEFAULT 250,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
 
@@ -101,7 +101,7 @@ db.exec(`
     starts_at TEXT NOT NULL,
     ends_at TEXT NOT NULL,
     late_after_min INTEGER NOT NULL DEFAULT 10,
-    qr_refresh_seconds INTEGER NOT NULL DEFAULT 20,
+    qr_refresh_seconds INTEGER NOT NULL DEFAULT 600,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','ended')),
     secret TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -175,8 +175,8 @@ db.exec(`
     university_id INTEGER PRIMARY KEY REFERENCES universities(id) ON DELETE CASCADE,
     min_attendance INTEGER NOT NULL DEFAULT 75,
     late_window_min INTEGER NOT NULL DEFAULT 10,
-    qr_refresh_seconds INTEGER NOT NULL DEFAULT 20,
-    default_radius_m INTEGER NOT NULL DEFAULT 50,
+    qr_refresh_seconds INTEGER NOT NULL DEFAULT 600,
+    default_radius_m INTEGER NOT NULL DEFAULT 250,
     min_gps_accuracy_m INTEGER NOT NULL DEFAULT 30,
     flag_uncertain_gps INTEGER NOT NULL DEFAULT 1,
     device_binding INTEGER NOT NULL DEFAULT 1,

@@ -5,7 +5,7 @@ import { Badge, Button, Empty, LoadingBlock, Modal, PageHeader, useToast } from 
 import { Icon } from "../components/Icon";
 import { GeofenceMap } from "../components/GeofenceMap";
 
-const blankForm = { name: "", building: "", latitude: "5.65062", longitude: "-0.18691", defaultRadius: "50" };
+const blankForm = { name: "", building: "", latitude: "5.65062", longitude: "-0.18691", defaultRadius: "250" };
 
 export function AdminVenuesPage() {
   const { push } = useToast();

@@ -23,6 +23,7 @@ import { AdminVenuesPage } from "./pages/AdminVenues";
 import { AdminPoliciesPage } from "./pages/AdminPolicies";
 import { AdminAuditPage } from "./pages/AdminAudit";
 import { WebCheckinPage } from "./pages/WebCheckinPage";
+import { SetupPage } from "./pages/SetupPage";
 import { Logo } from "./components/Brand";
 import type { Role } from "./types";
 
@@ -34,10 +35,14 @@ function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) 
   return <>{children}</>;
 }
 
-function BootGate({ children }: { children: ReactNode }) {
-  const { loading } = useAuth();
-  if (loading) return <PageLoader />;
-  return <>{children}</>;
+function AppTransition() {
+  const { transitioning } = useAuth();
+  if (!transitioning) return null;
+  return (
+    <div className="app-transition">
+      <PageLoader />
+    </div>
+  );
 }
 
 function ScrollToTop() {
@@ -78,11 +83,12 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <BootGate>
+          <AppTransition />
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<SignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/setup" element={<SetupPage />} />
             <Route path="/web-checkin" element={<WebCheckinPage />} />
 
             <Route
@@ -132,7 +138,6 @@ export default function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
-          </BootGate>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

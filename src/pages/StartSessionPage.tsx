@@ -21,7 +21,7 @@ export function StartSessionPage() {
   const [radius, setRadius] = useState(user?.policies?.defaultRadiusM || 50);
   const [duration, setDuration] = useState(60);
   const [lateAfter, setLateAfter] = useState(user?.policies?.lateWindowMin || 10);
-  const [refresh, setRefresh] = useState(user?.policies?.qrRefreshSeconds || 20);
+  const [refresh, setRefresh] = useState(user?.policies?.qrRefreshSeconds || 600);
 
   useEffect(() => {
     Promise.all([
@@ -211,7 +211,7 @@ export function StartSessionPage() {
                 <div className="field">
                   <label htmlFor="qr-refresh">QR refresh</label>
                   <select id="qr-refresh" className="select" value={refresh} onChange={(event) => setRefresh(Number(event.target.value))}>
-                    {[15, 20, 30].map((seconds) => <option key={seconds} value={seconds}>Every {seconds} seconds</option>)}
+                    {[300, 600, 900, 1200].map((seconds) => <option key={seconds} value={seconds}>Every {seconds / 60} minutes</option>)}
                   </select>
                 </div>
               </div>

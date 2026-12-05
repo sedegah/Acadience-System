@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,6 +15,7 @@ import { getDeviceInfo } from "./device";
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  transitioning: boolean;
   login: (email: string, password: string, role?: Role) => Promise<User>;
   startRegistration: (payload: Record<string, unknown>) => Promise<any>;
   verifyRegistration: (otpId: string, code: string) => Promise<User>;
@@ -27,6 +29,13 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [transitioning, setTransitioning] = useState(false);
+  const transitionTimer = useRef<number | null>(null);
+
+  const scheduleTransitionEnd = useCallback((delay = 1400) => {
+    if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+    transitionTimer.current = window.setTimeout(() => setTransitioning(false), delay);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -51,16 +60,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string, role?: Role) => {
+    setTransitioning(true);
     const device = getDeviceInfo();
-    const data = await api<AuthPayload>("/auth/login", {
-      method: "POST",
-      body: { email, password, role, deviceId: device.deviceId, deviceLabel: device.label },
-      retry: false,
-    });
-    setAccessToken(data.accessToken);
-    setUser(data.user);
-    return data.user;
-  }, []);
+    try {
+      const data = await api<AuthPayload>("/auth/login", {
+        method: "POST",
+        body: { email, password, role, deviceId: device.deviceId, deviceLabel: device.label },
+        retry: false,
+      });
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      scheduleTransitionEnd(1400);
+      return data.user;
+    } catch (error) {
+      setTransitioning(false);
+      throw error;
+    }
+  }, [scheduleTransitionEnd]);
 
   const startRegistration = useCallback(async (payload: Record<string, unknown>) => {
     return api<any>("/auth/register", { method: "POST", body: payload, retry: false });
@@ -75,10 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     setAccessToken(data.accessToken);
     setUser(data.user);
+    scheduleTransitionEnd(1400);
     return data.user;
-  }, []);
+  }, [scheduleTransitionEnd]);
 
   const logout = useCallback(async () => {
+    setTransitioning(true);
     try {
       await api("/auth/logout", { method: "POST" });
     } catch {
@@ -86,7 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAccessToken(null);
     setUser(null);
-  }, []);
+    scheduleTransitionEnd(1400);
+  }, [scheduleTransitionEnd]);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -102,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
+      transitioning,
       login,
       startRegistration,
       verifyRegistration,
@@ -109,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser,
       refreshUser,
     }),
-    [user, loading, login, startRegistration, verifyRegistration, logout, refreshUser],
+    [user, loading, transitioning, login, startRegistration, verifyRegistration, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -126,3 +146,4 @@ export function homePathForRole(role: Role | undefined) {
   if (role === "admin") return "/admin";
   return "/student";
 }
+

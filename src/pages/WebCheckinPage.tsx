@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
+import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Brand";
@@ -79,33 +80,22 @@ export function WebCheckinPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const requestGps = () => {
+  const requestGps = async () => {
     setLocationError(null);
-    if (!navigator.geolocation) {
-      setLocationError("This browser does not expose location. Allow location or use a demo location below.");
-      return;
-    }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCoords({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: Math.round(position.coords.accuracy),
-          source: "gps",
-        });
-        setLocating(false);
-      },
-      (error) => {
-        setLocating(false);
-        setLocationError(
-          error.code === error.PERMISSION_DENIED
-            ? "Location permission was denied. Allow precise location in your browser, then try again."
-            : "Your location could not be determined. Move near a window and try again.",
-        );
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-    );
+    try {
+      const position = await getHighAccuracyPosition(8000);
+      setCoords({
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        source: "gps",
+      });
+    } catch (error) {
+      setLocationError(locationErrorMessage(error));
+    } finally {
+      setLocating(false);
+    }
   };
 
   const chooseDemo = (kind: "inside" | "weak" | "outside") => {
@@ -424,3 +414,4 @@ export function WebCheckinPage() {
     </div>
   );
 }
+

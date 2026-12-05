@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Acadience — QR-based smart attendance management with location verification",
+  "description": "Acadience - QR-based smart attendance management with location verification",
   "scripts": {
     "dev": "node scripts/dev.js",
     "build": "vite build",
     "start": "node server/index.js",
-    "seed": "node server/seed.js --force"
+    "seed:demo": "node server/seed.js --force"
   },
   "dependencies": {
     "express": "^5.3.0",
