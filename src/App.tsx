@@ -4,7 +4,7 @@ import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
 import { PageLoader, ToastProvider } from "./components/ui";
 import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
-import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
+import { SignInPage, RegisterPage, AdminSignInPage, AdminRegisterPage } from "./pages/AuthPages";
 import { LecturerDashboard } from "./pages/LecturerDashboard";
 import { LecturerCourses, CourseDetail } from "./pages/LecturerCourses";
 import { SessionsPage } from "./pages/SessionsPage";
@@ -90,6 +90,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<SignInPage />} />
             <Route path="/admin/login" element={<AdminSignInPage />} />
+            <Route path="/admin/register" element={<AdminRegisterPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />

@@ -5,7 +5,7 @@ import { api, publicConfig } from "../lib/api";
 import { Button, Modal, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
-import type { PublicConfig, Role } from "../types";
+import type { PublicConfig, Role, User } from "../types";
 
 function AuthFrame({ children }: { children: ReactNode }) {
   return (
@@ -397,8 +397,127 @@ export function AdminSignInPage() {
             Open administration
           </Button>
           <div className="auth-meta">
-            <span />
+            <Link to="/admin/register">Onboard an institution</Link>
             <Link to="/">Student or lecturer sign in</Link>
+          </div>
+        </form>
+      </div>
+    </AuthFrame>
+  );
+}
+
+interface PublicInstitution {
+  id: number;
+  name: string;
+  shortName: string;
+  domain: string;
+  type: string | null;
+  location: string | null;
+  hasAdmin: boolean;
+  departmentCount: number;
+}
+
+export function AdminRegisterPage() {
+  const { user, setUser } = useAuth();
+  const navigate = useNavigate();
+  const { push } = useToast();
+  const [institutions, setInstitutions] = useState<PublicInstitution[]>([]);
+  const [form, setForm] = useState({ universityId: "", fullName: "", email: "", password: "", confirm: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<{ institutions: PublicInstitution[] }>("/public/institutions", { retry: false })
+      .then((data) => {
+        setInstitutions(data.institutions);
+        const available = data.institutions.find((institution) => !institution.hasAdmin);
+        if (available) setForm((current) => ({ ...current, universityId: String(available.id) }));
+      })
+      .catch((err) => setError((err as Error).message));
+  }, []);
+
+  if (user) return <Navigate to={homePathForRole(user.role)} replace />;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (form.password !== form.confirm) return setError("Passwords do not match.");
+    setLoading(true);
+    try {
+      const data = await api<{ user: User }>("/admin/onboard", {
+        method: "POST",
+        body: {
+          universityId: Number(form.universityId),
+          fullName: form.fullName,
+          email: form.email,
+          password: form.password,
+        },
+        retry: false,
+      });
+      setUser(data.user);
+      push({ title: "Institution claimed", message: "Complete the institution setup to open the workspace.", tone: "success" });
+      navigate("/onboarding", { replace: true });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const available = institutions.filter((institution) => !institution.hasAdmin);
+
+  return (
+    <AuthFrame>
+      <div className="auth-card">
+        <div className="auth-card__head">
+          <div className="eyebrow" style={{ marginBottom: 7 }}>Institution onboarding</div>
+          <h2>Claim your institution</h2>
+          <p>Create the first administrator account for your university. Your workspace stays isolated from every other institution.</p>
+        </div>
+        <form className="auth-form" onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="admin-institution">Institution</label>
+            <select
+              id="admin-institution"
+              className="select"
+              value={form.universityId}
+              onChange={(event) => setForm((current) => ({ ...current, universityId: event.target.value }))}
+              required
+            >
+              {available.length === 0 && <option value="">All listed institutions already have administrators</option>}
+              {available.map((institution) => (
+                <option key={institution.id} value={institution.id}>
+                  {institution.name} · {institution.location || institution.shortName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="admin-name">Full name</label>
+            <input id="admin-name" className="input" value={form.fullName} onChange={(event) => setForm((current) => ({ ...current, fullName: event.target.value }))} required />
+          </div>
+          <div className="field">
+            <label htmlFor="admin-register-email">Email</label>
+            <input id="admin-register-email" className="input" type="email" placeholder="name@gmail.com" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} required />
+            <span className="field__hint">Gmail is supported while institutions are being onboarded.</span>
+          </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="admin-register-password">Password</label>
+              <input id="admin-register-password" className="input" type="password" minLength={8} value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} required />
+            </div>
+            <div className="field">
+              <label htmlFor="admin-register-confirm">Confirm password</label>
+              <input id="admin-register-confirm" className="input" type="password" minLength={8} value={form.confirm} onChange={(event) => setForm((current) => ({ ...current, confirm: event.target.value }))} required />
+            </div>
+          </div>
+          {error && <div className="notice notice--error">{error}</div>}
+          <Button type="submit" variant="primary" size="big" loading={loading} disabled={!form.universityId}>
+            Create administrator workspace
+          </Button>
+          <div className="auth-meta">
+            <span />
+            <Link to="/admin/login">Back to administrator sign in</Link>
           </div>
         </form>
       </div>
@@ -513,7 +632,7 @@ export function RegisterPage() {
           <h2>{step === 1 ? "Join Acadience" : "Verify your email"}</h2>
           <p>
             {step === 1
-              ? "Use your university email. Every account is verified before it can record attendance."
+              ? "Use your email. Every account is verified, then you choose your university and department."
               : `Enter the six-digit code generated for ${otpInfo?.email}.`}
           </p>
         </div>
@@ -544,7 +663,7 @@ export function RegisterPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="register-email">University email</label>
+              <label htmlFor="register-email">Email</label>
               <input
                 id="register-email"
                 className="input"
@@ -554,7 +673,7 @@ export function RegisterPage() {
                 onChange={(event) => update("email", event.target.value)}
                 required
               />
-              <span className="field__hint">Must end in @{config?.university.domain || "university.edu"} for this workspace.</span>
+              <span className="field__hint">Use Gmail for now. You’ll choose your university and department next.</span>
             </div>
             <div className="form-grid">
               {role === "student" && (
@@ -648,5 +767,6 @@ export function RegisterPage() {
     </AuthFrame>
   );
 }
+
 
 
