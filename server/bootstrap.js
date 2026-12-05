@@ -38,7 +38,8 @@ export function ensureBootstrapWorkspace() {
     admin = one("SELECT * FROM users WHERE id = ?", Number(inserted.lastInsertRowid));
   } else {
     run(
-      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1 WHERE id = ?",
+      "UPDATE users SET role = 'admin', department_id = NULL, verified = 1, active = 1, password_hash = ? WHERE id = ?",
+      hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
       admin.id,
     );
   }

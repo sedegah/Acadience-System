@@ -14,6 +14,7 @@ import {
   requestDeviceId,
 } from "../auth.js";
 import { resolveStudentDevice, studentDeviceIsValid } from "../devices.js";
+import { seedDepartments } from "../departments.js";
 
 export const authRouter = express.Router();
 

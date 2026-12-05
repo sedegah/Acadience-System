@@ -305,7 +305,7 @@ export function AdminUsersPage() {
             <div className="card__title">Directory grouped by department</div>
             <div className="card__sub">Students and lecturers are grouped under their academic department</div>
           </div>
-          <Badge tone="neutral" symbol={false}>{departmentGroups.length} departments</Badge>
+          <Badge tone="neutral" symbol={false}>{departmentGroups.length} directory groups</Badge>
         </div>
         {!users ? <LoadingBlock label="Loading users" /> : (
           <div className="table-wrap">
@@ -417,6 +417,30 @@ export function AdminUsersPage() {
             </Button>
           </div>
         </form>
+      </section>
+
+      <section className="card">
+        <div className="card__head">
+          <div>
+            <div className="card__title">Academic departments</div>
+            <div className="card__sub">Every department available to students and lecturers</div>
+          </div>
+          <Badge tone="neutral" symbol={false}>{departments.length} departments</Badge>
+        </div>
+        <div className="card__body">
+          <div className="department-catalog">
+            {departments.map((department) => {
+              const count = users?.filter((user) => user.departmentCode === department.code).length || 0;
+              return (
+                <div className="department-catalog__item" key={department.id}>
+                  <span className="department-catalog__code">{department.code}</span>
+                  <span className="department-catalog__name">{department.name}</span>
+                  <span className="department-catalog__count">{count} {count === 1 ? "person" : "people"}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       <div className="grid grid--2">
