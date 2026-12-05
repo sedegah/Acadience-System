@@ -5,6 +5,7 @@ Acadience is a smart attendance platform for universities. It turns a simple QR 
 ## What it does
 
 - Lets each university claim and configure its own isolated workspace.
+- Enforces institution-level data isolation and role-based access for administrators, lecturers and students.
 - Guides administrators through institution setup and department selection on first sign-in.
 - Gives students and lecturers a first-sign-in profile, institution picker and department onboarding flow.
 - Includes a catalogue of major universities in Ghana to choose from while institutions are being onboarded.
