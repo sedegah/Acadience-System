@@ -1,0 +1,544 @@
+import express from "express";
+import { all, one, run, audit, getPolicies } from "../db.js";
+import { requireAuth, requireRole, clientIp, hashPassword, publicUser } from "../auth.js";
+import {
+  courseMetrics,
+  getSession,
+  percent,
+  reportFor,
+  SESSION_SELECT,
+  sessionSummary,
+} from "../services.js";
+
+export const adminRouter = express.Router();
+adminRouter.use((req, res, next) => {
+  if (!req.path.startsWith("/admin")) return next();
+  return requireAuth(req, res, () => requireRole("admin")(req, res, next));
+});
+
+function mapAudit(row) {
+  let details = null;
+  if (row.details) {
+    try {
+      details = JSON.parse(row.details);
+    } catch {
+      details = { note: row.details };
+    }
+  }
+  return {
+    id: row.id,
+    action: row.action,
+    actorId: row.actor_id,
+    actorName: row.actor_name || "System",
+    entityType: row.entity_type,
+    entityId: row.entity_id,
+    details,
+    ip: row.ip,
+    createdAt: row.created_at,
+  };
+}
+
+adminRouter.get("/admin/overview", (req, res) => {
+  const universityId = req.user.university_id;
+  const policy = getPolicies(universityId);
+  const counts = {
+    students: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1", universityId).count,
+    lecturers: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1", universityId).count,
+    courses: one("SELECT COUNT(*) AS count FROM courses WHERE university_id = ?", universityId).count,
+    departments: one("SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", universityId).count,
+    venues: one("SELECT COUNT(*) AS count FROM venues WHERE university_id = ?", universityId).count,
+    activeUsers: one("SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND active = 1", universityId).count,
+    liveSessions: one(
+      "SELECT COUNT(*) AS count FROM attendance_sessions WHERE university_id = ? AND status = 'active' AND ends_at > ?",
+      universityId,
+      new Date().toISOString(),
+    ).count,
+  };
+  const departments = all(
+    "SELECT * FROM departments WHERE university_id = ? ORDER BY name",
+    universityId,
+  ).map((department) => {
+    const courses = all(
+      "SELECT id FROM courses WHERE department_id = ? AND university_id = ?",
+      department.id,
+      universityId,
+    ).map((course) => courseMetrics(course.id, policy.min_attendance));
+    const accepted = courses.reduce((sum, course) => sum + course.accepted, 0);
+    const slots = courses.reduce((sum, course) => sum + course.totalSlots, 0);
+    return {
+      id: department.id,
+      name: department.name,
+      code: department.code,
+      courses: courses.length,
+      students: one(
+        `SELECT COUNT(DISTINCT e.student_id) AS count
+           FROM enrollments e JOIN courses c ON c.id = e.course_id
+          WHERE c.department_id = ? AND c.university_id = ?`,
+        department.id,
+        universityId,
+      ).count,
+      rate: percent(accepted, slots),
+    };
+  });
+  const report = reportFor({ universityId, minAttendance: policy.min_attendance });
+  const liveSessions = all(
+    `${SESSION_SELECT} WHERE s.university_id = ? AND s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC`,
+    universityId,
+    new Date().toISOString(),
+  ).map((row) => sessionSummary(row));
+  const recentAudit = all(
+    "SELECT * FROM audit_logs WHERE university_id = ? ORDER BY created_at DESC LIMIT 5",
+    universityId,
+  ).map(mapAudit);
+  res.json({
+    counts,
+    overview: {
+      avgAttendance: report.overallRate,
+      flaggedRate: report.flaggedRate,
+      sessionsConducted: report.sessionsConducted,
+      studentsTracked: report.studentsTracked,
+    },
+    departments,
+    trend: report.trend,
+    topCourses: report.courses
+      .slice()
+      .sort((a, b) => b.attendanceRate - a.attendanceRate)
+      .slice(0, 5),
+    liveSessions,
+    recentAudit,
+    policy: { minAttendance: policy.min_attendance },
+  });
+});
+
+adminRouter.get("/admin/users", (req, res) => {
+  const role = ["student", "lecturer", "admin"].includes(req.query.role) ? req.query.role : null;
+  const q = String(req.query.q || "").trim();
+  const params = [req.user.university_id];
+  let where = "u.university_id = ?";
+  if (role) {
+    where += " AND u.role = ?";
+    params.push(role);
+  }
+  if (q) {
+    where += " AND (u.full_name LIKE ? OR u.email LIKE ? OR u.student_id LIKE ? OR u.staff_id LIKE ?)";
+    const like = `%${q}%`;
+    params.push(like, like, like, like);
+  }
+  const users = all(
+    `SELECT u.*, d.name AS department_name, d.code AS department_code,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = u.id) AS course_count
+       FROM users u LEFT JOIN departments d ON d.id = u.department_id
+      WHERE ${where}
+      ORDER BY CASE u.role WHEN 'admin' THEN 0 WHEN 'lecturer' THEN 1 ELSE 2 END, u.full_name`,
+    ...params,
+  ).map((row) => ({
+    ...publicUser({
+      ...row,
+      university_name: req.user.university_name,
+      university_short: req.user.university_short,
+      university_domain: req.user.university_domain,
+    }),
+    createdAt: row.created_at,
+    courseCount: Number(row.course_count || 0),
+  }));
+  const summary = {
+    total: users.length,
+    students: users.filter((user) => user.role === "student").length,
+    lecturers: users.filter((user) => user.role === "lecturer").length,
+    admins: users.filter((user) => user.role === "admin").length,
+  };
+  res.json({ users, summary });
+});
+
+adminRouter.post("/admin/users", (req, res) => {
+  const { fullName, email, role, departmentId, studentId, staffId, password, title } = req.body || {};
+  const cleanName = String(fullName || "").trim();
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (cleanName.length < 3) return res.status(400).json({ error: "Enter the user’s full name." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return res.status(400).json({ error: "Enter a valid email." });
+  if (!["student", "lecturer", "admin"].includes(role)) return res.status(400).json({ error: "Choose a valid role." });
+  if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", cleanEmail)) {
+    return res.status(409).json({ error: "A user with that email already exists." });
+  }
+  const department = departmentId
+    ? one("SELECT * FROM departments WHERE id = ? AND university_id = ?", Number(departmentId), req.user.university_id)
+    : null;
+  const initialPassword = String(password || "Acadience123!");
+  if (initialPassword.length < 8) return res.status(400).json({ error: "Use a temporary password with at least 8 characters." });
+  const result = run(
+    `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, student_id, staff_id, title, verified)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    req.user.university_id,
+    department?.id || null,
+    role,
+    cleanEmail,
+    hashPassword(initialPassword),
+    cleanName,
+    role === "student" ? String(studentId || "").trim() || null : null,
+    role === "student" ? null : String(staffId || "").trim() || null,
+    role === "lecturer" ? String(title || "Dr.").trim() : null,
+  );
+  const user = one("SELECT * FROM users WHERE id = ?", Number(result.lastInsertRowid));
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "user.created",
+    entityType: "user",
+    entityId: user.id,
+    details: { role, email: cleanEmail, temporaryPassword: true },
+    ip: clientIp(req),
+  });
+  res.status(201).json({
+    user: {
+      ...publicUser({
+        ...user,
+        university_name: req.user.university_name,
+        university_short: req.user.university_short,
+        university_domain: req.user.university_domain,
+      }),
+      temporaryPassword: initialPassword,
+    },
+  });
+});
+
+adminRouter.patch("/admin/users/:id", (req, res) => {
+  const user = one(
+    "SELECT * FROM users WHERE id = ? AND university_id = ?",
+    Number(req.params.id),
+    req.user.university_id,
+  );
+  if (!user) return res.status(404).json({ error: "User not found." });
+  if (user.id === req.user.id && req.body?.active === false) {
+    return res.status(400).json({ error: "You cannot deactivate your own administrator account." });
+  }
+  if (typeof req.body?.active === "boolean") {
+    run("UPDATE users SET active = ? WHERE id = ?", req.body.active ? 1 : 0, user.id);
+    audit({
+      universityId: req.user.university_id,
+      actorId: req.user.id,
+      actorName: req.user.full_name,
+      action: req.body.active ? "user.activated" : "user.deactivated",
+      entityType: "user",
+      entityId: user.id,
+      details: { name: user.full_name },
+      ip: clientIp(req),
+    });
+  }
+  const updated = one("SELECT * FROM users WHERE id = ?", user.id);
+  res.json({ ok: true, active: Boolean(updated.active) });
+});
+
+adminRouter.get("/admin/enrollments", (req, res) => {
+  const courses = all(
+    `SELECT c.id, c.code, c.name, c.level,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+       FROM courses c WHERE c.university_id = ? ORDER BY c.code`,
+    req.user.university_id,
+  );
+  const students = all(
+    "SELECT id, full_name, student_id, email FROM users WHERE university_id = ? AND role = 'student' AND active = 1 ORDER BY full_name",
+    req.user.university_id,
+  ).map((row) => ({ id: row.id, fullName: row.full_name, studentId: row.student_id, email: row.email }));
+  res.json({ courses, students });
+});
+
+adminRouter.post("/admin/enrollments", (req, res) => {
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
+    Number(req.body?.courseId),
+    req.user.university_id,
+  );
+  const student = one(
+    "SELECT * FROM users WHERE id = ? AND university_id = ? AND role = 'student'",
+    Number(req.body?.studentId),
+    req.user.university_id,
+  );
+  if (!course || !student) return res.status(404).json({ error: "Course or student not found." });
+  if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, student.id)) {
+    return res.status(409).json({ error: "That student is already enrolled in the course." });
+  }
+  const result = run(
+    "INSERT INTO enrollments (course_id, student_id) VALUES (?, ?)",
+    course.id,
+    student.id,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "enrollment.created",
+    entityType: "enrollment",
+    entityId: result.lastInsertRowid,
+    details: { course: course.code, student: student.full_name },
+    ip: clientIp(req),
+  });
+  res.status(201).json({ ok: true });
+});
+
+adminRouter.delete("/admin/enrollments/:courseId/:studentId", (req, res) => {
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
+    Number(req.params.courseId),
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const result = run(
+    "DELETE FROM enrollments WHERE course_id = ? AND student_id = ?",
+    course.id,
+    Number(req.params.studentId),
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "enrollment.removed",
+    entityType: "course",
+    entityId: course.id,
+    details: { studentId: req.params.studentId },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, removed: result.changes > 0 });
+});
+
+adminRouter.get("/admin/venues", (req, res) => {
+  const venues = all(
+    `SELECT v.*,
+            (SELECT COUNT(*) FROM attendance_sessions s WHERE s.venue_id = v.id) AS session_count
+       FROM venues v WHERE v.university_id = ? ORDER BY v.name`,
+    req.user.university_id,
+  ).map((row) => ({
+    id: row.id,
+    name: row.name,
+    building: row.building,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    defaultRadius: row.default_radius,
+    sessionCount: Number(row.session_count || 0),
+    createdAt: row.created_at,
+  }));
+  res.json({ venues });
+});
+
+function venuePayload(body) {
+  const name = String(body?.name || "").trim();
+  const latitude = Number(body?.latitude);
+  const longitude = Number(body?.longitude);
+  const radius = Number(body?.defaultRadius) || 50;
+  if (name.length < 2) return { error: "Enter a venue name." };
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) return { error: "Enter a valid latitude." };
+  if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) return { error: "Enter a valid longitude." };
+  if (radius < 15 || radius > 300) return { error: "Choose a geofence radius between 15 and 300 metres." };
+  return {
+    name,
+    building: String(body?.building || "").trim() || null,
+    latitude,
+    longitude,
+    radius: Math.round(radius),
+  };
+}
+
+adminRouter.post("/admin/venues", (req, res) => {
+  const payload = venuePayload(req.body);
+  if (payload.error) return res.status(400).json({ error: payload.error });
+  const result = run(
+    "INSERT INTO venues (university_id, name, building, latitude, longitude, default_radius) VALUES (?, ?, ?, ?, ?, ?)",
+    req.user.university_id,
+    payload.name,
+    payload.building,
+    payload.latitude,
+    payload.longitude,
+    payload.radius,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "venue.created",
+    entityType: "venue",
+    entityId: result.lastInsertRowid,
+    details: { name: payload.name, radius: payload.radius },
+    ip: clientIp(req),
+  });
+  res.status(201).json({ ok: true, id: Number(result.lastInsertRowid) });
+});
+
+adminRouter.patch("/admin/venues/:id", (req, res) => {
+  const venue = one(
+    "SELECT * FROM venues WHERE id = ? AND university_id = ?",
+    Number(req.params.id),
+    req.user.university_id,
+  );
+  if (!venue) return res.status(404).json({ error: "Venue not found." });
+  const payload = venuePayload({ ...venue, ...req.body, defaultRadius: req.body?.defaultRadius ?? venue.default_radius });
+  if (payload.error) return res.status(400).json({ error: payload.error });
+  run(
+    "UPDATE venues SET name = ?, building = ?, latitude = ?, longitude = ?, default_radius = ? WHERE id = ?",
+    payload.name,
+    payload.building,
+    payload.latitude,
+    payload.longitude,
+    payload.radius,
+    venue.id,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "venue.updated",
+    entityType: "venue",
+    entityId: venue.id,
+    details: { name: payload.name, radius: payload.radius },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true });
+});
+
+adminRouter.get("/admin/policies", (req, res) => {
+  const policies = getPolicies(req.user.university_id);
+  res.json({
+    policies: {
+      minAttendance: policies.min_attendance,
+      lateWindowMin: policies.late_window_min,
+      qrRefreshSeconds: policies.qr_refresh_seconds,
+      defaultRadiusM: policies.default_radius_m,
+      minGpsAccuracyM: policies.min_gps_accuracy_m,
+      flagUncertainGps: Boolean(policies.flag_uncertain_gps),
+      deviceBinding: Boolean(policies.device_binding),
+      selfieVerification: Boolean(policies.selfie_verification),
+      notifyBelowThreshold: Boolean(policies.notify_below_threshold),
+      notifySessionEvents: Boolean(policies.notify_session_events),
+    },
+  });
+});
+
+adminRouter.put("/admin/policies", (req, res) => {
+  const body = req.body || {};
+  const minAttendance = Math.min(100, Math.max(0, Number(body.minAttendance) || 75));
+  const lateWindow = Math.min(60, Math.max(0, Number(body.lateWindowMin) || 10));
+  const qrRefresh = Math.min(120, Math.max(10, Number(body.qrRefreshSeconds) || 20));
+  const radius = Math.min(300, Math.max(15, Number(body.defaultRadiusM) || 50));
+  const accuracy = Math.min(150, Math.max(5, Number(body.minGpsAccuracyM) || 30));
+  run(
+    `UPDATE policies SET min_attendance = ?, late_window_min = ?, qr_refresh_seconds = ?, default_radius_m = ?,
+        min_gps_accuracy_m = ?, flag_uncertain_gps = ?, device_binding = ?, selfie_verification = ?,
+        notify_below_threshold = ?, notify_session_events = ?
+      WHERE university_id = ?`,
+    Math.round(minAttendance),
+    Math.round(lateWindow),
+    Math.round(qrRefresh),
+    Math.round(radius),
+    Math.round(accuracy),
+    body.flagUncertainGps ? 1 : 0,
+    body.deviceBinding ? 1 : 0,
+    body.selfieVerification ? 1 : 0,
+    body.notifyBelowThreshold ? 1 : 0,
+    body.notifySessionEvents ? 1 : 0,
+    req.user.university_id,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "policy.updated",
+    entityType: "policies",
+    entityId: req.user.university_id,
+    details: {
+      minAttendance: Math.round(minAttendance),
+      qrRefresh: Math.round(qrRefresh),
+      radius: Math.round(radius),
+      accuracy: Math.round(accuracy),
+      deviceBinding: Boolean(body.deviceBinding),
+      selfieVerification: Boolean(body.selfieVerification),
+    },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true });
+});
+
+adminRouter.get("/admin/departments", (req, res) => {
+  const departments = all(
+    `SELECT d.*, (SELECT COUNT(*) FROM courses c WHERE c.department_id = d.id) AS course_count,
+            (SELECT COUNT(*) FROM users u WHERE u.department_id = d.id) AS user_count
+       FROM departments d WHERE d.university_id = ? ORDER BY d.name`,
+    req.user.university_id,
+  );
+  res.json({ departments });
+});
+
+adminRouter.post("/admin/departments", (req, res) => {
+  const name = String(req.body?.name || "").trim();
+  const code = String(req.body?.code || "").trim().toUpperCase();
+  if (name.length < 2 || !/^[A-Z]{2,5}$/.test(code)) {
+    return res.status(400).json({ error: "Enter a department name and a 2–5 letter code." });
+  }
+  if (one("SELECT id FROM departments WHERE university_id = ? AND code = ?", req.user.university_id, code)) {
+    return res.status(409).json({ error: "That department code already exists." });
+  }
+  const result = run(
+    "INSERT INTO departments (university_id, name, code) VALUES (?, ?, ?)",
+    req.user.university_id,
+    name,
+    code,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "department.created",
+    entityType: "department",
+    entityId: result.lastInsertRowid,
+    details: { name, code },
+    ip: clientIp(req),
+  });
+  res.status(201).json({ id: Number(result.lastInsertRowid), name, code });
+});
+
+adminRouter.get("/admin/courses", (req, res) => {
+  const courses = all(
+    `SELECT c.*, d.name AS department_name, u.full_name AS lecturer_name,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+       FROM courses c
+       LEFT JOIN departments d ON d.id = c.department_id
+       LEFT JOIN users u ON u.id = c.lecturer_id
+      WHERE c.university_id = ? ORDER BY c.code`,
+    req.user.university_id,
+  ).map((row) => ({
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    level: row.level,
+    departmentName: row.department_name,
+    lecturerName: row.lecturer_name,
+    enrolled: Number(row.enrolled || 0),
+    schedule: row.schedule,
+  }));
+  res.json({ courses });
+});
+
+adminRouter.get("/admin/audit", (req, res) => {
+  const q = String(req.query.q || "").trim();
+  const action = String(req.query.action || "").trim();
+  const limit = Math.min(300, Math.max(1, Number(req.query.limit) || 100));
+  const params = [req.user.university_id];
+  let where = "university_id = ?";
+  if (action) {
+    where += " AND action LIKE ?";
+    params.push(`${action}%`);
+  }
+  if (q) {
+    where += " AND (actor_name LIKE ? OR action LIKE ? OR entity_type LIKE ? OR details LIKE ?)";
+    const like = `%${q}%`;
+    params.push(like, like, like, like);
+  }
+  const rows = all(
+    `SELECT * FROM audit_logs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ?`,
+    ...params,
+    limit,
+  ).map(mapAudit);
+  const actions = all(
+    "SELECT DISTINCT action FROM audit_logs WHERE university_id = ? ORDER BY action",
+    req.user.university_id,
+  ).map((row) => row.action);
+  res.json({ logs: rows, actions, total: rows.length });
+});

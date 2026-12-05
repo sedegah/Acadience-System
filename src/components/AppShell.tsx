@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../lib/auth";
+import type { Role } from "../types";
+import { Avatar, Badge, IconButton } from "./ui";
+import { Icon, type IconName } from "./Icon";
+import { Logo, BrandMark } from "./Brand";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: IconName;
+  end?: boolean;
+}
+
+const lecturerNav: NavItem[] = [
+  { to: "/lecturer", label: "Dashboard", icon: "Home", end: true },
+  { to: "/lecturer/courses", label: "Courses", icon: "Course" },
+  { to: "/lecturer/sessions", label: "Sessions", icon: "Schedule" },
+  { to: "/lecturer/reports", label: "Reports", icon: "Report" },
+];
+
+const adminNav: NavItem[] = [
+  { to: "/admin", label: "Overview", icon: "Home", end: true },
+  { to: "/admin/users", label: "Users & enrolment", icon: "Students" },
+  { to: "/admin/venues", label: "Venues & geofences", icon: "Geofence" },
+  { to: "/admin/policies", label: "Policies", icon: "Settings" },
+  { to: "/admin/audit", label: "Audit log", icon: "Integrity" },
+];
+
+const titleMap: Record<string, string> = {
+  lecturer: "Lecturer",
+  student: "Student",
+  admin: "Administration",
+  courses: "Courses",
+  sessions: "Sessions",
+  reports: "Reports",
+  users: "Users & enrolment",
+  venues: "Venues & geofences",
+  policies: "Policies",
+  audit: "Audit log",
+  start: "Start session",
+  live: "Live session",
+  review: "Session review",
+  scan: "Scan & verify",
+  history: "Attendance history",
+  alerts: "Alerts",
+  profile: "Profile",
+};
+
+function SignOutGlyph() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5M21 12H9" />
+    </svg>
+  );
+}
+
+export function AppShell({ role }: { role: Role }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const nav = role === "admin" ? adminNav : lecturerNav;
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const segments = location.pathname.split("/").filter(Boolean);
+  const current = segments.length
+    ? titleMap[segments[segments.length - 1]] || titleMap[segments[segments.length - 2]] || "Acadience"
+    : "Dashboard";
+  const section = role === "admin" ? "Administration" : "Lecturer";
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/", { replace: true });
+  };
+
+  return (
+    <div className="web-shell">
+      {menuOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+      <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
+        <div className="sidebar__brand">
+          <Logo variant="light" size={31} showTagline />
+        </div>
+        <div className="sidebar__institution">
+          <span className="uni-mark">{user?.universityShort || "MU"}</span>
+          <div style={{ minWidth: 0 }}>
+            <b>{user?.universityName || "Meridian University"}</b>
+            <span>{user?.departmentName || "Institution workspace"}</span>
+          </div>
+        </div>
+        <nav className="side-nav" aria-label="Primary navigation">
+          <div className="side-nav__section">Workspace</div>
+          {nav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => `side-nav__item ${isActive ? "is-active" : ""}`}
+            >
+              <Icon name={item.icon} size={18} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+          <div className="side-nav__section">Live status</div>
+          <NavLink to={role === "admin" ? "/admin/audit" : "/lecturer/sessions"} className="side-nav__item">
+            <Icon name="Verified" size={18} />
+            <span>Verification engine</span>
+            <span className="side-nav__badge" style={{ background: "#FF6B1A", color: "#2A2C2F" }}>
+              <span className="status-dot" style={{ width: 5, height: 5, background: "#2A2C2F" }} />
+            </span>
+          </NavLink>
+        </nav>
+        <div className="sidebar__status">
+          <div className="sidebar__status-head">
+            <span className="status-dot" />
+            All systems verified
+          </div>
+          <p>Signed QR rotation, geofence checks and audit trail are active for this workspace.</p>
+        </div>
+        <div className="sidebar__user">
+          <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
+          <div className="user-meta">
+            <b>{user?.fullName}</b>
+            <span>
+              {role === "admin" ? "Administrator" : "Lecturer"} · {user?.universityShort}
+            </span>
+          </div>
+          <button className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+            <SignOutGlyph />
+          </button>
+        </div>
+      </aside>
+
+      <div className="main-area">
+        <div className="mobile-topbar">
+          <IconButton icon="Settings" label="Open navigation" onClick={() => setMenuOpen(true)} />
+          <BrandMark size={26} variant="light" />
+          <span className="mobile-title">Acadience · {section}</span>
+          <span className="spacer" />
+          <Badge tone="quiet" symbol={false}>
+            JWT
+          </Badge>
+        </div>
+
+        <div className="topbar">
+          <div className="topbar__crumbs">
+            <span>{section}</span>
+            <span className="topbar__divider" />
+            <span className="current">{current}</span>
+          </div>
+          <div className="topbar__right">
+            <span className="topbar__chip">
+              <span className="dot" />
+              2026/27 · Semester 1
+            </span>
+            <span className="topbar__chip">
+              <Icon name="Integrity" size={13} />
+              Verification online
+            </span>
+            <span className="topbar__chip" style={{ paddingRight: 4 }}>
+              <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
+              <span style={{ marginRight: 5 }}>{user?.initials}</span>
+            </span>
+          </div>
+        </div>
+
+        <Outlet />
+      </div>
+    </div>
+  );
+}

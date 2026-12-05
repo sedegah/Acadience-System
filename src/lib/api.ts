@@ -1,0 +1,125 @@
+import type { AuthPayload } from "../types";
+
+const API_BASE = "/api";
+let accessToken: string | null = null;
+let refreshPromise: Promise<AuthPayload | null> | null = null;
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  payload?: unknown;
+  constructor(message: string, status: number, code?: string, payload?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.payload = payload;
+  }
+}
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+export function getAccessToken() {
+  return accessToken;
+}
+
+function emit(name: string, detail?: unknown) {
+  window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+export async function refreshAccessToken(): Promise<AuthPayload | null> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) {
+        accessToken = null;
+        return null;
+      }
+      const data = (await res.json()) as AuthPayload;
+      accessToken = data.accessToken;
+      emit("acadience:auth-refreshed", data.user);
+      return data;
+    } catch {
+      accessToken = null;
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
+
+interface ApiOptions {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  retry?: boolean;
+}
+
+export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+  const { method = "GET", body, headers = {}, signal, retry = true } = options;
+  const requestHeaders: Record<string, string> = { Accept: "application/json", ...headers };
+  if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`;
+  let payload: BodyInit | undefined;
+  if (body instanceof FormData) {
+    payload = body;
+  } else if (body !== undefined) {
+    requestHeaders["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      credentials: "include",
+      headers: requestHeaders,
+      body: payload,
+      signal,
+    });
+  } catch (error) {
+    if ((error as Error)?.name === "AbortError") throw error;
+    throw new ApiError("Could not reach the Acadience server. Check your connection and try again.", 0);
+  }
+
+  if (res.status === 401 && retry && !path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return api<T>(path, { ...options, retry: false });
+    }
+    emit("acadience:session-expired");
+  }
+
+  const text = await res.text();
+  let data: any = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: text };
+    }
+  }
+  if (!res.ok) {
+    const message =
+      data?.error ||
+      data?.message ||
+      (res.status === 401
+        ? "Your session has expired. Please sign in again."
+        : "Something went wrong. Please try again.");
+    throw new ApiError(message, res.status, data?.code, data);
+  }
+  if (data?.accessToken) accessToken = data.accessToken;
+  return data as T;
+}
+
+export async function publicConfig() {
+  return api<import("../types").PublicConfig>("/public/config", { retry: false });
+}

@@ -1,0 +1,42 @@
+const DEVICE_KEY = "acadience.deviceId";
+
+function browserName() {
+  const ua = navigator.userAgent;
+  if (ua.includes("Edg/")) return "Edge";
+  if (ua.includes("OPR/") || ua.includes("Opera")) return "Opera";
+  if (ua.includes("Chrome/") && !ua.includes("Chromium")) return "Chrome";
+  if (ua.includes("Firefox/")) return "Firefox";
+  if (ua.includes("Safari/")) return "Safari";
+  return "Browser";
+}
+
+function platformName() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
+  if (/Android/.test(ua)) return "Android";
+  if (/Windows/.test(ua)) return "Windows";
+  if (/Macintosh|Mac OS X/.test(ua)) return "macOS";
+  if (/Linux/.test(ua)) return "Linux";
+  return "device";
+}
+
+export interface DeviceInfo {
+  deviceId: string;
+  label: string;
+}
+
+export function getDeviceInfo(): DeviceInfo {
+  let deviceId = localStorage.getItem(DEVICE_KEY);
+  if (!deviceId) {
+    deviceId =
+      typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `device-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(DEVICE_KEY, deviceId);
+  }
+  return { deviceId, label: `${browserName()} on ${platformName()}` };
+}
+
+export function resetDevice() {
+  localStorage.removeItem(DEVICE_KEY);
+}
