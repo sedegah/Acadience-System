@@ -170,7 +170,8 @@ export function AdminUsersPage() {
         method: "POST",
         body: {
           ...form,
-          departmentId: form.departmentId ? Number(form.departmentId) : null,
+          staffId: null,
+          departmentId: form.role === "admin" ? null : form.departmentId ? Number(form.departmentId) : null,
         },
       });
       setCreated({
@@ -527,25 +528,27 @@ export function AdminUsersPage() {
                   <option value="admin">Administrator</option>
                 </select>
               </div>
+              {form.role !== "admin" && (
+                <div className="field">
+                  <label htmlFor="new-user-dept">Department</label>
+                  <select id="new-user-dept" className="select" value={form.departmentId} onChange={(event) => setForm((current) => ({ ...current, departmentId: event.target.value }))}>
+                    {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="form-grid">
+              {form.role === "student" && (
+                <div className="field">
+                  <label htmlFor="new-user-id">Student ID</label>
+                  <input id="new-user-id" className="input" value={form.studentId} onChange={(event) => setForm((current) => ({ ...current, studentId: event.target.value }))} />
+                </div>
+              )}
               <div className="field">
-                <label htmlFor="new-user-dept">Department</label>
-                <select id="new-user-dept" className="select" value={form.departmentId} onChange={(event) => setForm((current) => ({ ...current, departmentId: event.target.value }))}>
-                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
-                </select>
+                <label htmlFor="new-user-password">Temporary password</label>
+                <input id="new-user-password" className="input" value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} minLength={8} required />
               </div>
             </div>
-            {form.role !== "admin" && (
-              <div className="form-grid">
-                <div className="field">
-                  <label htmlFor="new-user-id">{form.role === "student" ? "Student ID" : "Staff ID"}</label>
-                  <input id="new-user-id" className="input" value={form.role === "student" ? form.studentId : form.staffId} onChange={(event) => setForm((current) => ({ ...current, [form.role === "student" ? "studentId" : "staffId"]: event.target.value }))} />
-                </div>
-                <div className="field">
-                  <label htmlFor="new-user-password">Temporary password</label>
-                  <input id="new-user-password" className="input" value={form.password} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} minLength={8} required />
-                </div>
-              </div>
-            )}
           </form>
         )}
       </Modal>

@@ -164,9 +164,9 @@ adminRouter.post("/admin/users", (req, res) => {
   if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", cleanEmail)) {
     return res.status(409).json({ error: "A user with that email already exists." });
   }
-  const department = departmentId
-    ? one("SELECT * FROM departments WHERE id = ? AND university_id = ?", Number(departmentId), req.user.university_id)
-    : null;
+  const department = role === "admin" || !departmentId
+    ? null
+    : one("SELECT * FROM departments WHERE id = ? AND university_id = ?", Number(departmentId), req.user.university_id);
   const initialPassword = String(password || "Acadience123!");
   if (initialPassword.length < 8) return res.status(400).json({ error: "Use a temporary password with at least 8 characters." });
   const result = run(
@@ -179,7 +179,7 @@ adminRouter.post("/admin/users", (req, res) => {
     hashPassword(initialPassword),
     cleanName,
     role === "student" ? String(studentId || "").trim() || null : null,
-    role === "student" ? null : String(staffId || "").trim() || null,
+    null,
     role === "lecturer" ? String(title || "Dr.").trim() : null,
   );
   const user = one("SELECT * FROM users WHERE id = ?", Number(result.lastInsertRowid));

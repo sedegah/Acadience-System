@@ -807,3 +807,14 @@ h4 {
   .setup-brand { display: none; }
   .setup-main { padding: 22px 14px; }
 }
+
+/* Keep metadata readable on the dark hero stat in light mode. */
+[data-theme="light"] .stat--hero,
+[data-theme="light"] .stat--hero .stat__label,
+[data-theme="light"] .stat--hero .stat__meta {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+[data-theme="light"] .stat--hero .stat__value {
+  color: #ffffff !important;
+}

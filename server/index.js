@@ -10,6 +10,7 @@ import { studentRouter } from "./routes/student.js";
 import { adminRouter } from "./routes/admin.js";
 import { publicRouter } from "./routes/public.js";
 import { userFromRequest } from "./auth.js";
+import { ensureBootstrapWorkspace } from "./bootstrap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -20,6 +21,8 @@ if (process.env.ACADIENCE_SEED_DEMO === "1") {
   const seedResult = seedIfEmpty();
   if (seedResult.seeded) console.log("Seeded Acadience demo data (explicit ACADIENCE_SEED_DEMO=1).");
 }
+
+ensureBootstrapWorkspace();
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "2mb" }));

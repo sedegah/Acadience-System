@@ -202,7 +202,7 @@ export function SignInPage() {
         </div>
 
         <div className="segmented auth-role" role="tablist" aria-label="Choose account type">
-          {(["student", "lecturer", "admin"] as Role[]).map((option) => (
+          {(["student", "lecturer"] as Role[]).map((option) => (
             <button
               key={option}
               type="button"
@@ -211,7 +211,7 @@ export function SignInPage() {
               className={role === option ? "is-active" : ""}
               onClick={() => setRole(option)}
             >
-              {option === "admin" ? "Admin" : option[0].toUpperCase() + option.slice(1)}
+              {option[0].toUpperCase() + option.slice(1)}
             </button>
           ))}
         </div>
@@ -257,7 +257,7 @@ export function SignInPage() {
           {error && <div className="notice notice--error">{error}</div>}
 
           <Button type="submit" variant="primary" size="big" loading={loading}>
-            Sign in as {role === "admin" ? "administrator" : role}
+            Sign in as {role}
           </Button>
 
           <div className="auth-meta">
@@ -279,6 +279,8 @@ export function SignInPage() {
       </div>
       <div className="auth-footer">
         New to Acadience? <Link to="/register">Create your account</Link>
+        <span className="dim"> · </span>
+        <Link to="/admin/login">Administrator sign in</Link>
       </div>
 
       <Modal
@@ -335,6 +337,73 @@ export function SignInPage() {
           </form>
         )}
       </Modal>
+    </AuthFrame>
+  );
+}
+
+export function AdminSignInPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const { push } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (user) return <Navigate to={homePathForRole(user.role)} replace />;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const account = await login(email.trim(), password, "admin");
+      if (account.role !== "admin") {
+        setError("This account is not an administrator.");
+        return;
+      }
+      push({ title: "Administrator signed in", message: "Welcome to the administration workspace.", tone: "success" });
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthFrame>
+      <div className="auth-card">
+        <div className="auth-card__head">
+          <div className="eyebrow" style={{ marginBottom: 7 }}>Restricted access</div>
+          <h2>Administrator sign in</h2>
+          <p>Administration is a separate workspace from student and lecturer accounts.</p>
+        </div>
+        <form className="auth-form" onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="admin-email">Administrator email</label>
+            <input id="admin-email" className="input" type="email" autoComplete="username" placeholder="admin@institution.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div className="field">
+            <div className="inline--between">
+              <label htmlFor="admin-password">Password</label>
+              <button type="button" className="eyebrow" style={{ border: 0, background: "transparent", color: "var(--muted)" }} onClick={() => setVisible((value) => !value)}>
+                {visible ? "Hide" : "Show"}
+              </button>
+            </div>
+            <input id="admin-password" className="input" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </div>
+          {error && <div className="notice notice--error">{error}</div>}
+          <Button type="submit" variant="primary" size="big" loading={loading}>
+            Open administration
+          </Button>
+          <div className="auth-meta">
+            <span />
+            <Link to="/">Student or lecturer sign in</Link>
+          </div>
+        </form>
+      </div>
     </AuthFrame>
   );
 }
@@ -396,7 +465,7 @@ export function RegisterPage() {
         role,
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         studentId: role === "student" ? form.studentId : null,
-        staffId: role === "lecturer" ? form.staffId : null,
+        staffId: null,
       });
       setOtpInfo(data);
       setStep(2);
@@ -505,17 +574,19 @@ export function RegisterPage() {
                   ))}
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor="register-id">{role === "student" ? "Student ID" : "Staff ID"}</label>
-                <input
-                  id="register-id"
-                  className="input"
-                  placeholder={role === "student" ? "e.g. 22237205" : "e.g. MU-L-2041"}
-                  value={role === "student" ? form.studentId : form.staffId}
-                  onChange={(event) => update(role === "student" ? "studentId" : "staffId", event.target.value)}
-                  required
-                />
-              </div>
+              {role === "student" && (
+                <div className="field">
+                  <label htmlFor="register-id">Student ID</label>
+                  <input
+                    id="register-id"
+                    className="input"
+                    placeholder="e.g. 22237205"
+                    value={form.studentId}
+                    onChange={(event) => update("studentId", event.target.value)}
+                    required
+                  />
+                </div>
+              )}
             </div>
             <div className="form-grid">
               <div className="field">

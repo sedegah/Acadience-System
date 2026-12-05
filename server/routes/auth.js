@@ -109,18 +109,11 @@ authRouter.post("/setup", (req, res) => {
     return res.status(409).json({ error: "That institution domain is already registered." });
   }
   const universityId = Number(university.lastInsertRowid);
-  const department = run(
-    "INSERT INTO departments (university_id, name, code) VALUES (?, ?, ?)",
-    universityId,
-    departmentName,
-    departmentCode,
-  );
-  const departmentId = Number(department.lastInsertRowid);
+  seedDepartments(universityId, run);
   const inserted = run(
     `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color)
-     VALUES (?, ?, 'admin', ?, ?, ?, 'ADM-001', 'Administrator', 1, 1, '#1C3358')`,
+     VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358')`,
     universityId,
-    departmentId,
     email,
     hashPassword(password),
     adminName,
