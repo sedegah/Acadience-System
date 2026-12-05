@@ -279,8 +279,6 @@ export function SignInPage() {
       </div>
       <div className="auth-footer">
         New to Acadience? <Link to="/register">Create your account</Link>
-        <span className="dim"> · </span>
-        <Link to="/admin/login">Administrator sign in</Link>
       </div>
 
       <Modal

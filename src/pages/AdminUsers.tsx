@@ -345,8 +345,8 @@ export function AdminUsersPage() {
                           </div>
                         </td>
                         <td><Badge tone={user.role === "admin" ? "rejected" : user.role === "lecturer" ? "verified" : "neutral"} symbol={false}>{roleLabel(user.role)}</Badge></td>
-                        <td className="muted">{user.departmentName || "—"}</td>
-                        <td>{user.role === "student" ? user.courseCount : user.role === "lecturer" ? "Teaching" : "—"}</td>
+                        <td className="muted">{user.role === "admin" ? "Institution-wide" : user.departmentName || "—"}</td>
+                        <td>{user.role === "student" ? user.courseCount : user.role === "lecturer" ? "Teaching" : "All departments"}</td>
                         <td><Badge tone={user.active ? "neutral" : "rejected"} symbol={false}>{user.active ? "Active" : "Inactive"}</Badge></td>
                         <td>
                           <div className="table-actions">
@@ -561,6 +561,12 @@ export function AdminUsersPage() {
                 </div>
               )}
             </div>
+            {form.role === "admin" && (
+              <div className="notice">
+                <Icon name="Integrity" size={15} />
+                <span>Administrators have institution-wide access and are not linked to a department.</span>
+              </div>
+            )}
             <div className="form-grid">
               {form.role === "student" && (
                 <div className="field">

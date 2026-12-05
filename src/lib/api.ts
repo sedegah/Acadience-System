@@ -5,12 +5,36 @@ const API_BASE = "/api";
 let accessToken: string | null = null;
 let refreshPromise: Promise<AuthPayload | null> | null = null;
 
+function readableMessage(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value == null) return "";
+  if (Array.isArray(value)) {
+    return value.map(readableMessage).filter(Boolean).join(" · ");
+  }
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["message", "error", "detail", "msg"]) {
+      if (record[key] != null) {
+        const text = readableMessage(record[key]);
+        if (text) return text;
+      }
+    }
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return "";
+    }
+  }
+  return String(value);
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
   payload?: unknown;
-  constructor(message: string, status: number, code?: string, payload?: unknown) {
-    super(message);
+  constructor(message: unknown, status: number, code?: string, payload?: unknown) {
+    const text = readableMessage(message) || "Something went wrong. Please try again.";
+    super(text);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
@@ -114,8 +138,8 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   }
   if (!res.ok) {
     const message =
-      data?.error ||
-      data?.message ||
+      readableMessage(data?.error) ||
+      readableMessage(data?.message) ||
       (res.status === 401
         ? "Your session has expired. Please sign in again."
         : "Something went wrong. Please try again.");

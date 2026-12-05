@@ -102,10 +102,10 @@ function seed() {
 
   const adminId = user({
     role: "admin",
-    departmentId: departmentRows.CS,
+    departmentId: null,
     email: "admin@meridian.edu",
     fullName: "Nana Adjei",
-    staffId: "MU-ADM-001",
+    staffId: null,
     title: "Registrar",
     avatarColor: "#0E1B2E",
   });
