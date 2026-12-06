@@ -239,7 +239,7 @@ export function studentCourseMetrics(studentId, courseId, minAttendance = 75) {
   const course = getCourse(courseId);
   if (!course) return null;
   const totalSessions = one(
-    "SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ? AND status = 'ended'",
+    "SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ? AND status IN ('active','paused','ended')",
     courseId,
   ).count;
   const counts = one(
@@ -249,7 +249,7 @@ export function studentCourseMetrics(studentId, courseId, minAttendance = 75) {
         SUM(CASE WHEN r.status = 'flagged' THEN 1 ELSE 0 END) AS flagged
       FROM attendance_records r
       JOIN attendance_sessions s ON s.id = r.session_id
-     WHERE r.student_id = ? AND s.course_id = ? AND s.status = 'ended'`,
+     WHERE r.student_id = ? AND s.course_id = ? AND s.status IN ('active','paused','ended')`,
     studentId,
     courseId,
   );
