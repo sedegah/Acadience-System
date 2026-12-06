@@ -85,3 +85,4 @@ export function Logo({
 export function BrandGlyph({ size = 22 }: { size?: number }) {
   return <BrandMark size={size} variant="dark" />;
 }
+

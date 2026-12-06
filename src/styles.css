@@ -5193,3 +5193,7 @@ html.landing-scroll body::-webkit-scrollbar {
   white-space: nowrap;
 }
 
+.landing .landing-brand span,
+.brand wordmark {
+  font-family: "Bricolage Grotesque", sans-serif !important;
+}
