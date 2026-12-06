@@ -123,13 +123,13 @@ export function WebCheckinPage() {
       setResult(response);
       push({
         title:
-          response.result === "flagged"
-            ? "Attendance recorded — review pending"
+          response.result === "rejected"
+            ? "Check-in rejected"
             : response.result === "duplicate"
               ? "Already checked in"
-              : "Check-in rejected",
+              : "Attendance approved",
         message: response.message,
-        tone: response.result === "flagged" ? "success" : response.result === "rejected" ? "error" : "info",
+        tone: response.result === "rejected" ? "error" : response.result === "verified" ? "success" : "info",
       });
     } catch (err) {
       const message = (err as Error).message;

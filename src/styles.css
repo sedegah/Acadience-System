@@ -5722,3 +5722,71 @@ html.landing-scroll body::-webkit-scrollbar {
   width: 32px;
   height: 32px;
 }
+
+/* Full-screen QR presentation */
+.qr-fullscreen-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.qr-fullscreen-btn:hover {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.qr-card:fullscreen,
+.qr-card:-webkit-full-screen,
+.qr-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+.qr-card:fullscreen .qr-card__top,
+.qr-card:-webkit-full-screen .qr-card__top,
+.qr-card.is-fullscreen .qr-card__top {
+  width: min(760px, 100%);
+  margin-bottom: 16px;
+}
+.qr-card:fullscreen .qr-image-wrap,
+.qr-card:-webkit-full-screen .qr-image-wrap,
+.qr-card.is-fullscreen .qr-image-wrap {
+  width: min(68vh, 78vw);
+  height: min(68vh, 78vw);
+  max-width: 100%;
+  flex: none;
+  margin: 0 auto;
+}
+.qr-card:fullscreen .qr-timer,
+.qr-card:-webkit-full-screen .qr-timer,
+.qr-card.is-fullscreen .qr-timer {
+  width: min(560px, 92vw);
+  margin-top: 14px;
+}
+.qr-card:fullscreen .qr-link-row,
+.qr-card:fullscreen .qr-token,
+.qr-card:fullscreen .info-strip,
+.qr-card:-webkit-full-screen .qr-link-row,
+.qr-card:-webkit-full-screen .qr-token,
+.qr-card:-webkit-full-screen .info-strip,
+.qr-card.is-fullscreen .qr-link-row,
+.qr-card.is-fullscreen .qr-token,
+.qr-card.is-fullscreen .info-strip {
+  display: none;
+}
+@media (max-width: 600px) {
+  .qr-card:fullscreen,
+  .qr-card.is-fullscreen { padding: 14px; }
+}

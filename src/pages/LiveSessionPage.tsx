@@ -34,6 +34,8 @@ export function LiveSessionPage() {
   const [endOpen, setEndOpen] = useState(false);
   const fetchingQr = useRef(false);
   const lastFeedId = useRef<number | null>(null);
+  const qrCardRef = useRef<HTMLElement | null>(null);
+  const [qrFullscreen, setQrFullscreen] = useState(false);
 
   const loadDetail = useCallback(
     async (quiet = false) => {
@@ -152,6 +154,31 @@ export function LiveSessionPage() {
     }
   };
 
+  useEffect(() => {
+    const onFullscreenChange = () => setQrFullscreen(document.fullscreenElement === qrCardRef.current);
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  const toggleQrFullscreen = async () => {
+    const element = qrCardRef.current;
+    if (!element) return;
+    if (document.fullscreenElement) {
+      await document.exitFullscreen?.().catch(() => null);
+      setQrFullscreen(false);
+      return;
+    }
+    if (element.requestFullscreen) {
+      try {
+        await element.requestFullscreen();
+        return;
+      } catch {
+        // Fall back to the in-page full-screen treatment.
+      }
+    }
+    setQrFullscreen((current) => !current);
+  };
+
   if (!data) {
     return (
       <div className="page">
@@ -192,13 +219,26 @@ export function LiveSessionPage() {
       />
 
       <div className="live-grid">
-        <section className="qr-card">
+        <section ref={qrCardRef} className={`qr-card ${qrFullscreen ? "is-fullscreen" : ""}`}>
           <div className="qr-card__top">
             <div>
               <div className="eyebrow">Dynamic QR</div>
               <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>Scan to check in</div>
             </div>
-            {isLive && secondsLeft > 0 ? <Badge tone="live">Rotating</Badge> : <Badge tone="neutral">{session.status}</Badge>}
+            <div className="inline" style={{ gap: 7 }}>
+              <button
+                type="button"
+                className="icon-btn qr-fullscreen-btn"
+                onClick={toggleQrFullscreen}
+                aria-label={qrFullscreen ? "Exit full-screen QR" : "Show QR full screen"}
+                title={qrFullscreen ? "Exit full screen" : "Full screen"}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  {qrFullscreen ? <><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /><path d="m9 9 6 6M15 9l-6 6" /></> : <><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /></>}
+                </svg>
+              </button>
+              {isLive && secondsLeft > 0 ? <Badge tone="live">Rotating</Badge> : <Badge tone="neutral">{session.status}</Badge>}
+            </div>
           </div>
 
           <div className={`qr-image-wrap ${!isLive ? "is-paused" : ""}`}>

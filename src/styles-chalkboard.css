@@ -387,3 +387,96 @@
   border-color: var(--orange) !important;
   color: var(--dark) !important;
 }
+
+
+/* Chalkboard typography and contrast */
+[data-theme="chalkboard"] {
+  --muted: #d4ddcc;
+  --muted-2: #b6c5b5;
+  font-size: 16px;
+}
+[data-theme="chalkboard"] body {
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+[data-theme="chalkboard"] .side-nav__item,
+[data-theme="chalkboard"] .bottom-nav__item {
+  font-size: 15px !important;
+  color: #d4ddcc !important;
+}
+[data-theme="chalkboard"] .side-nav__section,
+[data-theme="chalkboard"] .topbar__crumbs {
+  font-size: 10.5px !important;
+  color: #d9d2ae !important;
+}
+[data-theme="chalkboard"] .eyebrow,
+[data-theme="chalkboard"] .stat__label,
+[data-theme="chalkboard"] .card__sub,
+[data-theme="chalkboard"] .stat__meta,
+[data-theme="chalkboard"] .tiny,
+[data-theme="chalkboard"] .muted,
+[data-theme="chalkboard"] .field__hint {
+  font-size: 12.5px !important;
+  color: #d4ddcc !important;
+  line-height: 1.45;
+}
+[data-theme="chalkboard"] .eyebrow,
+[data-theme="chalkboard"] .stat__label {
+  font-size: 11px !important;
+  color: #efe3b4 !important;
+  letter-spacing: .12em;
+}
+[data-theme="chalkboard"] .data-table th,
+[data-theme="chalkboard"] .data-table td {
+  font-size: 13px !important;
+}
+[data-theme="chalkboard"] .data-table thead th {
+  font-size: 10.5px !important;
+  color: #e3ddc1 !important;
+}
+[data-theme="chalkboard"] .btn,
+[data-theme="chalkboard"] button {
+  font-size: 14px;
+}
+[data-theme="chalkboard"] .badge,
+[data-theme="chalkboard"] .info-chip,
+[data-theme="chalkboard"] .chip {
+  font-size: 10.5px !important;
+  color: #efe9d4 !important;
+}
+[data-theme="chalkboard"] .card__title {
+  font-size: 21px !important;
+}
+[data-theme="chalkboard"] .stat__value {
+  font-size: 34px !important;
+  color: #f7f3df !important;
+}
+[data-theme="chalkboard"] .input,
+[data-theme="chalkboard"] .select,
+[data-theme="chalkboard"] .textarea,
+[data-theme="chalkboard"] input,
+[data-theme="chalkboard"] select,
+[data-theme="chalkboard"] textarea {
+  font-size: 15px !important;
+}
+[data-theme="chalkboard"] .topbar__chip {
+  font-size: 11.5px !important;
+  color: #e8e2cc !important;
+}
+[data-theme="chalkboard"] .sidebar__institution b,
+[data-theme="chalkboard"] .sidebar__institution span,
+[data-theme="chalkboard"] .sidebar__status p {
+  color: #d4ddcc !important;
+  font-size: 12px !important;
+}
+[data-theme="chalkboard"] .sidebar__institution b,
+[data-theme="chalkboard"] .sidebar__status-head {
+  color: #f4f0df !important;
+  font-size: 14px !important;
+}
+[data-theme="chalkboard"] .card,
+[data-theme="chalkboard"] .stat,
+[data-theme="chalkboard"] .sidebar__status,
+[data-theme="chalkboard"] .sidebar__institution {
+  border-color: rgba(242, 240, 223, .3) !important;
+}
