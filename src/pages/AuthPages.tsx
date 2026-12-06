@@ -198,7 +198,7 @@ export function SignInPage() {
             Welcome back
           </div>
           <h2>Sign in</h2>
-          <p>{config?.university.name || "Your institution"} · attendance workspace</p>
+          <p>Acadience · attendance workspace</p>
         </div>
 
         <div className="segmented auth-role" role="tablist" aria-label="Choose account type">

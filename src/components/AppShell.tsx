@@ -24,6 +24,7 @@ const adminNav: NavItem[] = [
   { to: "/admin", label: "Control centre", icon: "Home", end: true },
   { to: "/admin/users", label: "Users", icon: "Students" },
   { to: "/admin/classes", label: "Classes & rosters", icon: "Course" },
+  { to: "/admin/issues", label: "Support issues", icon: "Flagged" },
   { to: "/admin/venues", label: "Venues & geofences", icon: "Geofence" },
   { to: "/admin/policies", label: "Policies", icon: "Settings" },
   { to: "/admin/audit", label: "Audit log", icon: "Integrity" },
@@ -82,9 +83,9 @@ export function AppShell({ role }: { role: Role }) {
           <Logo variant="dark" size={31} showTagline />
         </div>
         <div className="sidebar__institution">
-          <span className="uni-mark">{role === "admin" ? "DEV" : user?.universityShort || "ACU"}</span>
+          <span className="uni-mark">{role === "admin" ? "DEV" : "ACU"}</span>
           <div style={{ minWidth: 0 }}>
-            <b>{role === "admin" ? "Acadience Platform" : user?.universityName || "Acadience University"}</b>
+            <b>{role === "admin" ? "Acadience Platform" : "Acadience"}</b>
             <span>{role === "admin" ? "Developer workspace" : user?.departmentName || "Institution workspace"}</span>
           </div>
         </div>
@@ -126,7 +127,7 @@ export function AppShell({ role }: { role: Role }) {
           <div className="user-meta">
             <b>{user?.fullName}</b>
             <span>
-              {role === "admin" ? "Platform developer" : `Lecturer · ${user?.universityShort}`}
+              {role === "admin" ? "Platform developer" : `Lecturer · ${user?.departmentCode || "Acadience"}`}
             </span>
           </div>
           <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">
@@ -167,6 +168,7 @@ export function AppShell({ role }: { role: Role }) {
               <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
               <span style={{ marginRight: 2 }}>{user?.fullName.split(" ")[0]}</span>
             </span>
+              {role === "lecturer" && <ReportIssueButton compact />}
               <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">
               <SignOutIcon size={17} />
             </button>
@@ -178,4 +180,5 @@ export function AppShell({ role }: { role: Role }) {
     </div>
   );
 }
+
 

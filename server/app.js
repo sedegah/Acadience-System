@@ -6,6 +6,7 @@ import { studentRouter } from "./routes/student.js";
 import { adminRouter } from "./routes/admin.js";
 import { onboardingRouter } from "./routes/onboarding.js";
 import { publicRouter } from "./routes/public.js";
+import { issuesRouter } from "./routes/issues.js";
 import { userFromRequest } from "./auth.js";
 import { ensureBootstrapWorkspace } from "./bootstrap.js";
 
@@ -46,6 +47,7 @@ export function createApp() {
   app.use("/api", studentRouter);
   app.use("/api", adminRouter);
   app.use("/api", onboardingRouter);
+  app.use("/api", issuesRouter);
   app.use("/api", (req, res) => {
     res.status(404).json({ error: "API route not found." });
   });

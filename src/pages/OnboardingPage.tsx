@@ -239,7 +239,7 @@ export function OnboardingPage() {
           ))}
         </div>
         <div className="onboarding-side__foot">
-          {status.university.name} · {status.role}
+          Acadience · {status.role}
         </div>
       </aside>
 
@@ -369,11 +369,6 @@ export function OnboardingPage() {
                   <label htmlFor="ob-fullname">Full name</label>
                   <input id="ob-fullname" className="input" value={profile.fullName} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} />
                 </div>
-                <div className="field span-2">
-                  <label>Institution</label>
-                  <input className="input" value={status.university.name} readOnly />
-                  <span className="field__hint">You are joining the Acadience attendance workspace.</span>
-                </div>
                 <div className="field">
                   <label htmlFor="ob-dept">Department</label>
                   <select id="ob-dept" className="select" value={profile.departmentId} onChange={(event) => setProfile((current) => ({ ...current, departmentId: event.target.value }))}>
@@ -433,12 +428,10 @@ export function OnboardingPage() {
             <>
               <div className="onboarding-head">
                 <div className="eyebrow">Step 2 of 2</div>
-                <h2>Confirm your institution</h2>
+                <h2>Confirm your profile</h2>
                 <p>Check that these details are correct before finishing.</p>
               </div>
               <div className="onboarding-summary">
-                <div><span>Institution</span><b>{status.university.name}</b></div>
-                <div><span>Institution email</span><b>@{status.university.domain}</b></div>
                 <div><span>Department</span><b>{departmentName || "Not selected"}</b></div>
                 <div><span>Role</span><b>{status.role === "student" ? "Student" : "Lecturer"}</b></div>
                 <div><span>Name</span><b>{profile.fullName}</b></div>

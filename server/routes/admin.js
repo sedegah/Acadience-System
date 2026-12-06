@@ -95,6 +95,7 @@ adminRouter.get("/admin/overview", (req, res) => {
   counts.inactive = Number(one("SELECT COUNT(*) AS count FROM users WHERE active = 0").count);
   counts.deviceBound = Number(one("SELECT COUNT(DISTINCT user_id) AS count FROM devices").count);
   counts.enrollments = Number(one("SELECT COUNT(*) AS count FROM enrollments").count);
+  counts.openIssues = Number(one("SELECT COUNT(*) AS count FROM issues WHERE status <> 'resolved'").count);
   const recentUsers = all(
     `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified, u.created_at AS createdAt
        FROM users u ORDER BY u.created_at DESC LIMIT 6`,

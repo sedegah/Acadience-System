@@ -222,6 +222,20 @@ db.exec(`
     notify_session_events INTEGER NOT NULL DEFAULT 1
   );
 
+  CREATE TABLE IF NOT EXISTS issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    university_id INTEGER NOT NULL REFERENCES universities(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    category TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','resolved')),
+    admin_note TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+
   CREATE TABLE IF NOT EXISTS otps (
     id TEXT PRIMARY KEY,
     email TEXT NOT NULL,
@@ -235,6 +249,7 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS ux_devices_device_id ON devices(device_id);
   CREATE INDEX IF NOT EXISTS ix_attendance_session ON attendance_records(session_id);
   CREATE INDEX IF NOT EXISTS ix_attendance_student ON attendance_records(student_id);
+  CREATE INDEX IF NOT EXISTS ix_issues_university ON issues(university_id, status);
   CREATE INDEX IF NOT EXISTS ix_sessions_lecturer ON attendance_sessions(lecturer_id);
   CREATE INDEX IF NOT EXISTS ix_sessions_course ON attendance_sessions(course_id);
   CREATE INDEX IF NOT EXISTS ix_notifications_user ON notifications(user_id);
@@ -417,6 +432,13 @@ db.exec(`
     SELECT 1 FROM users u WHERE u.id = NEW.user_id AND u.university_id = NEW.university_id
   )
   BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: notification'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_issues_tenant_insert
+  BEFORE INSERT ON issues
+  WHEN NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.user_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: issue'); END;
 
   CREATE TRIGGER IF NOT EXISTS trg_audit_tenant_insert
   BEFORE INSERT ON audit_logs

@@ -35,6 +35,7 @@ interface OverviewData {
     deviceBound: number;
     courses: number;
     enrollments: number;
+    openIssues: number;
   };
   recentUsers: ManagementUser[];
   attentionUsers: ManagementUser[];
@@ -82,7 +83,7 @@ export function AdminOverview() {
       <div className="stat-grid">
         <div className="stat"><div className="stat__top"><span className="stat__label">Total users</span><span className="stat__icon"><Icon name="Students" size={14} /></span></div><div><div className="stat__value">{data.counts.activeUsers + data.counts.inactive}</div><div className="stat__meta">{data.counts.students} students · {data.counts.lecturers} lecturers</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Verified accounts</span><span className="stat__icon"><Icon name="Verified" size={14} /></span></div><div><div className="stat__value">{data.counts.verified}</div><div className="stat__meta">{data.counts.unverified} awaiting verification</div></div></div>
-        <div className="stat"><div className="stat__top"><span className="stat__label">Device bound</span><span className="stat__icon"><Icon name="Profile" size={14} /></span></div><div><div className="stat__value">{data.counts.deviceBound}</div><div className="stat__meta">Student devices linked</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Open issues</span><span className="stat__icon"><Icon name="Flagged" size={14} /></span></div><div><div className="stat__value">{data.counts.openIssues}</div><div className="stat__meta">Student and lecturer reports</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Classes</span><span className="stat__icon"><Icon name="Course" size={14} /></span></div><div><div className="stat__value">{data.counts.courses}</div><div className="stat__meta">{data.counts.enrollments} total enrolments</div></div></div>
       </div>
 
