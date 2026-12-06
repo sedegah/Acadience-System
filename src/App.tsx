@@ -6,6 +6,7 @@ import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
 import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
 import { LandingPage } from "./pages/LandingPage";
+import { AboutPage } from "./pages/AboutPage";
 import { LecturerDashboard } from "./pages/LecturerDashboard";
 import { LecturerCourses, CourseDetail } from "./pages/LecturerCourses";
 import { SessionsPage } from "./pages/SessionsPage";
@@ -117,6 +118,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<SignInPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/admin/login" element={<AdminSignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/setup" element={<SetupPage />} />

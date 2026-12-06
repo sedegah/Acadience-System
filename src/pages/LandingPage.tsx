@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
 import { Icon } from "../components/Icon";
@@ -20,6 +21,17 @@ const steps = [
 ];
 
 export function LandingPage() {
+  const [qrSvg, setQrSvg] = useState("");
+
+  useEffect(() => {
+    QRCode.toString(`${window.location.origin}/about`, {
+      type: "svg",
+      errorCorrectionLevel: "H",
+      margin: 1,
+      color: { dark: "#0E1B2E", light: "#FFFFFF" },
+    }).then(setQrSvg).catch(() => setQrSvg(""));
+  }, []);
+
   useEffect(() => {
     document.documentElement.classList.add("landing-scroll");
     return () => document.documentElement.classList.remove("landing-scroll");
@@ -68,16 +80,7 @@ export function LandingPage() {
                 <div className="landing-phone__top"><span>LIVE SESSION</span><span className="landing-live-dot">LIVE</span></div>
                 <div className="landing-phone__course">DCIT 307 · Mini Project</div>
                 <div className="landing-qr">
-                  <svg viewBox="0 0 100 100" role="img" aria-label="Attendance QR code illustration">
-                    <rect width="100" height="100" fill="#fff" />
-                    <g fill="#0E1B2E">
-                      <rect x="7" y="7" width="24" height="24" /><rect x="69" y="7" width="24" height="24" />
-                      <rect x="7" y="69" width="24" height="24" /><rect x="39" y="10" width="8" height="8" />
-                      <rect x="39" y="39" width="20" height="20" /><rect x="66" y="45" width="10" height="10" />
-                      <rect x="80" y="64" width="12" height="12" /><rect x="44" y="72" width="10" height="16" />
-                    </g>
-                    <g fill="#fff"><rect x="13" y="13" width="12" height="12" /><rect x="75" y="13" width="12" height="12" /><rect x="13" y="75" width="12" height="12" /></g>
-                  </svg>
+                  {qrSvg ? <div className="landing-qr__code" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="landing-qr__code landing-qr__code--loading" />}
                   <div className="landing-scanline" />
                 </div>
                 <div className="landing-phone__row"><span className="landing-mini-ring" /><div><small>Code refreshes</small><b>Throughout the session</b></div></div>
