@@ -1,6 +1,7 @@
 import express from "express";
 import { all, one, run, audit } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
+import { promptInjectionReason } from "../security.js";
 
 export const issuesRouter = express.Router();
 
@@ -30,6 +31,8 @@ issuesRouter.post("/issues", requireAuth, requireRole("student", "lecturer"), (r
   const message = String(req.body?.message || "").trim().slice(0, 4000);
   if (subject.length < 4) return res.status(400).json({ error: "Add a short subject for the issue." });
   if (message.length < 10) return res.status(400).json({ error: "Describe the issue in a little more detail." });
+  const promptRisk = promptInjectionReason(subject, message);
+  if (promptRisk) return res.status(400).json({ error: promptRisk, code: "PROMPT_INJECTION_BLOCKED" });
   const result = run(
     "INSERT INTO issues (university_id, user_id, role, category, subject, message) VALUES (?, ?, ?, ?, ?, ?)",
     req.user.university_id,
@@ -92,6 +95,8 @@ issuesRouter.patch("/admin/issues/:id", requireAuth, requireRole("admin"), (req,
   if (!issue) return res.status(404).json({ error: "Issue not found." });
   const status = STATUSES.includes(req.body?.status) ? req.body.status : issue.status;
   const note = String(req.body?.adminNote ?? issue.admin_note ?? "").trim().slice(0, 2000);
+  const noteRisk = promptInjectionReason(note);
+  if (noteRisk) return res.status(400).json({ error: noteRisk, code: "PROMPT_INJECTION_BLOCKED" });
   run("UPDATE issues SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?", status, note || null, new Date().toISOString(), issue.id);
   audit({
     universityId: issue.university_id,

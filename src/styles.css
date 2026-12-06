@@ -5548,7 +5548,18 @@ html.landing-scroll body::-webkit-scrollbar {
 
 /* Align the floating verification pills outside the preview panels */
 .nl-float--one { left: 40px; top: 82px; }
-.nl-float--two { right: 0; bottom: 52px; }
+.nl-float--two { right: 0; bottom: 108px; }
 @media (max-width: 600px) {
   .nl-float { display: none; }
 }
+
+
+/* Landing verified accents use the primary blue, not mint */
+.nl { --nl-mint:#4d7fe8; }
+.nl-dot { background:#4d7fe8; box-shadow:0 0 12px rgba(77,127,232,.55); }
+.nl-verified { background:#4d7fe8; color:#ffffff; }
+.nl-refresh span { border-color:#4d7fe8; border-right-color:transparent; }
+.nl-chip--mint { background:#eef4ff; color:#2f5fc4; }
+.nl-stats { background:#eef4ff; color:#1d3f8f; }
+.nl-grid--3 .nl-card li::before { color:#2f5fc4; }
+.nl-float--one { color:#2f5fc4; }

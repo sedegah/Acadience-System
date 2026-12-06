@@ -9,6 +9,7 @@ import { publicRouter } from "./routes/public.js";
 import { issuesRouter } from "./routes/issues.js";
 import { userFromRequest } from "./auth.js";
 import { ensureBootstrapWorkspace } from "./bootstrap.js";
+import { sanitizeRequest } from "./security.js";
 
 let bootstrapped = false;
 
@@ -21,6 +22,7 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "2mb" }));
+  app.use(sanitizeRequest);
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -72,5 +74,6 @@ export function createApp() {
   userFromRequest({ headers: {} });
   return app;
 }
+
 
 

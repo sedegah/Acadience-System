@@ -259,9 +259,19 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_audit_created ON audit_logs(created_at);
 `);
 
-export const all = (sql, ...params) => db.prepare(sql).all(...params);
-export const one = (sql, ...params) => db.prepare(sql).get(...params);
-export const run = (sql, ...params) => db.prepare(sql).run(...params);
+function safeSql(sql) {
+  if (typeof sql !== "string" || !sql.trim()) throw new Error("A SQL statement is required.");
+  if (sql.length > 100000) throw new Error("SQL statement is too large.");
+  if (sql.includes("\0")) throw new Error("Invalid SQL statement.");
+  if (/;\s*(select|insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|replace)\b/i.test(sql)) {
+    throw new Error("Stacked SQL statements are not allowed.");
+  }
+  return sql;
+}
+
+export const all = (sql, ...params) => db.prepare(safeSql(sql)).all(...params);
+export const one = (sql, ...params) => db.prepare(safeSql(sql)).get(...params);
+export const run = (sql, ...params) => db.prepare(safeSql(sql)).run(...params);
 
 export function transaction(fn) {
   db.exec("BEGIN");
