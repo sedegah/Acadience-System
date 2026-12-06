@@ -5545,3 +5545,10 @@ html.landing-scroll body::-webkit-scrollbar {
 @media (max-width:820px) {
   .nl-phone-float { left:-22px; bottom:-24px; width:198px; }
 }
+
+/* Align the floating verification pills outside the preview panels */
+.nl-float--one { left: 40px; top: 82px; }
+.nl-float--two { right: 0; bottom: 52px; }
+@media (max-width: 600px) {
+  .nl-float { display: none; }
+}
