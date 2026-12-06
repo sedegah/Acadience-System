@@ -5042,3 +5042,17 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
   .landing-stats { padding: 30px 0; }
   .landing-stats.landing-grid--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Landing follows the supplied square-edged design. */
+.landing .landing-btn,
+.landing .landing-card,
+.landing .landing-status,
+.landing .landing-pill,
+.landing .landing-float,
+.landing .landing-feature__icon,
+.landing .landing-checkin,
+.landing .landing-qr,
+.landing .landing-demo-form input {
+  border-radius: 0;
+}
+.landing .landing-phone { border-radius: 38px; }
