@@ -69,8 +69,8 @@ function drawHeader(doc, stream, course, session, title) {
   doc.write(stream, 40, PAGE_H - 42, "ACADIENCE", 9, { bold: true, color: COLORS.orange });
   doc.write(stream, 40, PAGE_H - 82, title, 22, { bold: true, color: COLORS.white });
   doc.write(stream, 40, PAGE_H - 103, `${course.code} · ${course.name}`, 11, { color: COLORS.white });
-  doc.write(stream, PAGE_W - 40, PAGE_H - 82, "ATTENDANCE", 9, { bold: true, color: COLORS.orange });
-  doc.write(stream, PAGE_W - 40, PAGE_H - 103, shortTime(session.startsAt), 11, { color: COLORS.white });
+  doc.write(stream, PAGE_W - 118, PAGE_H - 82, "ATTENDANCE", 9, { bold: true, color: COLORS.orange });
+  doc.write(stream, PAGE_W - 100, PAGE_H - 103, shortTime(session.startsAt), 11, { color: COLORS.white });
 }
 
 function drawMeta(doc, stream, session, lecturerName) {
@@ -140,7 +140,7 @@ function drawRow(doc, stream, row, y, index) {
 function drawFooter(doc, stream, page, total) {
   doc.rule(stream, 40, 44, PAGE_W - 40, 44, COLORS.line, 0.6);
   doc.write(stream, 40, 27, "Acadience · Attendance, intelligently verified.", 8, { color: COLORS.muted });
-  doc.write(stream, PAGE_W - 40, 27, `Page ${page} of ${total}`, 8, { color: COLORS.muted });
+  doc.write(stream, PAGE_W - 100, 27, `Page ${page} of ${total}`, 8, { color: COLORS.muted });
 }
 
 export function buildAttendancePdf({ session, course, records, absentees = [], lecturerName = "Lecturer" }) {
@@ -212,3 +212,4 @@ export function buildAttendancePdf({ session, course, records, absentees = [], l
   output += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
   return Buffer.from(output, "latin1");
 }
+

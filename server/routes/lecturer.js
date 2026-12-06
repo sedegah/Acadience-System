@@ -457,6 +457,17 @@ lecturerRouter.get("/lecturer/sessions/:id/qr", async (req, res) => {
   });
 });
 
+lecturerRouter.get("/lecturer/sessions/:id/report-link", (req, res) => {
+  const owned = ensureSession(req, res);
+  if (!owned) return;
+  const token = signReportToken(owned.id);
+  const origin = publicOrigin(req);
+  res.json({
+    url: `${origin}/attendance-report?session=${encodeURIComponent(owned.id)}&token=${encodeURIComponent(token)}`,
+    expiresInDays: 30,
+  });
+});
+
 lecturerRouter.post("/lecturer/sessions/:id/status", async (req, res) => {
   const owned = ensureSession(req, res);
   if (!owned) return;
@@ -491,7 +502,7 @@ lecturerRouter.post("/lecturer/sessions/:id/status", async (req, res) => {
       const course = one("SELECT * FROM courses WHERE id = ?", owned.course_id);
       const token = signReportToken(owned.id);
       const origin = publicOrigin(req);
-      const pdfUrl = `${origin}/api/reports/session/${encodeURIComponent(owned.id)}/attendance.pdf?token=${encodeURIComponent(token)}`;
+      const pdfUrl = `${origin}/attendance-report?session=${encodeURIComponent(owned.id)}&token=${encodeURIComponent(token)}`;
       await sendSessionEndedEmail({
         lecturer: { email: req.user.email, fullName: req.user.full_name },
         course,

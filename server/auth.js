@@ -76,7 +76,7 @@ function signJwt(claims, type, expiresInSeconds) {
 }
 
 export function signReportToken(sessionId) {
-  return signJwt({ sid: String(sessionId) }, "report", 60 * 60 * 24 * 30);
+  return signJwt({ sub: String(sessionId), sid: String(sessionId) }, "report", 60 * 60 * 24 * 30);
 }
 
 export function verifyReportToken(token) {
@@ -320,3 +320,4 @@ export function clientIp(req) {
 export function generateOtp() {
   return String(crypto.randomInt(100000, 999999));
 }
+

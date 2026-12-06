@@ -28,6 +28,7 @@ import { AdminVenuesPage } from "./pages/AdminVenues";
 import { AdminPoliciesPage } from "./pages/AdminPolicies";
 import { AdminAuditPage } from "./pages/AdminAudit";
 import { WebCheckinPage } from "./pages/WebCheckinPage";
+import { AttendanceReportPage } from "./pages/AttendanceReportPage";
 import { SetupPage } from "./pages/SetupPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { Logo } from "./components/Brand";
@@ -114,6 +115,7 @@ export default function App() {
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/web-checkin" element={<WebCheckinPage />} />
+            <Route path="/attendance-report" element={<AttendanceReportPage />} />
 
             <Route
               element={

@@ -81,6 +81,26 @@ publicRouter.post("/public/check-in/preview", (req, res) => {
   });
 });
 
+publicRouter.get("/reports/session/:id/attendance.json", (req, res) => {
+  const payload = verifyReportToken(String(req.query.token || ""));
+  if (!payload || payload.sid !== String(req.params.id)) {
+    return res.status(403).json({ error: "This attendance report link is invalid or has expired." });
+  }
+  const session = getSession(req.params.id);
+  if (!session) return res.status(404).json({ error: "Session not found." });
+  const course = one("SELECT * FROM courses WHERE id = ?", session.courseId);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const records = sessionRecords(session.id);
+  const absentees = sessionStudents(session.id, session.courseId);
+  return res.json({
+    session,
+    course: { code: course.code, name: course.name },
+    records,
+    absentees,
+    generatedAt: new Date().toISOString(),
+  });
+});
+
 publicRouter.get("/reports/session/:id/attendance.pdf", (req, res) => {
   const payload = verifyReportToken(String(req.query.token || ""));
   if (!payload || payload.sid !== String(req.params.id)) {
