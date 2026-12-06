@@ -5,6 +5,7 @@ import { PageLoader, ToastProvider } from "./components/ui";
 import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
 import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
+import { LandingPage } from "./pages/LandingPage";
 import { LecturerDashboard } from "./pages/LecturerDashboard";
 import { LecturerCourses, CourseDetail } from "./pages/LecturerCourses";
 import { SessionsPage } from "./pages/SessionsPage";
@@ -38,7 +39,7 @@ import type { Role } from "./types";
 function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <PageLoader />;
-  if (!user) return <Navigate to={roles.includes("admin") ? "/admin/login" : "/"} replace />;
+  if (!user) return <Navigate to={roles.includes("admin") ? "/admin/login" : "/login"} replace />;
   if (!roles.includes(user.role)) return <Navigate to={homePathForRole(user.role)} replace />;
   if (!user.onboardingCompleted) return <Navigate to="/onboarding" replace />;
   return <>{children}</>;
@@ -114,7 +115,8 @@ export default function App() {
           <ImpersonationBar />
           <ScrollToTop />
           <Routes>
-            <Route path="/" element={<SignInPage />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<SignInPage />} />
             <Route path="/admin/login" element={<AdminSignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/setup" element={<SetupPage />} />

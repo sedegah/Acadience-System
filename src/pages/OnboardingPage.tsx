@@ -116,7 +116,7 @@ export function OnboardingPage() {
     [isAdmin],
   );
 
-  if (!loading && !user) return <Navigate to="/" replace />;
+  if (!loading && !user) return <Navigate to="/login" replace />;
   if (!status) {
     return (
       <div className="onboarding-shell">

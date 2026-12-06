@@ -163,7 +163,7 @@ export function WebCheckinPage() {
         <Logo variant="dark" size={34} showTagline />
         <div className="webcheck-top__right">
           <span className="badge badge--neutral">Camera scan · web check-in</span>
-          <Link to="/" className="btn btn--small btn--ghost">Open app</Link>
+          <Link to="/login" className="btn btn--small btn--ghost">Open app</Link>
         </div>
       </header>
 

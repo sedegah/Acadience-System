@@ -398,7 +398,7 @@ export function AdminSignInPage() {
           </Button>
           <div className="auth-meta">
             <span />
-            <Link to="/">Student or lecturer sign in</Link>
+            <Link to="/login">Student or lecturer sign in</Link>
           </div>
         </form>
       </div>
@@ -761,7 +761,7 @@ export function RegisterPage() {
         )}
 
         <div className="auth-footer">
-          Already have an account? <Link to="/">Sign in</Link>
+          Already have an account? <Link to="/login">Sign in</Link>
         </div>
       </div>
     </AuthFrame>
