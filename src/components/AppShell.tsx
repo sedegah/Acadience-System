@@ -19,6 +19,7 @@ const lecturerNav: NavItem[] = [
   { to: "/lecturer/courses", label: "Courses", icon: "Course" },
   { to: "/lecturer/sessions", label: "Sessions", icon: "Schedule" },
   { to: "/lecturer/reports", label: "Reports", icon: "Report" },
+  { to: "/lecturer/profile", label: "Profile", icon: "Profile" },
 ];
 
 const adminNav: NavItem[] = [
@@ -30,6 +31,7 @@ const adminNav: NavItem[] = [
   { to: "/admin/venues", label: "Venues & geofences", icon: "Geofence" },
   { to: "/admin/policies", label: "Policies", icon: "Settings" },
   { to: "/admin/audit", label: "Audit log", icon: "Integrity" },
+  { to: "/admin/profile", label: "Profile", icon: "Profile" },
 ];
 
 const titleMap: Record<string, string> = {

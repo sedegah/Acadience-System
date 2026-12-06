@@ -21,6 +21,7 @@ import { AdminOverview } from "./pages/AdminOverview";
 import { AdminClassesPage } from "./pages/AdminClasses";
 import { AdminIssuesPage } from "./pages/AdminIssues";
 import { AdminReportsPage } from "./pages/AdminReports";
+import { StaffProfilePage } from "./pages/StaffProfilePage";
 import { AdminUsersPage } from "./pages/AdminUsers";
 import { AdminUserDetailPage } from "./pages/AdminUserDetail";
 import { AdminVenuesPage } from "./pages/AdminVenues";
@@ -129,6 +130,7 @@ export default function App() {
               <Route path="/lecturer/sessions/:sessionId/live" element={<LiveSessionPage />} />
               <Route path="/lecturer/sessions/:sessionId/review" element={<SessionReviewPage />} />
               <Route path="/lecturer/reports" element={<ReportsPage />} />
+              <Route path="/lecturer/profile" element={<StaffProfilePage />} />
             </Route>
 
             <Route
@@ -161,6 +163,7 @@ export default function App() {
               <Route path="/admin/venues" element={<AdminVenuesPage />} />
               <Route path="/admin/policies" element={<AdminPoliciesPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />
+              <Route path="/admin/profile" element={<StaffProfilePage />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

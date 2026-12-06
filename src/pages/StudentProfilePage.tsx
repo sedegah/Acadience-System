@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import type { StudentOutletContext } from "../components/StudentShell";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { getDeviceInfo } from "../lib/device";
-import { Avatar, Badge, LoadingBlock, Switch, useToast } from "../components/ui";
+import { Avatar, Badge, Button, LoadingBlock, Switch, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { formatDate } from "../lib/utils";
 
@@ -170,4 +172,5 @@ export function StudentProfilePage() {
     </>
   );
 }
+
 
