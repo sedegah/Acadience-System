@@ -161,7 +161,7 @@ export function StudentProfilePage() {
         </div>
 
         <Button variant="danger" loading={saving} onClick={signOut} className="btn--block" style={{ marginTop: 2 }}>
-          <SignOutIcon size={16} /> Sign out
+          <Icon name="Export" size={16} /> Sign out
         </Button>
         <div className="tiny" style={{ textAlign: "center", color: "var(--muted-2)", marginTop: 2 }}>
           Acadience · attendance, intelligently verified.
@@ -172,5 +172,6 @@ export function StudentProfilePage() {
     </>
   );
 }
+
 
 
