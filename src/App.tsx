@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
-import { PageLoader, ToastProvider } from "./components/ui";
+import { Badge, PageLoader, ToastProvider } from "./components/ui";
 import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
 import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
@@ -91,7 +91,8 @@ function NotFound() {
           <Logo variant="light" size={38} />
         </div>
         <div className="eyebrow">404 · Not found</div>
-        <h1 style={{ fontSize: 36, margin: "8px 0 8px", color: "#F5F8FF" }}>This page isn’t verified.</h1>
+        <h1 style={{ fontSize: 36, margin: "8px 0 8px", color: "#F5F8FF" }}>This page failed its geofence check.</h1>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><Badge tone="rejected" symbol={false}>Rejected</Badge></div>
         <p className="muted" style={{ fontSize: 13 }}>
           The page you’re looking for doesn’t exist or you don’t have access to it.
         </p>
@@ -100,7 +101,7 @@ function NotFound() {
           className="btn btn--primary"
           style={{ marginTop: 20, display: "inline-flex" }}
         >
-          Back to your workspace
+          Back to class
         </a>
       </div>
     </div>
