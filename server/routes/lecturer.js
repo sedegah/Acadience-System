@@ -364,7 +364,7 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
         userId: student.student_id,
         type: "info",
         title: "Attendance session started",
-        body: `${course.code} · ${course.name} is live at ${venue.name}. You have ${duration} minutes to check in.`,
+        body: `${course.code} · ${course.name} is live at ${venue?.name || "your current location"}. You have ${duration} minutes to check in.`,
         entityType: "session",
         entityId: id,
       });
@@ -613,3 +613,4 @@ lecturerRouter.get("/lecturer/reports", (req, res) => {
   });
   res.json({ ...data, policy: { minAttendance: policy.min_attendance } });
 });
+

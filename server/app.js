@@ -53,7 +53,7 @@ export function createApp() {
   });
 
   app.use((err, req, res, next) => {
-    console.error(err);
+    console.error(err?.stack || err);
     if (res.headersSent) return next(err);
     const tenantViolation =
       err.code === "SQLITE_CONSTRAINT_TRIGGER" || String(err.message || "").includes("TENANT_VIOLATION");
@@ -72,3 +72,4 @@ export function createApp() {
   userFromRequest({ headers: {} });
   return app;
 }
+
