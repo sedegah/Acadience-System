@@ -74,8 +74,9 @@ export function LandingPage() {
     <div className={`nl ${geoPulse ? "is-geofence-hit" : ""}`}>
       {eggVisible && (
         <div className={`nl-geofence-popup ${eggLeaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
-          <span className="nl-geofence-popup__icon"><Icon name="Verified" size={18} /></span>
-          <div><small>Geofence verified</small><b>You are exactly where you should be.</b></div>
+          <span className="nl-geofence-popup__icon"><Icon name="Verified" size={22} /></span>
+          <div className="nl-geofence-popup__copy"><small>Geofence verified</small><b>You are exactly where you should be.</b></div>
+          <span className="nl-geofence-popup__progress" />
         </div>
       )}
       <nav className="nl-nav">

@@ -5627,3 +5627,87 @@ html.landing-scroll body::-webkit-scrollbar {
   .nl-geofence-popup { bottom: 16px; padding: 12px 14px; }
 }
 
+
+
+/* Larger, light geofence verification popup */
+.nl-geofence-popup {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(660px, calc(100vw - 32px));
+  min-width: 0;
+  padding: 22px 26px;
+  border: 1px solid #c9d8f6;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #0e1b2e;
+  box-shadow: 0 30px 80px rgba(14, 27, 46, .2), 0 0 0 7px rgba(77, 127, 232, .06);
+  transform: translateX(-50%);
+  overflow: hidden;
+  animation: nlEggIn .7s cubic-bezier(.16, 1, .3, 1) both;
+}
+.nl-geofence-popup.is-leaving { animation: nlEggOut .42s ease both; }
+.nl-geofence-popup__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 14px;
+  background: #4d7fe8;
+  color: #ffffff;
+  box-shadow: 0 0 0 8px rgba(77, 127, 232, .12);
+  animation: nlEggIcon 2.2s ease-in-out infinite;
+}
+.nl-geofence-popup__copy { min-width: 0; flex: 1; }
+.nl-geofence-popup small {
+  display: block;
+  margin-bottom: 5px;
+  color: #2f5fc4;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.nl-geofence-popup b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2.1vw, 22px);
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  color: #0e1b2e;
+}
+.nl-geofence-popup__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3cc4ae, #4d7fe8);
+  transform-origin: left;
+  animation: nlEggProgress 4.4s linear both;
+}
+@keyframes nlEggIn {
+  from { opacity: 0; transform: translate(-50%, 38px) scale(.9); filter: blur(5px); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+}
+@keyframes nlEggOut {
+  from { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  to { opacity: 0; transform: translate(-50%, 18px) scale(.96); }
+}
+@keyframes nlEggIcon {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 8px rgba(77,127,232,.12); }
+  50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(77,127,232,.07); }
+}
+@keyframes nlEggProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 600px) {
+  .nl-geofence-popup { bottom: 18px; padding: 17px 18px; gap: 12px; border-radius: 15px; }
+  .nl-geofence-popup__icon { width: 44px; height: 44px; border-radius: 12px; }
+  .nl-geofence-popup b { font-size: 15px; }
+}
