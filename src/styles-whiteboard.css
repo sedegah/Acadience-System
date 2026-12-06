@@ -1,0 +1,273 @@
+/* Secret whiteboard theme — blue, red and green marker language. */
+[data-theme="whiteboard"] {
+  color-scheme: light;
+  --bg: #f7fafc;
+  --bg-deep: #eef4f8;
+  --sidebar: #ffffff;
+  --sidebar-2: #fbfdff;
+  --panel: #ffffff;
+  --panel-2: #f5f9fc;
+  --panel-3: #eaf2f8;
+  --field: #f8fbfd;
+  --line: #d6e2ec;
+  --line-soft: #e4edf4;
+  --line-faint: #eef4f8;
+  --orange: #1f56c9;
+  --orange-bright: #1747ad;
+  --orange-soft: rgba(31, 86, 201, .1);
+  --mint: #16845f;
+  --mint-bright: #2aa878;
+  --mint-soft: rgba(22, 132, 95, .1);
+  --mint-ink: #ffffff;
+  --gold: #b87914;
+  --gold-soft: rgba(184, 121, 20, .12);
+  --ink: #1b2b3a;
+  --muted: #5e7183;
+  --muted-2: #7c8d9d;
+  --dark: #12263a;
+  --flag: #b87914;
+  --danger: #c23b3b;
+  --success: #16845f;
+  --info: #1f56c9;
+  --accent-text: #1f56c9;
+  --shadow: 0 18px 40px rgba(29, 52, 77, .1);
+  --shadow-soft: 0 8px 24px rgba(29, 52, 77, .07);
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Inter", sans-serif;
+}
+
+[data-theme="whiteboard"],
+[data-theme="whiteboard"] body {
+  background-color: #f8fbfd !important;
+  background-image:
+    radial-gradient(ellipse at 10% 10%, rgba(31, 86, 201, .055), transparent 36%),
+    radial-gradient(ellipse at 92% 86%, rgba(22, 132, 95, .045), transparent 38%),
+    linear-gradient(120deg, rgba(255,255,255,.7), transparent 50%) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="whiteboard"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border: 8px solid #c7d3de;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #e8eff5, inset 0 0 30px rgba(30, 58, 85, .06);
+}
+
+[data-theme="whiteboard"] #root {
+  position: relative;
+  z-index: 1;
+}
+
+[data-theme="whiteboard"] .sidebar,
+[data-theme="whiteboard"] .student-sidebar {
+  background: #ffffff !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: 7px 0 26px rgba(28, 53, 78, .055) !important;
+}
+
+[data-theme="whiteboard"] .topbar,
+[data-theme="whiteboard"] .student-mobilebar {
+  background: rgba(255, 255, 255, .96) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="whiteboard"] .page,
+[data-theme="whiteboard"] .main,
+[data-theme="whiteboard"] .app-main,
+[data-theme="whiteboard"] .student-page {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="whiteboard"] .page-head h1,
+[data-theme="whiteboard"] h1,
+[data-theme="whiteboard"] h2,
+[data-theme="whiteboard"] h3,
+[data-theme="whiteboard"] .card__title,
+[data-theme="whiteboard"] .stat__value {
+  color: #1747ad !important;
+  font-family: var(--font-display) !important;
+}
+
+[data-theme="whiteboard"] .page-head h1::after {
+  content: "";
+  display: block;
+  width: 62px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 99px;
+  background: #1f56c9;
+  opacity: .75;
+}
+
+[data-theme="whiteboard"] .eyebrow,
+[data-theme="whiteboard"] .topbar__crumbs .current,
+[data-theme="whiteboard"] .side-nav__item.is-active {
+  color: #1f56c9 !important;
+}
+
+[data-theme="whiteboard"] .card,
+[data-theme="whiteboard"] .stat,
+[data-theme="whiteboard"] .modal__panel,
+[data-theme="whiteboard"] .webcheck-card,
+[data-theme="whiteboard"] .attendance-report-sheet,
+[data-theme="whiteboard"] .attendance-report-page,
+[data-theme="whiteboard"] .settings-card {
+  background: #ffffff !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+[data-theme="whiteboard"] .card__head,
+[data-theme="whiteboard"] .card__sub,
+[data-theme="whiteboard"] .muted,
+[data-theme="whiteboard"] .tiny,
+[data-theme="whiteboard"] .field__hint,
+[data-theme="whiteboard"] .stat__meta {
+  color: var(--muted) !important;
+  border-color: var(--line-faint) !important;
+}
+
+[data-theme="whiteboard"] .side-nav__item,
+[data-theme="whiteboard"] .bottom-nav__item,
+[data-theme="whiteboard"] .side-nav__section {
+  color: #526678 !important;
+}
+
+[data-theme="whiteboard"] .side-nav__item.is-active,
+[data-theme="whiteboard"] .bottom-nav__item.is-active {
+  background: #eaf1ff !important;
+  border-color: #c9d9f5 !important;
+  color: #1747ad !important;
+}
+
+[data-theme="whiteboard"] .side-nav__item.is-active svg,
+[data-theme="whiteboard"] .bottom-nav__item.is-active svg {
+  color: #1f56c9 !important;
+}
+
+[data-theme="whiteboard"] .input,
+[data-theme="whiteboard"] .select,
+[data-theme="whiteboard"] .textarea,
+[data-theme="whiteboard"] input,
+[data-theme="whiteboard"] select,
+[data-theme="whiteboard"] textarea {
+  background: var(--field) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="whiteboard"] .input:focus,
+[data-theme="whiteboard"] .select:focus,
+[data-theme="whiteboard"] .textarea:focus,
+[data-theme="whiteboard"] input:focus,
+[data-theme="whiteboard"] select:focus,
+[data-theme="whiteboard"] textarea:focus {
+  border-color: #1f56c9 !important;
+  box-shadow: 0 0 0 3px rgba(31, 86, 201, .12) !important;
+}
+
+[data-theme="whiteboard"] .btn {
+  border-color: #cbd9e6 !important;
+  color: #1b2b3a !important;
+  background: #ffffff !important;
+}
+[data-theme="whiteboard"] .btn:hover {
+  border-color: #1f56c9 !important;
+  background: #f4f8ff !important;
+}
+[data-theme="whiteboard"] .btn--primary {
+  background: #1f56c9 !important;
+  border-color: #1f56c9 !important;
+  color: #ffffff !important;
+}
+[data-theme="whiteboard"] .btn--primary:hover {
+  background: #1747ad !important;
+}
+[data-theme="whiteboard"] .btn--danger,
+[data-theme="whiteboard"] .btn--rejected {
+  background: #fff5f5 !important;
+  border-color: #e7b4b4 !important;
+  color: #b02f2f !important;
+}
+
+[data-theme="whiteboard"] .badge--verified,
+[data-theme="whiteboard"] .badge--live,
+[data-theme="whiteboard"] .status-dot,
+[data-theme="whiteboard"] .trend-up,
+[data-theme="whiteboard"] .text-success {
+  color: #16845f !important;
+}
+[data-theme="whiteboard"] .badge--verified,
+[data-theme="whiteboard"] .badge--live {
+  background: #e8f7f0 !important;
+  border-color: #bce3d1 !important;
+}
+[data-theme="whiteboard"] .badge--rejected,
+[data-theme="whiteboard"] .badge--flagged,
+[data-theme="whiteboard"] .notice--error,
+[data-theme="whiteboard"] .danger,
+[data-theme="whiteboard"] .text-danger {
+  color: #b02f2f !important;
+}
+[data-theme="whiteboard"] .badge--rejected {
+  background: #fdeeee !important;
+  border-color: #ecc3c3 !important;
+}
+[data-theme="whiteboard"] .badge--flagged {
+  background: #fff7e8 !important;
+  border-color: #ecd7ab !important;
+  color: #98640e !important;
+}
+
+[data-theme="whiteboard"] .data-table thead th {
+  background: #f2f7fb !important;
+  color: #526678 !important;
+  border-bottom: 1px solid #cfdeea !important;
+}
+[data-theme="whiteboard"] .data-table th,
+[data-theme="whiteboard"] .data-table td,
+[data-theme="whiteboard"] .kv,
+[data-theme="whiteboard"] .audit-row,
+[data-theme="whiteboard"] .session-row {
+  border-color: #e4edf4 !important;
+  color: var(--ink) !important;
+}
+[data-theme="whiteboard"] .data-table tbody tr:hover {
+  background: #f7fbff !important;
+}
+
+[data-theme="whiteboard"] .notice {
+  background: #f7fbff !important;
+  border-color: #d6e4f0 !important;
+  color: #526678 !important;
+  border-left-color: #1f56c9 !important;
+}
+[data-theme="whiteboard"] .notice--error {
+  background: #fff6f6 !important;
+  border-left-color: #c23b3b !important;
+  color: #8f2929 !important;
+}
+[data-theme="whiteboard"] .impersonation-bar {
+  background: #12263a !important;
+  border-color: #12263a !important;
+  color: #ffffff !important;
+}
+[data-theme="whiteboard"] .modal-backdrop {
+  background: rgba(18, 38, 58, .42) !important;
+}
+[data-theme="whiteboard"] .secret-theme-logo img,
+[data-theme="whiteboard"] .sidebar__brand img,
+[data-theme="whiteboard"] .student-sidebar__brand img {
+  filter: none !important;
+}
+@media (max-width: 700px) {
+  [data-theme="whiteboard"] body::after { border-width: 5px; }
+}

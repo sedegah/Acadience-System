@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useToast } from "./ui";
-import { CHALKBOARD_EVENT, toggleTheme } from "../lib/theme";
+import { CHALKBOARD_EVENT, cycleTheme } from "../lib/theme";
 
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
 
@@ -10,11 +10,17 @@ export function SecretThemeController() {
 
   useEffect(() => {
     const announce = (theme: string) => {
-      push({
-        title: theme === "chalkboard" ? "Chalkboard mode enabled." : "Chalkboard mode disabled.",
-        message: theme === "chalkboard" ? "The lecture hall has changed its lighting." : "Back to the light workspace.",
-        tone: "success",
-      });
+      const title = theme === "chalkboard"
+        ? "Chalkboard mode enabled."
+        : theme === "whiteboard"
+          ? "Whiteboard mode enabled."
+          : "Back to the light workspace.";
+      const message = theme === "chalkboard"
+        ? "The lecture hall has changed its lighting."
+        : theme === "whiteboard"
+          ? "Blue, red and green markers are ready."
+          : "Workspace restored.";
+      push({ title, message, tone: "success" });
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -26,14 +32,14 @@ export function SecretThemeController() {
         progress.current.push(key);
         if (progress.current.length === KONAMI.length) {
           progress.current = [];
-          announce(toggleTheme());
+          announce(cycleTheme());
         }
         return;
       }
       progress.current = key === KONAMI[0] ? [key] : [];
     };
 
-    const onSecret = () => announce(toggleTheme());
+    const onSecret = () => announce(cycleTheme());
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(CHALKBOARD_EVENT, onSecret);
     return () => {

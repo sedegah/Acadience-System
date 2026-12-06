@@ -320,3 +320,70 @@
 @media (max-width: 700px) {
   [data-theme="chalkboard"] body::after { border-width: 6px; }
 }
+
+
+/* Auth screen follows the chalkboard theme */
+[data-theme="chalkboard"] .auth-shell { background: transparent !important; }
+[data-theme="chalkboard"] .auth-brand {
+  background: rgba(20, 33, 27, .34) !important;
+  border-right: 1px dashed rgba(242, 240, 223, .22) !important;
+}
+[data-theme="chalkboard"] .auth-brand::after,
+[data-theme="chalkboard"] .auth-brand::before { border-color: rgba(242, 240, 223, .12) !important; }
+[data-theme="chalkboard"] .auth-brand__badge,
+[data-theme="chalkboard"] .auth-signal,
+[data-theme="chalkboard"] .auth-card {
+  background: rgba(38, 55, 47, .66) !important;
+  border-color: rgba(242, 240, 223, .25) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 0 0 1px rgba(242, 240, 223, .05), 0 18px 36px rgba(0, 0, 0, .18) !important;
+}
+[data-theme="chalkboard"] .auth-card { border-style: dashed !important; }
+[data-theme="chalkboard"] .auth-brand h1 {
+  color: #f4f1de !important;
+  font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive !important;
+  text-shadow: 0 0 1px rgba(255, 255, 255, .35);
+  letter-spacing: .01em;
+}
+[data-theme="chalkboard"] .auth-brand h1 span { color: #bfe3c7 !important; }
+[data-theme="chalkboard"] .auth-brand__eyebrow,
+[data-theme="chalkboard"] .auth-brand__sub,
+[data-theme="chalkboard"] .auth-brand__features,
+[data-theme="chalkboard"] .auth-brand__bottom,
+[data-theme="chalkboard"] .auth-footer,
+[data-theme="chalkboard"] .auth-card__head p { color: var(--muted) !important; }
+[data-theme="chalkboard"] .auth-brand__eyebrow::before { background: var(--accent-text) !important; }
+[data-theme="chalkboard"] .auth-panel { background: rgba(16, 27, 21, .45) !important; }
+[data-theme="chalkboard"] .auth-card__head h2,
+[data-theme="chalkboard"] .auth-card h1,
+[data-theme="chalkboard"] .auth-card h2 { color: var(--ink) !important; }
+[data-theme="chalkboard"] .auth-role,
+[data-theme="chalkboard"] .segmented {
+  background: rgba(8, 18, 13, .28) !important;
+  border-color: rgba(242, 240, 223, .18) !important;
+}
+[data-theme="chalkboard"] .auth-role button,
+[data-theme="chalkboard"] .segmented button { color: var(--muted) !important; }
+[data-theme="chalkboard"] .auth-role button.is-active,
+[data-theme="chalkboard"] .segmented button.is-active {
+  background: var(--orange) !important;
+  border-color: var(--orange) !important;
+  color: var(--dark) !important;
+}
+[data-theme="chalkboard"] .auth-signal__row,
+[data-theme="chalkboard"] .auth-meta {
+  color: var(--muted) !important;
+  border-color: rgba(242, 240, 223, .14) !important;
+}
+[data-theme="chalkboard"] .auth-footer a,
+[data-theme="chalkboard"] .auth-meta a,
+[data-theme="chalkboard"] .auth-meta button { color: var(--accent-text) !important; }
+[data-theme="chalkboard"] .auth-panel__top,
+[data-theme="chalkboard"] .auth-panel__top .auth-brand__badge { color: var(--muted) !important; }
+[data-theme="chalkboard"] .auth-panel__top img,
+[data-theme="chalkboard"] .auth-brand img { filter: brightness(0) invert(1) !important; }
+[data-theme="chalkboard"] .auth-card .btn--primary {
+  background: var(--orange) !important;
+  border-color: var(--orange) !important;
+  color: var(--dark) !important;
+}

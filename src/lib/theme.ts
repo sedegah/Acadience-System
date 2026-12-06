@@ -1,14 +1,15 @@
-export type AcadienceTheme = "light" | "chalkboard";
+export type AcadienceTheme = "light" | "chalkboard" | "whiteboard";
 
 const THEME_KEY = "acadience.theme";
 
 export function getTheme(): AcadienceTheme {
-  return document.documentElement.dataset.theme === "chalkboard" ? "chalkboard" : "light";
+  const value = document.documentElement.dataset.theme;
+  return value === "chalkboard" || value === "whiteboard" ? value : "light";
 }
 
 export function applyTheme(theme: AcadienceTheme) {
   document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme === "chalkboard" ? "dark" : "light";
+  document.documentElement.style.colorScheme = theme === "light" || theme === "whiteboard" ? "light" : "dark";
   try {
     window.localStorage.setItem(THEME_KEY, theme);
   } catch {
@@ -17,8 +18,9 @@ export function applyTheme(theme: AcadienceTheme) {
   window.dispatchEvent(new CustomEvent("acadience:theme-changed", { detail: { theme } }));
 }
 
-export function toggleTheme(): AcadienceTheme {
-  const next: AcadienceTheme = getTheme() === "chalkboard" ? "light" : "chalkboard";
+export function cycleTheme(): AcadienceTheme {
+  const current = getTheme();
+  const next: AcadienceTheme = current === "light" ? "chalkboard" : current === "chalkboard" ? "whiteboard" : "light";
   applyTheme(next);
   return next;
 }

@@ -11,9 +11,11 @@ import "./styles-webcheck.css";
 import "./styles-theme-light.css";
 import "./styles-reverted.css";
 import "./styles-chalkboard.css";
+import "./styles-whiteboard.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
