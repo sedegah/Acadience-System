@@ -33,12 +33,6 @@ export function LandingPage() {
             <BrandMark size={36} variant="dark" />
             <span>ACADIENCE</span>
           </Link>
-          <nav className="landing-links" aria-label="Landing navigation">
-            <a href="#how">How it works</a>
-            <a href="#features">Features</a>
-            <a href="#roles">For everyone</a>
-            <a href="#faq">FAQ</a>
-          </nav>
           <div className="landing-nav-actions">
             <Link to="/login" className="landing-btn landing-btn--quiet">Sign in</Link>
             <a href="#demo" className="landing-btn landing-btn--primary">Book a demo</a>

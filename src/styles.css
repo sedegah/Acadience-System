@@ -4905,7 +4905,7 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
 .landing-brand span { font-family: var(--font-display); font-size: 17px; font-weight: 800; letter-spacing: .12em; }
 .landing-links { display: flex; gap: 26px; margin-left: auto; color: #9aa8ba; font-size: 13px; font-weight: 600; }
 .landing-links a:hover { color: #fff; }
-.landing-nav-actions { display: flex; align-items: center; gap: 9px; }
+.landing-nav-actions { display: flex; align-items: center; gap: 9px; margin-left: auto; }
 .landing-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 10px 18px; border-radius: 9px; font-family: var(--font-display); font-size: 13px; font-weight: 700; border: 1px solid transparent; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
 .landing-btn:hover { transform: translateY(-2px); }
 .landing-btn--primary { background: #4d7fe8; color: #fff; box-shadow: 0 10px 24px rgba(77,127,232,.24); }
