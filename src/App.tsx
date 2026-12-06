@@ -21,6 +21,7 @@ import { AdminOverview } from "./pages/AdminOverview";
 import { AdminClassesPage } from "./pages/AdminClasses";
 import { AdminIssuesPage } from "./pages/AdminIssues";
 import { AdminReportsPage } from "./pages/AdminReports";
+import { AdminInstitutionsPage } from "./pages/AdminInstitutions";
 import { StaffProfilePage } from "./pages/StaffProfilePage";
 import { AdminUsersPage } from "./pages/AdminUsers";
 import { AdminUserDetailPage } from "./pages/AdminUserDetail";
@@ -162,6 +163,7 @@ export default function App() {
             >
               <Route path="/admin" element={<AdminOverview />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/institutions" element={<AdminInstitutionsPage />} />
               <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
               <Route path="/admin/classes" element={<AdminClassesPage />} />
               <Route path="/admin/issues" element={<AdminIssuesPage />} />

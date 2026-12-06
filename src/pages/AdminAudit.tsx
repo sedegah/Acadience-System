@@ -28,7 +28,7 @@ const labels: Record<string, string> = {
   "attendance.approve": "Attendance approved",
   "attendance.absent": "Student marked absent",
   "attendance.flag": "Record flagged",
-  "attendance.token_rejected": "QR token rejected",
+  "attendance.token_rejected": "QR code rejected",
   "attendance.not_enrolled": "Unenrolled check-in blocked",
   "policy.updated": "Attendance policies updated",
   "venue.created": "Venue registered",
@@ -192,7 +192,7 @@ export function AdminAuditPage() {
 
       <div className="notice">
         <Icon name="Integrity" size={16} />
-        <span>Audit records cover the platform. JWT secrets, passwords and raw QR secrets are never written to the audit log.</span>
+        <span>Audit records cover the platform. Security credentials, passwords and raw check-in secrets are never written to the audit log.</span>
       </div>
     </div>
   );

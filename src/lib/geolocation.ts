@@ -13,7 +13,7 @@ export interface PreciseLocation {
 export function getHighAccuracyPosition(timeoutMs = 7000): Promise<PreciseLocation> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("This browser does not expose a location API."));
+      reject(new Error("This browser does not support location access."));
       return;
     }
     let best: GeolocationPosition | null = null;

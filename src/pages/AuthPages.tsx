@@ -54,7 +54,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
               <span className="badge badge--live">Active</span>
             </div>
             <div className="auth-signal__row">
-              <span className="status-dot" /> QR token <span style={{ marginLeft: "auto" }}>signed ✓</span>
+              <span className="status-dot" /> QR code <span style={{ marginLeft: "auto" }}>verified ✓</span>
             </div>
             <div className="auth-signal__row">
               <span className="status-dot" /> Enrolment <span style={{ marginLeft: "auto" }}>matched ✓</span>

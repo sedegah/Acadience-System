@@ -202,7 +202,7 @@ export function WebCheckinPage() {
           ) : loadingPreview ? (
             <div className="webcheck-card">
               <div className="loader" style={{ margin: "40px auto" }} />
-              <p className="center tiny muted">Verifying the signed QR token…</p>
+              <p className="center tiny muted">Verifying the attendance code…</p>
             </div>
           ) : result ? (
             <div className={`webcheck-result webcheck-result--${result.result === "rejected" ? "rejected" : "verified"}`}>

@@ -88,7 +88,7 @@ export function QrScanner({
     setState("starting");
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error("This browser does not expose a camera API. Enter the code manually below.");
+        throw new Error("This browser does not support camera access. Enter the code manually below.");
       }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },

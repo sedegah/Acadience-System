@@ -335,18 +335,18 @@ export function StudentScanPage() {
                 <b style={{ fontSize: 11.5 }}>What we check before recording you</b>
               </div>
               <div className="checks" style={{ marginTop: 6 }}>
-                <div className="check-row"><span className="check-row__mark"><Icon name="Scan QR" size={12} /></span><span className="check-row__body"><b>Dynamic QR token</b><span>Signed and valid for seconds, not semesters</span></span></div>
+                <div className="check-row"><span className="check-row__mark"><Icon name="Scan QR" size={12} /></span><span className="check-row__body"><b>Dynamic QR code</b><span>Changes frequently and stays valid only briefly</span></span></div>
                 <div className="check-row"><span className="check-row__mark"><Icon name="Course" size={12} /></span><span className="check-row__body"><b>Course enrolment</b><span>You must be on the roster</span></span></div>
                 <div className="check-row"><span className="check-row__mark"><Icon name="Geofence" size={12} /></span><span className="check-row__body"><b>Your location</b><span>Inside the venue geofence</span></span></div>
                 <div className="check-row"><span className="check-row__mark"><Icon name="Flagged" size={12} /></span><span className="check-row__body"><b>Uncertain readings</b><span>Flagged for review, never silently absent</span></span></div>
               </div>
             </div>
-            {previewing && <div className="scan-status"><span className="loader" style={{ width: 16, height: 16, borderWidth: 2 }} /> Verifying signed token and session…</div>}
+            {previewing && <div className="scan-status"><span className="loader" style={{ width: 16, height: 16, borderWidth: 2 }} /> Verifying code and session…</div>}
           </>
         ) : (
           <>
             <div className="phone-step-row">
-              <span className="phone-step is-done">1 Token verified</span>
+              <span className="phone-step is-done">1 Code verified</span>
               <span className="phone-step-line" />
               <span className="phone-step">2 Location</span>
             </div>
@@ -435,7 +435,7 @@ export function StudentScanPage() {
 
                 <div className="phone-card" style={{ padding: 11 }}>
                   <div className="inline--between">
-                    <span className="tiny muted">Token valid for this session</span>
+                    <span className="tiny muted">Code valid for this session</span>
                     <span className="tiny" style={{ color: "var(--orange)", fontWeight: 700 }}>
                       {countdown(preview.session.endsAt)} left
                     </span>

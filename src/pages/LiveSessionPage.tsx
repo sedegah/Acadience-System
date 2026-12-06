@@ -222,13 +222,13 @@ export function LiveSessionPage() {
           {qr?.token && (
             <div className="qr-token">
               <code>{qr.token}</code>
-              <button className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => copy(qr.token, "Signed QR token copied.")} aria-label="Copy QR token">
+              <button className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => copy(qr.token, "Check-in code copied.")} aria-label="Copy QR token">
                 <Icon name="Export" size={15} />
               </button>
             </div>
           )}
           <div className="qr-link-row">
-            <Button size="small" variant="primary" icon="Scan QR" onClick={() => copy(qr?.token || "", "Check-in token copied. Paste it into the student scan page.")} disabled={!qr?.token}>
+            <Button size="small" variant="primary" icon="Scan QR" onClick={() => copy(qr?.token || "", "Check-in code copied. Paste it into the student scan page.")} disabled={!qr?.token}>
               Copy check-in code
             </Button>
             <Button
@@ -264,7 +264,7 @@ export function LiveSessionPage() {
             <div className="card__head">
               <div>
                 <div className="card__title">Live check-in feed</div>
-                <div className="card__sub">Updates as students scan · signed token and GPS checks run server-side</div>
+                <div className="card__sub">Updates as students scan · QR rotation and location checks happen automatically</div>
               </div>
               <div className="inline">
                 <span className="status-dot" />
@@ -298,9 +298,9 @@ export function LiveSessionPage() {
 
           <div className="grid grid--2">
             <section className="card">
-              <div className="card__head"><div><div className="card__title">Session checks</div><div className="card__sub">What the backend is enforcing</div></div></div>
+              <div className="card__head"><div><div className="card__title">Session checks</div><div className="card__sub">What Acadience checks for each scan</div></div></div>
               <div className="card__body">
-                <div className="check-row"><span className="check-row__mark is-valid"><Icon name="Verified" size={12} /></span><span className="check-row__body"><b>Signed QR tokens</b><span>HMAC rotation every {session.qrRefreshSeconds}s</span></span></div>
+                <div className="check-row"><span className="check-row__mark is-valid"><Icon name="Verified" size={12} /></span><span className="check-row__body"><b>Rotating QR code</b><span>Refreshes every {session.qrRefreshSeconds}s</span></span></div>
                 <div className="check-row"><span className="check-row__mark is-valid"><Icon name="Verified" size={12} /></span><span className="check-row__body"><b>Geofence</b><span>{session.radiusM} m around {session.venueName}</span></span></div>
                 <div className="check-row"><span className="check-row__mark is-valid"><Icon name="Verified" size={12} /></span><span className="check-row__body"><b>Duplicate prevention</b><span>One accepted record per student</span></span></div>
               </div>

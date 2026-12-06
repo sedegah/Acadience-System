@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { homePathForRole, useAuth } from "../lib/auth";
-import { Button, useToast } from "../components/ui";
+import { Button, Switch, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
 
@@ -55,6 +55,7 @@ export function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [individualMode, setIndividualMode] = useState(false);
 
   const [institution, setInstitution] = useState({
     name: "",
@@ -181,6 +182,7 @@ export function OnboardingPage() {
         method: "PUT",
         body: {
           fullName: profile.fullName,
+          individual: individualMode,
           departmentId: Number(profile.departmentId),
           studentId: profile.studentId,
           level: profile.level,
@@ -339,7 +341,7 @@ export function OnboardingPage() {
                 <p>Review the essentials before students and lecturers join.</p>
               </div>
               <div className="onboarding-summary">
-                <div><span>Institution</span><b>{institution.name}</b></div>
+                <div><span>Institution</span><b>{individualMode ? "Independent lecturer workspace" : institution.name}</b></div>
                 <div><span>Email domain</span><b>@{institution.domain}</b></div>
                 <div><span>Type</span><b>{institution.type || "Not set"}</b></div>
                 <div><span>Academic year</span><b>{institution.academicYear || "Not set"}</b></div>
@@ -362,19 +364,27 @@ export function OnboardingPage() {
               <div className="onboarding-head">
                 <div className="eyebrow">Step 1 of 2</div>
                 <h2>Your profile</h2>
-                <p>Choose your institution first, then the department you belong to.</p>
+                <p>{individualMode ? "Set up an independent lecturer workspace. You can still be added to an institution later." : "Choose your institution first, then the department you belong to."}</p>
               </div>
               <div className="form-grid">
                 <div className="field span-2">
                   <label htmlFor="ob-fullname">Full name</label>
                   <input id="ob-fullname" className="input" value={profile.fullName} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} />
                 </div>
-                <div className="field">
-                  <label htmlFor="ob-dept">Department</label>
-                  <select id="ob-dept" className="select" value={profile.departmentId} onChange={(event) => setProfile((current) => ({ ...current, departmentId: event.target.value }))}>
-                    {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
-                  </select>
-                </div>
+                {status.role === "lecturer" && (
+                  <div className="toggle-row span-2">
+                    <div><b>Independent lecturer workspace</b><p>Use this if you are not joining an institution yet. You can still create classes and take attendance.</p></div>
+                    <Switch checked={individualMode} onChange={setIndividualMode} label="Independent lecturer workspace" />
+                  </div>
+                )}
+                {!individualMode && (
+                  <div className="field">
+                    <label htmlFor="ob-dept">Department</label>
+                    <select id="ob-dept" className="select" value={profile.departmentId} onChange={(event) => setProfile((current) => ({ ...current, departmentId: event.target.value }))}>
+                      {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="field">
                   <label htmlFor="ob-phone">Phone</label>
                   <input id="ob-phone" className="input" placeholder="+233 …" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value }))} />
@@ -412,7 +422,7 @@ export function OnboardingPage() {
                   variant="primary"
                   onClick={() => {
                     if (profile.fullName.trim().length < 3) return setError("Enter your full name.");
-                    if (!profile.departmentId) return setError("Choose your department.");
+                    if (!individualMode && !profile.departmentId) return setError("Choose your department.");
                     if (status.role === "student" && !profile.studentId.trim()) return setError("Enter your student ID.");
                     setError(null);
                     setStep(1);

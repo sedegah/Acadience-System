@@ -2,6 +2,7 @@ import express from "express";
 import { all, one, run, audit, getPolicies } from "../db.js";
 import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImpersonationToken } from "../auth.js";
 import { requirePermission } from "../access.js";
+import { seedDepartments } from "../departments.js";
 import {
   courseMetrics,
   getSession,
@@ -42,7 +43,7 @@ function mapAudit(row) {
 function platformTenants(universityId = null) {
   const now = new Date().toISOString();
   return all(
-    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.created_at AS createdAt,
+    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.tenant_type AS tenantType, un.owner_user_id AS ownerUserId, un.created_at AS createdAt,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'student' AND u.active = 1) AS students,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'lecturer' AND u.active = 1) AS lecturers,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS admins,
@@ -795,6 +796,75 @@ adminRouter.get("/admin/platform", (req, res) => {
     openIssues: tenants.reduce((sum, tenant) => sum + Number(tenant.openIssues || 0), 0),
   };
   res.json({ generatedAt: new Date().toISOString(), counts, tenants, platform });
+});
+
+adminRouter.get("/admin/tenants/:id", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can manage institutions." });
+  const tenant = one("SELECT id, name, short_name AS shortName, slug, domain, created_at AS createdAt FROM universities WHERE id = ?", Number(req.params.id));
+  if (!tenant) return res.status(404).json({ error: "Institution not found." });
+  const departments = all(
+    `SELECT d.id, d.name, d.code,
+       (SELECT COUNT(*) FROM users u WHERE u.department_id = d.id) AS users,
+       (SELECT COUNT(*) FROM courses c WHERE c.department_id = d.id) AS classes
+     FROM departments d WHERE d.university_id = ? ORDER BY d.name`,
+    tenant.id,
+  );
+  res.json({ tenant, departments });
+});
+
+adminRouter.post("/admin/tenants", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can create institutions." });
+  const name = String(req.body?.name || "").trim();
+  const shortName = String(req.body?.shortName || "").trim().toUpperCase().slice(0, 12);
+  const domain = String(req.body?.domain || "").trim().toLowerCase().replace(/^@/, "");
+  if (name.length < 2) return res.status(400).json({ error: "Enter the institution name." });
+  if (!shortName) return res.status(400).json({ error: "Enter a short name." });
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return res.status(400).json({ error: "Enter a valid email domain, such as university.edu." });
+  if (one("SELECT id FROM universities WHERE domain = ? COLLATE NOCASE", domain)) return res.status(409).json({ error: "That domain is already used by another institution." });
+  let slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "institution";
+  if (one("SELECT id FROM universities WHERE slug = ?", slug)) slug = `${slug}-${Date.now().toString(36).slice(-5)}`;
+  const result = run("INSERT INTO universities (name, short_name, slug, domain) VALUES (?, ?, ?, ?)", name, shortName, slug, domain);
+  const id = Number(result.lastInsertRowid);
+  seedDepartments(id, run);
+  audit({
+    universityId: req.user.university_id, actorId: req.user.id, actorName: req.user.full_name,
+    action: "tenant.created", entityType: "university", entityId: id,
+    details: { name, domain, shortName }, ip: clientIp(req),
+  });
+  res.status(201).json({ tenant: { id, name, shortName, slug, domain }, departments: 33 });
+});
+
+adminRouter.patch("/admin/tenants/:id", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can edit institutions." });
+  const id = Number(req.params.id);
+  const tenant = one("SELECT * FROM universities WHERE id = ?", id);
+  if (!tenant) return res.status(404).json({ error: "Institution not found." });
+  const name = String(req.body?.name ?? tenant.name).trim();
+  const shortName = String(req.body?.shortName ?? tenant.short_name).trim().toUpperCase().slice(0, 12);
+  const domain = String(req.body?.domain ?? tenant.domain).trim().toLowerCase().replace(/^@/, "");
+  if (name.length < 2) return res.status(400).json({ error: "Enter the institution name." });
+  if (!shortName) return res.status(400).json({ error: "Enter a short name." });
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) return res.status(400).json({ error: "Enter a valid email domain." });
+  if (one("SELECT id FROM universities WHERE domain = ? COLLATE NOCASE AND id <> ?", domain, id)) return res.status(409).json({ error: "That domain is already used by another institution." });
+  run("UPDATE universities SET name = ?, short_name = ?, domain = ? WHERE id = ?", name, shortName, domain, id);
+  audit({
+    universityId: req.user.university_id, actorId: req.user.id, actorName: req.user.full_name,
+    action: "tenant.updated", entityType: "university", entityId: id,
+    details: { name, domain, shortName }, ip: clientIp(req),
+  });
+  res.json({ tenant: { ...tenant, name, shortName, domain } });
+});
+
+adminRouter.post("/admin/tenants/:id/departments", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can manage departments." });
+  const id = Number(req.params.id);
+  if (!one("SELECT id FROM universities WHERE id = ?", id)) return res.status(404).json({ error: "Institution not found." });
+  const name = String(req.body?.name || "").trim();
+  const code = String(req.body?.code || "").trim().toUpperCase();
+  if (name.length < 2 || !/^[A-Z]{2,6}$/.test(code)) return res.status(400).json({ error: "Enter a department name and a 2–6 letter code." });
+  if (one("SELECT id FROM departments WHERE university_id = ? AND code = ?", id, code)) return res.status(409).json({ error: "That department code already exists." });
+  const result = run("INSERT INTO departments (university_id, name, code) VALUES (?, ?, ?)", id, name, code);
+  res.status(201).json({ department: { id: Number(result.lastInsertRowid), name, code, users: 0, classes: 0 } });
 });
 
 adminRouter.get("/admin/reports", (req, res) => {

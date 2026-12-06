@@ -202,7 +202,7 @@ export function StartSessionPage() {
 
               <div className="start-summary">
                 <div className="inline"><Icon name="Verified" size={15} /><b>What gets verified for every scan</b></div>
-                <p>Signed rotating token · active session · course enrolment · GPS distance to your captured location · one accepted record per student.</p>
+                <p>Rotating QR · active session · course enrolment · GPS distance to your location · one accepted record per student.</p>
               </div>
 
               <div className="inline--between" style={{ gap: 8 }}>

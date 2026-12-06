@@ -155,7 +155,7 @@ export function StudentProfilePage() {
             <b style={{ fontSize: 11.5 }}>Your attendance is protected</b>
           </div>
           <p className="tiny muted" style={{ lineHeight: 1.55 }}>
-            Signed JWT sessions keep your account secure. Each QR code expires in seconds, and only one valid
+            Secure sessions keep your account safe. Each QR code expires quickly, and only one valid
             attendance record is accepted per session.
           </p>
         </div>

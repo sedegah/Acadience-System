@@ -25,6 +25,7 @@ const lecturerNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { to: "/admin", label: "Control centre", icon: "Home", end: true },
   { to: "/admin/users", label: "Users", icon: "Students" },
+  { to: "/admin/institutions", label: "Institutions", icon: "University" },
   { to: "/admin/classes", label: "Classes & rosters", icon: "Course" },
   { to: "/admin/issues", label: "Support issues", icon: "Flagged" },
   { to: "/admin/reports", label: "Reports", icon: "Report" },

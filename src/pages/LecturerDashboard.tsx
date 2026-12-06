@@ -387,7 +387,7 @@ export function LecturerDashboard() {
         <Link to="/lecturer/sessions" className="btn btn--small btn--ghost">
           All attendance sessions <Icon name="Schedule" size={14} />
         </Link>
-        <span>Every session keeps its signed-token history and audit trail.</span>
+        <span>Every session keeps its attendance history and audit trail.</span>
       </div>
     </div>
   );

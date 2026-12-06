@@ -248,7 +248,7 @@ export function SessionReviewPage() {
                   <div className="integrity-score__value">{selected.integrityScore}</div>
                   <div className="integrity-score__body">
                     <b>Integrity score</b>
-                    <span>Token, enrolment, location, accuracy and device combined.</span>
+                    <span>Code, enrolment, location, accuracy and device combined.</span>
                   </div>
                   <Badge tone={selected.status === "rejected" || selected.status === "absent" ? "rejected" : selected.status === "flagged" ? "flagged" : "verified"} symbol={false}>
                     {selected.status}
@@ -361,8 +361,8 @@ function buildChecks(
   const deviceIssue = Boolean(record.reason && /device/i.test(record.reason));
   return [
     {
-      label: "QR token",
-      detail: "Signed rotation · server verified",
+      label: "QR code",
+      detail: "Rotating · verified automatically",
       tone: "is-valid",
     },
     {

@@ -137,6 +137,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     return res.status(409).json({ error: "Your onboarding is already complete. Contact your administrator to change institution." });
   }
   const fullName = String(req.body?.fullName || "").trim();
+  const individual = req.user.role === "lecturer" && req.body?.individual === true;
   const universityId = Number(req.body?.universityId || req.user.university_id);
   const departmentId = Number(req.body?.departmentId);
   const studentId = req.user.role === "student" ? String(req.body?.studentId || "").trim() : null;
@@ -145,23 +146,44 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
   const office = req.user.role === "lecturer" ? String(req.body?.office || "").trim().slice(0, 80) : null;
   const phone = String(req.body?.phone || "").trim().slice(0, 30) || null;
   if (fullName.length < 3) return res.status(400).json({ error: "Enter your full name." });
-  const university = one("SELECT * FROM universities WHERE id = ?", universityId);
-  if (!university) return res.status(400).json({ error: "Choose your institution." });
-  const department = one(
-    "SELECT * FROM departments WHERE id = ? AND university_id = ?",
-    departmentId,
-    university.id,
-  );
-  if (!department) return res.status(400).json({ error: "Choose a department from your institution." });
   if (req.user.role === "student" && !studentId) {
     return res.status(400).json({ error: "Enter your student ID." });
+  }
+
+  let university;
+  let department = null;
+  if (individual) {
+    university = one("SELECT * FROM universities WHERE tenant_type = 'individual' AND owner_user_id = ?", req.user.id);
+    if (!university) {
+      const initials = fullName.split(/\s+/).map((part) => part[0]).join("").slice(0, 4).toUpperCase() || "IND";
+      const slug = `individual-${req.user.id}-${Date.now().toString(36).slice(-6)}`;
+      const domain = `${slug}.individual.acadience`;
+      const inserted = run(
+        "INSERT INTO universities (name, short_name, slug, domain, tenant_type, owner_user_id, onboarding_completed) VALUES (?, ?, ?, ?, 'individual', ?, 1)",
+        `${fullName} — Independent`,
+        initials,
+        slug,
+        domain,
+        req.user.id,
+      );
+      university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
+    }
+  } else {
+    university = one("SELECT * FROM universities WHERE id = ?", universityId);
+    if (!university) return res.status(400).json({ error: "Choose your institution." });
+    department = one(
+      "SELECT * FROM departments WHERE id = ? AND university_id = ?",
+      departmentId,
+      university.id,
+    );
+    if (!department) return res.status(400).json({ error: "Choose a department from your institution." });
   }
   run(
     `UPDATE users SET university_id = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
       WHERE id = ?`,
     university.id,
     fullName,
-    department.id,
+    department?.id || null,
     studentId,
     level,
     phone,
@@ -176,7 +198,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     action: "onboarding.profile_completed",
     entityType: "user",
     entityId: req.user.id,
-    details: { department: department.code },
+    details: { department: department?.code || "independent", tenantType: university.tenant_type || "institution" },
     ip: clientIp(req),
   });
   res.json({ ok: true });

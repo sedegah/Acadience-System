@@ -75,7 +75,7 @@ export function SetupPage() {
           <div className="auth-card__head">
             <div className="eyebrow" style={{ marginBottom: 7 }}>New workspace</div>
             <h2>Institution setup</h2>
-            <p>This screen only appears when the database has no users.</p>
+            <p>This screen only appears before the first account is created.</p>
           </div>
           <form className="auth-form" onSubmit={submit}>
             <div className="form-grid">
