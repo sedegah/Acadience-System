@@ -5711,3 +5711,14 @@ html.landing-scroll body::-webkit-scrollbar {
   .nl-geofence-popup__icon { width: 44px; height: 44px; border-radius: 12px; }
   .nl-geofence-popup b { font-size: 15px; }
 }
+
+
+.nl-geofence-popup__icon {
+  background: #4d7fe8;
+  color: #ffffff;
+}
+.nl-geofence-popup__icon svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
