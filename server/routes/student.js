@@ -90,19 +90,6 @@ function studentHistory(studentId, universityId, courseId = null) {
   });
 }
 
-studentRouter.get("/student/__stats", (req, res) => {
-  const policy = getPolicies(req.user.university_id);
-  const courses = studentCourses(req.user.id, req.user.university_id, policy.min_attendance);
-  res.json({
-    userId: req.user.id,
-    universityId: req.user.university_id,
-    courses,
-    enrollments: all("SELECT course_id FROM enrollments WHERE student_id = ?", req.user.id),
-    records: all("SELECT session_id, status FROM attendance_records WHERE student_id = ?", req.user.id),
-    sessions: all("SELECT id, course_id, status FROM attendance_sessions"),
-  });
-});
-
 studentRouter.get("/student/home", (req, res) => {
   const policy = getPolicies(req.user.university_id);
   const courses = studentCourses(req.user.id, req.user.university_id, policy.min_attendance);
