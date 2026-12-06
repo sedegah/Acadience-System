@@ -109,3 +109,21 @@ issuesRouter.patch("/admin/issues/:id", requireAuth, requireRole("admin"), (req,
   );
   res.json({ ok: true, issue: mapIssue(updated) });
 });
+
+
+issuesRouter.delete("/admin/issues/:id", requireAuth, requireRole("admin"), (req, res) => {
+  const issue = one("SELECT * FROM issues WHERE id = ?", Number(req.params.id));
+  if (!issue) return res.status(404).json({ error: "Issue not found." });
+  run("DELETE FROM issues WHERE id = ?", issue.id);
+  audit({
+    universityId: issue.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "issue.deleted",
+    entityType: "issue",
+    entityId: issue.id,
+    details: { subject: issue.subject },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true });
+});

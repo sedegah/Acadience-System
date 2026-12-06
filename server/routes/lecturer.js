@@ -303,14 +303,20 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
     req.user.university_id,
   );
   if (!course) return res.status(404).json({ error: "Choose one of your courses." });
-  const venue = one(
-    "SELECT * FROM venues WHERE id = ? AND university_id = ?",
-    Number(req.body?.venueId),
-    req.user.university_id,
-  );
-  if (!venue) return res.status(404).json({ error: "Choose a registered venue." });
+  const venue = req.body?.venueId
+    ? one(
+        "SELECT * FROM venues WHERE id = ? AND university_id = ?",
+        Number(req.body.venueId),
+        req.user.university_id,
+      )
+    : null;
+  const latitude = venue ? venue.latitude : Number(req.body?.latitude);
+  const longitude = venue ? venue.longitude : Number(req.body?.longitude);
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+    return res.status(400).json({ error: "Capture your current location before starting the session." });
+  }
   const policy = getPolicies(req.user.university_id);
-  const radius = Math.min(300, Math.max(15, Number(req.body?.radiusM) || venue.default_radius || 50));
+  const radius = Math.min(300, Math.max(15, Number(req.body?.radiusM) || venue?.default_radius || policy.default_radius_m || 250));
   const duration = Math.min(180, Math.max(5, Number(req.body?.durationMin) || 60));
   const lateAfter = Math.min(60, Math.max(0, Number(req.body?.lateAfterMin) || 10));
   const refresh = Math.min(3600, Math.max(60, Number(req.body?.qrRefreshSeconds) || policy.qr_refresh_seconds || 600));
@@ -327,9 +333,9 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
     req.user.university_id,
     course.id,
     req.user.id,
-    venue.id,
-    venue.latitude,
-    venue.longitude,
+    venue?.id || null,
+    latitude,
+    longitude,
     radius,
     startsAt.toISOString(),
     endsAt.toISOString(),
@@ -344,7 +350,7 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
     action: "session.started",
     entityType: "attendance_session",
     entityId: id,
-    details: { course: course.code, venue: venue.name, radius, duration, refresh },
+    details: { course: course.code, venue: venue?.name || "Lecturer location", latitude, longitude, radius, duration, refresh },
     ip: clientIp(req),
   });
   if (policy.notify_session_events) {

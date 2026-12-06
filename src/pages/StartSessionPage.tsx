@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import type { CourseMetrics, Venue } from "../types";
+import type { CourseMetrics } from "../types";
 import { Button, Empty, LoadingBlock, PageHeader, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { GeofenceMap } from "../components/GeofenceMap";
+import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
 
 export function StartSessionPage() {
   const { user } = useAuth();
@@ -13,29 +14,22 @@ export function StartSessionPage() {
   const [searchParams] = useSearchParams();
   const { push } = useToast();
   const [courses, setCourses] = useState<CourseMetrics[] | null>(null);
-  const [venues, setVenues] = useState<Venue[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [courseId, setCourseId] = useState<string>(searchParams.get("courseId") || "");
-  const [venueId, setVenueId] = useState<string>("");
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [radius, setRadius] = useState(user?.policies?.defaultRadiusM || 50);
   const [duration, setDuration] = useState(60);
   const [lateAfter, setLateAfter] = useState(user?.policies?.lateWindowMin || 10);
   const [refresh, setRefresh] = useState(user?.policies?.qrRefreshSeconds || 600);
 
   useEffect(() => {
-    Promise.all([
-      api<{ courses: CourseMetrics[] }>("/lecturer/courses"),
-      api<{ venues: Venue[] }>("/lecturer/venues"),
-    ])
-      .then(([courseData, venueData]) => {
+    api<{ courses: CourseMetrics[] }>("/lecturer/courses")
+      .then((courseData) => {
         setCourses(courseData.courses);
-        setVenues(venueData.venues);
         if (!courseId && courseData.courses[0]) setCourseId(String(courseData.courses[0].id));
-        if (venueData.venues[0]) {
-          setVenueId(String(venueData.venues[0].id));
-          setRadius(venueData.venues[0].defaultRadius || 50);
-        }
       })
       .catch((err) => setError((err as Error).message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -45,26 +39,34 @@ export function StartSessionPage() {
     () => courses?.find((course) => String(course.id) === courseId),
     [courses, courseId],
   );
-  const selectedVenue = useMemo(
-    () => venues?.find((venue) => String(venue.id) === venueId),
-    [venues, venueId],
-  );
-
-  const chooseVenue = (venue: Venue) => {
-    setVenueId(String(venue.id));
-    setRadius(venue.defaultRadius || 50);
+  const requestLocation = async () => {
+    setLocationError(null);
+    setLocating(true);
+    try {
+      const position = await getHighAccuracyPosition(8000);
+      setCoords({ latitude: position.latitude, longitude: position.longitude, accuracy: position.accuracy });
+    } catch (error) {
+      setLocationError(locationErrorMessage(error));
+    } finally {
+      setLocating(false);
+    }
   };
 
   const start = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selectedCourse || !selectedVenue) return;
+    if (!selectedCourse) return;
+    if (!coords) {
+      setLocationError("Capture your current location before starting the session.");
+      return;
+    }
     setStarting(true);
     try {
       const data = await api<{ session: { id: string } }>("/lecturer/sessions", {
         method: "POST",
         body: {
           courseId: selectedCourse.id,
-          venueId: selectedVenue.id,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
           radiusM: radius,
           durationMin: duration,
           lateAfterMin: lateAfter,
@@ -80,7 +82,7 @@ export function StartSessionPage() {
     }
   };
 
-  if (!courses || !venues) {
+  if (!courses) {
     return (
       <div className="page">
         <PageHeader eyebrow="Attendance" title="Start attendance session" />
@@ -102,19 +104,6 @@ export function StartSessionPage() {
     );
   }
 
-  if (!venues.length) {
-    return (
-      <div className="page">
-        <PageHeader eyebrow="Attendance" title="Start attendance session" />
-        <div className="card">
-          <Empty icon="Geofence" title="No registered venue">
-            Ask your administrator to register a lecture hall and its coordinates before starting a session.
-          </Empty>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="page">
       <div className="inline" style={{ gap: 8 }}>
@@ -127,7 +116,7 @@ export function StartSessionPage() {
       <PageHeader
         eyebrow="Attendance session"
         title="New attendance session"
-        subtitle="Set the room, the fence and the pace of the rotating code. Students must be inside the geofence to check in."
+        subtitle="Start from wherever you are. Your current coordinates become the session geofence."
       />
 
       <form className="start-layout" onSubmit={start}>
@@ -149,25 +138,20 @@ export function StartSessionPage() {
                 </select>
               </div>
 
-              <div>
-                <div className="field-label" style={{ marginBottom: 8 }}>Lecture venue</div>
-                <div className="venue-choice-grid">
-                  {venues.map((venue) => (
-                    <button
-                      type="button"
-                      key={venue.id}
-                      className={`venue-choice ${String(venue.id) === venueId ? "is-selected" : ""}`}
-                      onClick={() => chooseVenue(venue)}
-                    >
-                      <span className="venue-choice__icon"><Icon name="Location" size={17} /></span>
-                      <span>
-                        <b>{venue.name}</b>
-                        <em>{venue.building || "Campus venue"}</em>
-                      </span>
-                      <span className="venue-choice__radius">{venue.defaultRadius} m</span>
-                    </button>
-                  ))}
+              <div className="field">
+                <label>Session location</label>
+                <div className="notice notice--plain">
+                  <Icon name="Geofence" size={16} />
+                  <span>
+                    {coords
+                      ? `Location captured · ±${coords.accuracy} m accuracy. Students within ${radius} m of you can check in.`
+                      : "No venue needed. Capture your current GPS location to set the attendance geofence."}
+                  </span>
                 </div>
+                <Button type="button" icon="Location" loading={locating} onClick={requestLocation}>
+                  {coords ? "Refresh my location" : "Use my current location"}
+                </Button>
+                {locationError && <div className="notice notice--error">{locationError}</div>}
               </div>
 
               <div className="two-field-row">
@@ -218,7 +202,7 @@ export function StartSessionPage() {
 
               <div className="start-summary">
                 <div className="inline"><Icon name="Verified" size={15} /><b>What gets verified for every scan</b></div>
-                <p>Signed rotating token · active session · course enrolment · GPS distance to {selectedVenue?.name} · one accepted record per student.</p>
+                <p>Signed rotating token · active session · course enrolment · GPS distance to your captured location · one accepted record per student.</p>
               </div>
 
               <div className="inline--between" style={{ gap: 8 }}>
@@ -234,13 +218,13 @@ export function StartSessionPage() {
         <div className="stack">
           <section className="card">
             <div className="card__head">
-              <div><div className="card__title">Geofence preview</div><div className="card__sub">{selectedVenue?.name} · {radius} m radius</div></div>
+              <div><div className="card__title">Geofence preview</div><div className="card__sub">Your location · {radius} m radius</div></div>
               <span className="badge badge--verified">Ready</span>
             </div>
             <div className="card__body--tight">
               <GeofenceMap
-                venueName={selectedVenue?.name || "Venue"}
-                building={selectedVenue?.building}
+                venueName="Your location"
+                building={coords ? `±${coords.accuracy} m GPS accuracy` : "Capture GPS"}
                 radiusM={radius}
                 mode="venue"
                 showMeta={false}
@@ -257,7 +241,7 @@ export function StartSessionPage() {
               </div>
               <div className="card__body">
                 <div className="kv"><span>Schedule</span><b>{selectedCourse.schedule || "Not set"}</b></div>
-                <div className="kv"><span>Venue</span><b>{selectedVenue?.name}</b></div>
+                <div className="kv"><span>Location</span><b>{coords ? "Your current GPS position" : "Not captured"}</b></div>
                 <div className="kv"><span>Check-in window</span><b>{duration} minutes</b></div>
                 <div className="kv"><span>Late after</span><b>{lateAfter} minutes</b></div>
                 <div className="kv"><span>Code refresh</span><b>Every {refresh}s</b></div>
