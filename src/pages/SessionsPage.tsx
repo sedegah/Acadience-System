@@ -43,6 +43,15 @@ export function SessionsPage() {
   const totalAccepted = sessions?.reduce((sum, session) => sum + session.accepted, 0) || 0;
   const flagged = sessions?.reduce((sum, session) => sum + session.flagged, 0) || 0;
 
+  const openReport = async (session: Session) => {
+    try {
+      const link = await api<{ url: string }>(`/lecturer/sessions/${session.id}/report-link`);
+      window.open(link.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      push({ title: "Could not open report", message: (err as Error).message, tone: "error" });
+    }
+  };
+
   const deleteSession = async (session: Session) => {
     if (!window.confirm(`Delete the ${session.courseCode} session from ${formatDate(session.startsAt)}? This removes its attendance records and cannot be undone.`)) return;
     try {
@@ -147,6 +156,7 @@ export function SessionsPage() {
                       ) : (
                         <Link className="btn btn--small" to={`/lecturer/sessions/${session.id}/review`}>View review</Link>
                       )}
+                      <Button size="small" onClick={() => openReport(session)}>PDF report</Button>
                       <Button size="small" onClick={() => deleteSession(session)}>Delete</Button>
                     </div>
                   </article>

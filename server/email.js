@@ -26,6 +26,7 @@ function dateLabel(value) {
 }
 
 function shell({ eyebrow, title, intro, content, footerNote }) {
+  const brandUrl = globalThis.__ACADIENCE_ENV?.PUBLIC_URL || "https://acadience-system.vercel.app";
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:${NAVY};">
@@ -33,8 +34,7 @@ function shell({ eyebrow, title, intro, content, footerNote }) {
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(17,26,51,0.12);">
 <tr><td style="background:${NAVY};padding:26px 30px 22px;">
-<div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:${ORANGE};font-weight:700;">Acadience</div>
-<div style="font-size:11px;color:#c7d2e8;margin-top:6px;">Attendance, intelligently verified.</div>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;"><img src="${brandUrl}/brand/acadience-mark-white.png" width="34" height="34" alt="Acadience" style="display:block;border:0;" /></td><td><div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:${ORANGE};font-weight:700;">Acadience</div><div style="font-size:11px;color:#c7d2e8;margin-top:5px;">Attendance, intelligently verified.</div></td></tr></table>
 </td></tr>
 <tr><td style="height:5px;background:${ORANGE};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:30px 30px 8px;">
