@@ -65,7 +65,6 @@ export function createApp() {
           ? "Something went wrong on our side. Please try again."
           : err.message,
       ...(tenantViolation ? { code: "TENANT_VIOLATION" } : {}),
-      ...(status === 500 ? { debug: err.stack } : {}),
     });
   });
 

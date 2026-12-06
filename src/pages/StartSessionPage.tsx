@@ -207,7 +207,7 @@ export function StartSessionPage() {
 
               <div className="inline--between" style={{ gap: 8 }}>
                 <Button type="button" onClick={() => navigate(-1)}>Cancel</Button>
-                <Button type="submit" variant="primary" size="big" loading={starting} icon="Scan QR">
+                <Button type="submit" variant="primary" size="big" loading={starting} disabled={!coords} icon="Scan QR">
                   Start & generate QR
                 </Button>
               </div>
@@ -258,4 +258,5 @@ export function StartSessionPage() {
     </div>
   );
 }
+
 

@@ -250,6 +250,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_attendance_session ON attendance_records(session_id);
   CREATE INDEX IF NOT EXISTS ix_attendance_student ON attendance_records(student_id);
   CREATE INDEX IF NOT EXISTS ix_issues_university ON issues(university_id, status);
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_active_session_course ON attendance_sessions(course_id) WHERE status = 'active';
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_active_session_lecturer ON attendance_sessions(lecturer_id) WHERE status = 'active';
   CREATE INDEX IF NOT EXISTS ix_sessions_lecturer ON attendance_sessions(lecturer_id);
   CREATE INDEX IF NOT EXISTS ix_sessions_course ON attendance_sessions(course_id);
   CREATE INDEX IF NOT EXISTS ix_notifications_user ON notifications(user_id);

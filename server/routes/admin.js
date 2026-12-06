@@ -749,6 +749,29 @@ adminRouter.get("/admin/courses", (req, res) => {
   res.json({ courses });
 });
 
+adminRouter.delete("/admin/sessions", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can clear sessions." });
+  if (req.body?.confirm !== "CLEAR_ALL_SESSIONS") {
+    return res.status(400).json({ error: "Send confirm: CLEAR_ALL_SESSIONS to clear attendance sessions." });
+  }
+  const sessions = Number(one("SELECT COUNT(*) AS count FROM attendance_sessions").count || 0);
+  const records = Number(one("SELECT COUNT(*) AS count FROM attendance_records").count || 0);
+  run("DELETE FROM attendance_records");
+  run("DELETE FROM attendance_sessions");
+  run("DELETE FROM notifications WHERE entity_type = 'session'");
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "sessions.cleared",
+    entityType: "platform",
+    entityId: "sessions",
+    details: { sessions, records },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, sessionsCleared: sessions, recordsCleared: records });
+});
+
 adminRouter.get("/admin/reports", (req, res) => {
   const platform = Boolean(req.user.is_platform_admin);
   const policy = getPolicies(req.user.university_id);

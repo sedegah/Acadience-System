@@ -296,6 +296,7 @@ lecturerRouter.get("/lecturer/sessions", (req, res) => {
 });
 
 lecturerRouter.post("/lecturer/sessions", (req, res) => {
+  try {
   const course = one(
     "SELECT * FROM courses WHERE id = ? AND lecturer_id = ? AND university_id = ?",
     Number(req.body?.courseId),
@@ -315,6 +316,25 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
   if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
     return res.status(400).json({ error: "Capture your current location before starting the session." });
   }
+  const activeForCourse = one(
+    "SELECT id FROM attendance_sessions WHERE course_id = ? AND status = 'active' AND ends_at > ? LIMIT 1",
+    course.id,
+    new Date().toISOString(),
+  );
+  if (activeForCourse) {
+    return res.json({ session: { id: activeForCourse.id }, reused: true });
+  }
+  const activeForLecturer = one(
+    "SELECT s.id, c.code FROM attendance_sessions s JOIN courses c ON c.id = s.course_id WHERE s.lecturer_id = ? AND s.status = 'active' AND s.ends_at > ? LIMIT 1",
+    req.user.id,
+    new Date().toISOString(),
+  );
+  if (activeForLecturer) {
+    return res.status(409).json({
+      error: `You already have a live session for ${activeForLecturer.code}. End it before starting another.`,
+      code: "SESSION_ALREADY_ACTIVE",
+    });
+  }
   const policy = getPolicies(req.user.university_id);
   const radius = Math.min(300, Math.max(15, Number(req.body?.radiusM) || venue?.default_radius || policy.default_radius_m || 250));
   const duration = Math.min(180, Math.max(5, Number(req.body?.durationMin) || 60));
@@ -324,25 +344,39 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
   const endsAt = new Date(startsAt.getTime() + duration * 60_000);
   const id = crypto.randomUUID();
   const secret = crypto.randomBytes(32).toString("hex");
-  run(
-    `INSERT INTO attendance_sessions
-      (id, university_id, course_id, lecturer_id, venue_id, latitude, longitude, radius_m,
-       starts_at, ends_at, late_after_min, qr_refresh_seconds, status, secret)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
-    id,
-    req.user.university_id,
-    course.id,
-    req.user.id,
-    venue?.id || null,
-    latitude,
-    longitude,
-    radius,
-    startsAt.toISOString(),
-    endsAt.toISOString(),
-    lateAfter,
-    refresh,
-    secret,
-  );
+  try {
+    run(
+      `INSERT INTO attendance_sessions
+        (id, university_id, course_id, lecturer_id, venue_id, latitude, longitude, radius_m,
+         starts_at, ends_at, late_after_min, qr_refresh_seconds, status, secret)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+      id,
+      req.user.university_id,
+      course.id,
+      req.user.id,
+      venue?.id || null,
+      latitude,
+      longitude,
+      radius,
+      startsAt.toISOString(),
+      endsAt.toISOString(),
+      lateAfter,
+      refresh,
+      secret,
+    );
+  } catch (insertError) {
+    const raced = one(
+      "SELECT id FROM attendance_sessions WHERE course_id = ? AND status = 'active' AND ends_at > ? LIMIT 1",
+      course.id,
+      new Date().toISOString(),
+    );
+    if (raced) {
+      if (String(insertError?.message || "").includes("UNIQUE")) {
+        return res.json({ session: { id: raced.id }, reused: true });
+      }
+    }
+    throw insertError;
+  }
   audit({
     universityId: req.user.university_id,
     actorId: req.user.id,
@@ -372,6 +406,10 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
     }
   }
   res.status(201).json({ session: { id }, policy: { minAttendance: policy.min_attendance } });
+  } catch (sessionError) {
+    console.error("Session start failed", sessionError?.message || sessionError);
+    return res.status(500).json({ error: "Session could not be started. Please try again." });
+  }
 });
 
 lecturerRouter.get("/lecturer/sessions/:id", (req, res) => {
