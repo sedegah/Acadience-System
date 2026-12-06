@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
 import { useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
@@ -24,11 +24,13 @@ const features = [
 ];
 
 export function LandingPage() {
+  const navigate = useNavigate();
   const { push } = useToast();
   const [qrSvg, setQrSvg] = useState("");
   const [secretUnlocked, setSecretUnlocked] = useState(false);
   const logoClicks = useRef(0);
   const clickReset = useRef<number | null>(null);
+  const navReset = useRef<number | null>(null);
 
   useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
@@ -43,13 +45,21 @@ export function LandingPage() {
     event.preventDefault();
     logoClicks.current += 1;
     if (clickReset.current) window.clearTimeout(clickReset.current);
+    if (navReset.current) window.clearTimeout(navReset.current);
     clickReset.current = window.setTimeout(() => { logoClicks.current = 0; }, 2200);
     if (logoClicks.current >= 5) {
       logoClicks.current = 0;
       window.clearTimeout(clickReset.current);
       setSecretUnlocked(true);
       push({ title: "You found the attendance office.", message: "A small badge is now hiding in the footer.", tone: "success" });
+      return;
     }
+    navReset.current = window.setTimeout(() => {
+      if (logoClicks.current === 1) {
+        logoClicks.current = 0;
+        navigate("/");
+      }
+    }, 300);
   };
 
   return (
