@@ -23,7 +23,7 @@ interface AuthContextValue {
   setUser: (user: User | null) => void;
   refreshUser: () => Promise<User | null>;
   startImpersonation: (accessToken: string, user: User) => void;
-  stopImpersonation: () => void;
+  stopImpersonation: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -104,12 +104,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(target);
   }, [user]);
 
-  const stopImpersonation = useCallback(() => {
+  const stopImpersonation = useCallback(async () => {
     const backup = impersonationBackup.current;
-    if (!backup) return;
-    setAccessToken(backup.token);
-    setUser(backup.user);
+    setAccessToken(backup?.token ?? null);
+    if (backup?.user) setUser(backup.user);
     impersonationBackup.current = null;
+    // The refresh cookie still belongs to the platform administrator.
+    // Refreshing here guarantees the next admin request uses an admin token,
+    // not the impersonated user's access token.
+    const data = await refreshAccessToken();
+    if (data?.user) setUser(data.user);
   }, []);
 
   const logout = useCallback(async () => {

@@ -71,8 +71,8 @@ function ImpersonationBar() {
       <span><b>Developer mode</b> · viewing Acadience as {user.fullName} ({user.role})</span>
       <button
         type="button"
-        onClick={() => {
-          stopImpersonation();
+        onClick={async () => {
+          await stopImpersonation();
           setReturning(true);
         }}
       >
