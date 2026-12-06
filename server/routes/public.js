@@ -9,6 +9,16 @@ import { normalizeDeviceId } from "../devices.js";
 
 export const publicRouter = express.Router();
 
+function safeCheckIn(handler) {
+  return (req, res) => {
+    try { return handler(req, res); }
+    catch (error) {
+      console.error("Public check-in failed", error?.stack || error);
+      return res.status(500).json({ error: "Check-in could not be completed. Please try again." });
+    }
+  };
+}
+
 const normalize = (value) => String(value || "").trim().replace(/\s+/g, " ").toUpperCase();
 const normalizeName = (value) =>
   String(value || "")
@@ -69,7 +79,28 @@ publicRouter.post("/public/check-in/preview", (req, res) => {
   });
 });
 
-publicRouter.post("/public/check-in", (req, res) => {
+publicRouter.post("/public/check-in/identity", (req, res) => {
+  const token = String(req.body?.token || "").trim();
+  const studentId = String(req.body?.studentId || "").trim();
+  if (!token || !studentId) return res.status(400).json({ error: "A valid code and student ID are required." });
+  const found = findSession(token);
+  if (found.error) return res.status(400).json({ error: found.error });
+  const course = one("SELECT * FROM courses WHERE id = ?", found.session.course_id);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const student = one(
+    `SELECT u.full_name, u.student_id FROM users u
+       JOIN enrollments e ON e.student_id = u.id
+      WHERE u.university_id = ? AND u.role = 'student'
+        AND u.student_id = ? COLLATE NOCASE AND e.course_id = ?`,
+    found.session.university_id,
+    studentId,
+    course.id,
+  );
+  if (!student) return res.status(404).json({ error: "That student ID is not on this course roster." });
+  res.json({ matched: true, fullName: student.full_name, studentId: student.student_id, courseCode: course.code });
+});
+
+publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
   const token = String(req.body?.token || "").trim();
   const studentId = String(req.body?.studentId || "").trim();
   const fullName = String(req.body?.fullName || "").trim();
@@ -179,6 +210,10 @@ publicRouter.post("/public/check-in", (req, res) => {
     });
   }
   const binding = { ok: true, label: "One check-in per device for this session" };
+  const distance = haversineMeters(
+    { latitude: session.latitude, longitude: session.longitude },
+    { latitude, longitude },
+  );
   const location = classifyLocation({
     distance,
     radius: session.radius_m,
@@ -240,7 +275,7 @@ publicRouter.post("/public/check-in", (req, res) => {
 
   const late =
     Date.now() > new Date(session.starts_at).getTime() + Number(session.late_after_min) * 60_000;
-  const reasonParts = ["Web camera check-in · identity matched to roster · lecturer review required"];
+  const reasonParts = ["Camera check-in · identity matched to roster · inside geofence"];
   if (location.reason) reasonParts.push(location.reason);
   const integrity = Math.max(
     25,
@@ -249,10 +284,11 @@ publicRouter.post("/public/check-in", (req, res) => {
   const insert = run(
     `INSERT INTO attendance_records
       (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, ip, user_agent)
-     VALUES (?, ?, ?, 'flagged', 'flagged', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, 'verified', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     session.id,
     student.id,
     session.university_id,
+    late ? "late" : "present",
     latitude,
     longitude,
     accuracy,
@@ -265,7 +301,7 @@ publicRouter.post("/public/check-in", (req, res) => {
     String(req.headers["user-agent"] || "").slice(0, 300),
   );
   const recordId = Number(insert.lastInsertRowid);
-  const updated = getSession(session.id);
+  try {
   audit({
     universityId: session.university_id,
     actorId: student.id,
@@ -276,8 +312,8 @@ publicRouter.post("/public/check-in", (req, res) => {
     details: {
       course: course.code,
       studentId: student.student_id,
-      status: "flagged",
-      reason: "Camera-web fallback requires review",
+      status: late ? "late" : "present",
+      reason: "Camera check-in verified inside geofence",
       distance,
       accuracy,
     },
@@ -286,23 +322,25 @@ publicRouter.post("/public/check-in", (req, res) => {
   notify({
     universityId: session.university_id,
     userId: student.id,
-    type: "warning",
-    title: "Web check-in recorded — review pending",
-    body: `${course.code}: your camera check-in was linked to your student record and needs lecturer review. This is not an absence.`,
+    type: "success",
+    title: "Attendance recorded",
+    body: `${course.code}: your camera check-in was verified and recorded as ${late ? "late" : "present"}.`,
     entityType: "attendance_session",
     entityId: session.id,
   });
   broadcast(session.id, "attendance.checked_in", {
     recordId,
     studentName: student.full_name,
-    status: "flagged",
-    session: updated,
+    status: late ? "late" : "present",
+    session: summary,
   });
+  } catch (sideEffectError) {
+    console.error("Check-in side effect failed", sideEffectError?.message || sideEffectError);
+  }
   res.json({
-    result: "flagged",
-    code: "WEB_CHECKIN_FLAGGED",
-    message:
-      "Attendance recorded. Because this was a camera-web check-in, your lecturer will review the identity and location evidence.",
+    result: "verified",
+    code: "CHECKED_IN",
+    message: "Attendance recorded and verified.",
     checks: buildChecks({ student, location, policy, deviceDetail: binding.label, web: true }),
     verification: {
       distanceM: location.distance,
@@ -315,12 +353,12 @@ publicRouter.post("/public/check-in", (req, res) => {
       id: recordId,
       studentName: student.full_name,
       studentNumber: student.student_id,
-      status: "flagged",
+      status: late ? "late" : "present",
       checkedInAt: new Date().toISOString(),
     },
-    session: updated,
+    session: summary,
   });
-});
+}));
 
 function mechanismCode(location) {
   if (location.outside) return "OUTSIDE_GEOFENCE";
@@ -375,3 +413,7 @@ function buildChecks({ student, location, policy, deviceDetail, web }) {
     },
   ];
 }
+
+
+
+

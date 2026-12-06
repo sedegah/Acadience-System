@@ -42,6 +42,8 @@ export function WebCheckinPage() {
   const [tokenInput, setTokenInput] = useState(searchParams.get("token") || "");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [nameLocked, setNameLocked] = useState(false);
+  const [identityLookup, setIdentityLookup] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [identity, setIdentity] = useState({ studentId: "", fullName: "", courseCode: "" });
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -169,11 +171,11 @@ export function WebCheckinPage() {
         <section className="webcheck-main">
           {!token || (!preview && !loadingPreview) ? (
             <div className="webcheck-card">
-              <div className="eyebrow">Camera scan fallback</div>
+              <div className="eyebrow">Camera check-in</div>
               <h1>Mark attendance from the browser</h1>
               <p className="webcheck-lead">
                 Scanning the QR with your phone’s camera opens this page. Enter your student details, confirm your
-                course, and verify your location. The check-in is recorded for lecturer review.
+                course, and verify your location. A valid in-geofence scan is recorded immediately.
               </p>
               <form
                 className="stack"
@@ -203,14 +205,14 @@ export function WebCheckinPage() {
               <p className="center tiny muted">Verifying the signed QR token…</p>
             </div>
           ) : result ? (
-            <div className={`webcheck-result webcheck-result--${result.result === "rejected" ? "rejected" : result.result === "duplicate" ? "flagged" : "flagged"}`}>
+            <div className={`webcheck-result webcheck-result--${result.result === "rejected" ? "rejected" : "verified"}`}>
               <span className="webcheck-result__icon">
-                <Icon name={result.result === "rejected" ? "Rejected" : "Flagged"} size={25} />
+                <Icon name={result.result === "rejected" ? "Rejected" : "Verified"} size={25} />
               </span>
               <div className="eyebrow">Check-in result</div>
               <h1>
-                {result.result === "flagged"
-                  ? "Attendance recorded"
+                {result.result === "verified"
+                  ? "Attendance approved"
                   : result.result === "duplicate"
                     ? "Already checked in"
                     : "Check-in rejected"}
@@ -235,10 +237,10 @@ export function WebCheckinPage() {
                   ))}
                 </div>
               )}
-              {result.result !== "rejected" && (
+              {result.result === "verified" && (
                 <div className="notice" style={{ marginTop: 16 }}>
-                  <Icon name="Integrity" size={15} />
-                  <span>Camera-web check-ins are always flagged for lecturer review. Your attendance is not silently converted to an absence.</span>
+                  <Icon name="Verified" size={15} />
+                  <span>Your identity and location were verified. No lecturer review is required.</span>
                 </div>
               )}
               <div className="inline" style={{ gap: 8, marginTop: 18, flexWrap: "wrap" }}>
@@ -279,7 +281,7 @@ export function WebCheckinPage() {
                 <div className="eyebrow">Step 1 · Confirm identity</div>
                 <h2>Enter your student details</h2>
                 <p className="webcheck-lead">
-                  These must match the course roster. One device can only be linked to one student account.
+                  Enter your student ID and the name on your course roster will be filled automatically. Each device can record one check-in per session.
                 </p>
                 <div className="webcheck-form-grid">
                   <div className="field">
@@ -289,9 +291,34 @@ export function WebCheckinPage() {
                       className="input"
                       placeholder="e.g. 22237205"
                       value={identity.studentId}
-                      onChange={(event) => setIdentity((current) => ({ ...current, studentId: event.target.value }))}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setIdentity((current) => ({ ...current, studentId: next }));
+                        if (nameLocked) {
+                          setNameLocked(false);
+                          setIdentity((current) => ({ ...current, fullName: "" }));
+                        }
+                      }}
+                      onBlur={async () => {
+                        if ((!token && !preview) || !identity.studentId.trim()) return;
+                        setIdentityLookup(true);
+                        try {
+                          const data = await api<{ matched: boolean; fullName: string }>("/public/check-in/identity", {
+                            method: "POST",
+                            retry: false,
+                            body: { token, studentId: identity.studentId.trim() },
+                          });
+                          setIdentity((current) => ({ ...current, fullName: data.fullName }));
+                          setNameLocked(true);
+                        } catch {
+                          setNameLocked(false);
+                        } finally {
+                          setIdentityLookup(false);
+                        }
+                      }}
                       required
                     />
+                    {identityLookup && <span className="field__hint">Checking the course roster…</span>}
                   </div>
                   <div className="field">
                     <label htmlFor="web-full-name">Full name</label>
@@ -301,8 +328,10 @@ export function WebCheckinPage() {
                       placeholder="Your full name as registered"
                       value={identity.fullName}
                       onChange={(event) => setIdentity((current) => ({ ...current, fullName: event.target.value }))}
+                      readOnly={nameLocked}
                       required
                     />
+                    {nameLocked && <span className="field__hint">Matched to the course roster and locked.</span>}
                   </div>
                   <div className="field">
                     <label htmlFor="web-course-code">Course code</label>
@@ -356,7 +385,7 @@ export function WebCheckinPage() {
                 <div className="webcheck-submit">
                   <div className="notice" style={{ flex: 1 }}>
                     <Icon name="Flagged" size={15} />
-                    <span>This fallback is flagged for lecturer review. It is not treated as a silently verified check-in.</span>
+                    <span>A valid scan inside the geofence is recorded immediately as attendance.</span>
                   </div>
                   <Button type="submit" variant="primary" size="big" loading={submitting} disabled={!coords || !preview?.tokenValid}>
                     Mark attendance
@@ -372,7 +401,7 @@ export function WebCheckinPage() {
             <div className="eyebrow">Why this page exists</div>
             <h3>Scanned with your camera?</h3>
             <p>
-              The QR opens a browser fallback when the Acadience app is not installed. Identity details are checked
+              The QR opens the camera check-in when the Acadience app is not installed. Identity details are checked
               against the enrolled roster before anything is recorded.
             </p>
           </div>
@@ -388,7 +417,7 @@ export function WebCheckinPage() {
             <div className="eyebrow">Integrity</div>
             <h3>Reviewed, not ignored</h3>
             <p>
-              Camera-web check-ins are clearly marked for lecturer review. GPS accuracy, geofence distance and the
+              Camera check-ins are verified against the roster and geofence. GPS accuracy, distance and the
               identity match are all kept on the record.
             </p>
           </div>
@@ -400,4 +429,5 @@ export function WebCheckinPage() {
     </div>
   );
 }
+
 

@@ -17,6 +17,7 @@ import {
 } from "../services.js";
 
 export const studentRouter = express.Router();
+
 studentRouter.use((req, res, next) => {
   if (!req.path.startsWith("/student")) return next();
   return requireAuth(req, res, () => requireRole("student")(req, res, () => requirePermission("student:access")(req, res, next)));
@@ -346,321 +347,69 @@ studentRouter.post("/student/check-in", (req, res) => {
   const token = String(req.body?.token || "").trim();
   const latitude = Number(req.body?.latitude);
   const longitude = Number(req.body?.longitude);
-  const requestedAccuracy = req.body?.accuracy == null ? null : Number(req.body.accuracy);
-  const accuracy = Number.isFinite(requestedAccuracy) ? requestedAccuracy : null;
+  const rawAccuracy = req.body?.accuracy == null ? null : Number(req.body.accuracy);
+  const accuracy = Number.isFinite(rawAccuracy) ? rawAccuracy : null;
   const deviceId = String(req.body?.deviceId || "").trim().slice(0, 120);
   const deviceLabel = String(req.body?.deviceLabel || "Browser").trim().slice(0, 80);
-
   if (!token) return res.status(400).json({ error: "An attendance token is required.", code: "NO_TOKEN" });
-  const found = findSessionForToken(token);
-  if (found.error) return res.status(400).json({ error: found.error, code: "INVALID_TOKEN" });
-  const { session } = found;
+  if (!deviceId) return res.status(400).json({ error: "Device identification is required.", code: "DEVICE_REQUIRED" });
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return res.status(400).json({ error: "A valid device location is required.", code: "LOCATION_REQUIRED" });
+  const parsed = parseQrToken(token);
+  const session = parsed ? getSessionRow(parsed.sessionId) : null;
+  if (!session) return res.status(400).json({ error: "This attendance session no longer exists.", code: "INVALID_TOKEN" });
   const tokenCheck = verifyQrToken(token, session);
-  if (!tokenCheck.ok) {
-    audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
-      action: "attendance.token_rejected",
-      entityType: "attendance_session",
-      entityId: session.id,
-      details: { code: tokenCheck.code },
-      ip: clientIp(req),
-    });
-    return res.status(200).json({
-      result: "rejected",
-      code: tokenCheck.code,
-      message: tokenCheck.message,
-      checks: [
-        { key: "token", label: "QR token", status: "failed", detail: tokenCheck.message },
-        { key: "enrollment", label: "Course enrollment", status: "valid", detail: summaryLabel(session.course_id) },
-        { key: "geofence", label: "Inside geofence", status: "pending", detail: "Not evaluated" },
-        { key: "accuracy", label: "GPS accuracy", status: "pending", detail: "Not evaluated" },
-      ],
-      session: getSession(session.id),
-    });
-  }
-
-  const summary = getSession(session.id);
-  if (session.status === "paused") {
-    return res.status(200).json({
-      result: "rejected",
-      code: "SESSION_PAUSED",
-      message: "This attendance session is paused. Wait for your lecturer to resume it.",
-      checks: [
-        { key: "token", label: "QR token", status: "valid", detail: "Signed and current" },
-        { key: "session", label: "Session active", status: "failed", detail: "Paused by lecturer" },
-      ],
-      session: summary,
-    });
-  }
+  if (!tokenCheck.ok) return res.status(400).json({ error: tokenCheck.message, code: tokenCheck.code });
   if (session.status !== "active" || new Date(session.ends_at).getTime() < Date.now()) {
-    return res.status(200).json({
-      result: "rejected",
-      code: "SESSION_ENDED",
-      message: "This attendance session has closed. Check-in is no longer available.",
-      checks: [
-        { key: "token", label: "QR token", status: "valid", detail: "Signed and current" },
-        { key: "session", label: "Session active", status: "failed", detail: "Session ended" },
-      ],
-      session: summary,
-    });
+    return res.status(409).json({ error: "This attendance session has closed.", code: "SESSION_CLOSED" });
   }
-
-  const enrolled = one(
-    "SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?",
-    session.course_id,
-    req.user.id,
-  );
-  if (!enrolled) {
-    audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
-      action: "attendance.not_enrolled",
-      entityType: "attendance_session",
-      entityId: session.id,
-      details: { courseId: session.course_id },
-      ip: clientIp(req),
-    });
-    return res.status(200).json({
-      result: "rejected",
-      code: "NOT_ENROLLED",
-      message: "You are not enrolled in this course, so this check-in cannot be recorded.",
-      checks: [
-        { key: "token", label: "QR token", status: "valid", detail: "Signed and current" },
-        { key: "enrollment", label: "Course enrollment", status: "failed", detail: "Not enrolled" },
-      ],
-      session: summary,
-    });
-  }
-
-  const existing = acceptedRecord(session.id, req.user.id);
-  if (existing) {
-    return res.status(200).json({
-      result: "duplicate",
-      code: "ALREADY_CHECKED_IN",
-      message: "Your attendance for this session is already recorded. Only one check-in is accepted.",
-      record: {
-        status: existing.status,
-        checkedInAt: existing.checked_in_at,
-        integrityScore: existing.integrity_score,
-      },
-      checks: [
-        { key: "token", label: "QR token", status: "valid", detail: "Signed and current" },
-        { key: "duplicate", label: "Duplicate check", status: "warning", detail: "Existing attendance record" },
-      ],
-      session: summary,
-    });
-  }
-
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-    return res.status(400).json({ error: "A valid device location is required to verify attendance.", code: "LOCATION_REQUIRED" });
-  }
-
-  const policy = getPolicies(req.user.university_id);
-  const distance = haversineMeters(
-    { latitude: session.latitude, longitude: session.longitude },
-    { latitude, longitude },
-  );
-  const location = classifyLocation({
-    distance,
-    radius: session.radius_m,
-    accuracy,
-    minAccuracy: policy.min_gps_accuracy_m,
-    flagUncertain: Boolean(policy.flag_uncertain_gps),
-  });
-
-  if (!deviceId) {
-    return res.status(400).json({ error: "Device identification is required for check-in.", code: "DEVICE_REQUIRED" });
-  }
-  const deviceAlreadyUsed = one(
+  const already = acceptedRecord(session.id, req.user.id);
+  if (already) return res.json({ result: "duplicate", code: "ALREADY_CHECKED_IN", message: "You are already checked in for this session.", record: already, session: sessionSummary(session) });
+  const deviceUsed = one(
     "SELECT id FROM attendance_records WHERE session_id = ? AND device_id = ? AND status IN ('present','late','flagged') LIMIT 1",
     session.id,
     deviceId,
   );
-  if (deviceAlreadyUsed) {
-    return res.status(409).json({
-      error: "This device has already checked in to this session. Each device can record one attendance scan per session.",
-      code: "DEVICE_ALREADY_CHECKED_IN",
-    });
-  }
-  const deviceDetail = "One check-in per device for this session";
-
-  const checks = [
-    {
-      key: "token",
-      label: "QR token",
-      status: "valid",
-      detail: tokenCheck.ageSteps > 0 ? "Valid · previous rotation" : "Signed and current",
-    },
-    {
-      key: "enrollment",
-      label: "Course enrollment",
-      status: "valid",
-      detail: summaryLabel(session.course_id),
-    },
-    {
-      key: "geofence",
-      label: "Inside geofence",
-      status: location.outside ? "failed" : location.status === "flagged" ? "warning" : "valid",
-      detail: location.outside
-        ? `${location.distance} m from venue · limit ${session.radius_m} m`
-        : `${location.distance} m from venue center · limit ${session.radius_m} m`,
-    },
-    {
-      key: "accuracy",
-      label: "GPS accuracy",
-      status:
-        location.accuracy == null || location.accuracy > 100
-          ? "failed"
-          : location.accuracy > policy.min_gps_accuracy_m
-            ? "warning"
-            : "valid",
-      detail:
-        location.accuracy == null
-          ? "Unavailable"
-          : `±${location.accuracy} m · policy ±${policy.min_gps_accuracy_m} m`,
-    },
-    {
-      key: "duplicate",
-      label: "Duplicate check",
-      status: "valid",
-      detail: "No existing attendance record",
-    },
-    {
-      key: "device",
-      label: "Device check",
-      status: "valid",
-      detail: deviceDetail,
-    },
-  ];
-
-  if (location.status === "rejected") {
-    const record = insertAttempt({
-      session,
-      user: req.user,
-      latitude,
-      longitude,
-      accuracy,
-      distance,
-      status: "rejected",
-      verification: "rejected",
-      reason: location.reason,
-      integrity: 0,
-      deviceId,
-      deviceLabel,
-      req,
-    });
-    audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
-      action: "attendance.rejected",
-      entityType: "attendance_record",
-      entityId: record.id,
-      details: { reason: location.reason, distance: location.distance, session: session.id },
-      ip: clientIp(req),
-    });
-    notify({
-      universityId: req.user.university_id,
-      userId: req.user.id,
-      type: "warning",
-      title: "Check-in rejected",
-      body: `${summary.courseCode}: ${location.reason}. Move closer to ${summary.venueName} and scan the refreshed code.`,
-      entityType: "attendance_session",
-      entityId: session.id,
-    });
-    broadcast(session.id, "attendance.rejected", { record, session: getSession(session.id) });
+  if (deviceUsed) return res.status(409).json({ error: "This device has already checked in to this session. Each device can record one attendance scan per session.", code: "DEVICE_ALREADY_CHECKED_IN" });
+  const policy = getPolicies(req.user.university_id);
+  const distance = haversineMeters({ latitude: session.latitude, longitude: session.longitude }, { latitude, longitude });
+  const location = classifyLocation({ distance, radius: session.radius_m, accuracy, minAccuracy: policy.min_gps_accuracy_m, flagUncertain: Boolean(policy.flag_uncertain_gps) });
+  if (location.status === "rejected" || location.outside) {
     return res.status(200).json({
       result: "rejected",
       code: location.outside ? "OUTSIDE_GEOFENCE" : "LOCATION_UNVERIFIED",
-      message:
-        location.outside
-          ? `You are ${Math.max(0, Math.round((location.distance || 0) - session.radius_m))} m outside the ${summary.venueName} geofence.`
-          : `${location.reason}. Move closer to the venue and try again.`,
-      record,
-      checks,
-      verification: { distanceM: location.distance, accuracyM: location.accuracy, radiusM: session.radius_m },
-      session: getSession(session.id),
+      message: location.outside ? `You are outside the ${session.radius_m} m geofence for this session.` : location.reason,
+      session: sessionSummary(session),
     });
   }
-
-  const late =
-    Date.now() >
-    new Date(session.starts_at).getTime() + Number(session.late_after_min) * 60_000;
-  const flagged = location.status === "flagged" || deviceMismatch;
-  const reasonParts = [];
-  if (location.reason) reasonParts.push(location.reason);
-  if (deviceMismatch) reasonParts.push("Check-in from an unregistered device");
-  const integrity = Math.max(
-    20,
-    25 +
-      20 +
-      (location.outside ? 0 : 30) +
-      (location.accuracy == null ? 0 : location.accuracy <= policy.min_gps_accuracy_m ? 15 : 8) +
-      5 +
-      (deviceMismatch ? 0 : 5),
-  );
-  const record = insertAttempt({
-    session,
-    user: req.user,
+  const late = Date.now() > new Date(session.starts_at).getTime() + Number(session.late_after_min) * 60_000;
+  const status = late ? "late" : "present";
+  const result = run(
+    `INSERT INTO attendance_records
+      (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, ip, user_agent)
+     VALUES (?, ?, ?, ?, 'verified', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    session.id,
+    req.user.id,
+    req.user.university_id,
+    status,
     latitude,
     longitude,
     accuracy,
     distance,
-    status: flagged ? "flagged" : late ? "late" : "present",
-    verification: flagged ? "flagged" : "verified",
-    reason: reasonParts.length ? reasonParts.join(" · ") : null,
-    integrity,
+    "In-app camera check-in · verified inside geofence",
+    Math.max(50, 100 - Math.round(distance / 10)),
     deviceId,
     deviceLabel,
-    req,
-  });
-  const updatedSession = getSession(session.id);
-  audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
-    actorName: req.user.full_name,
-    action: flagged ? "attendance.flagged" : "attendance.verified",
-    entityType: "attendance_record",
-    entityId: record.id,
-    details: { status: record.status, distance: location.distance, accuracy: location.accuracy },
-    ip: clientIp(req),
-  });
-  notify({
-    universityId: req.user.university_id,
-    userId: req.user.id,
-    type: flagged ? "warning" : "success",
-    title: flagged ? "Attendance flagged for review" : "Attendance verified",
-    body: `${summary.courseCode} · ${summary.venueName}: ${
-      flagged
-        ? "Your GPS reading needs a quick review by your lecturer. This is not an absence."
-        : late
-          ? "You were checked in and marked late."
-          : "You were marked present."
-    }`,
-    entityType: "attendance_session",
-    entityId: session.id,
-  });
-  broadcast(session.id, "attendance.checked_in", { record, session: updatedSession });
-  res.status(200).json({
-    result: flagged ? "flagged" : "verified",
-    message: flagged
-      ? "Your attendance was recorded, but the GPS reading is flagged for lecturer review."
-      : late
-        ? "Attendance verified. You were marked late for this session."
-        : "Attendance verified. You are on the record for this session.",
-    record,
-    checks,
-    verification: {
-      distanceM: location.distance,
-      accuracyM: location.accuracy,
-      radiusM: session.radius_m,
-      integrityScore: integrity,
-    },
-    session: updatedSession,
-  });
+    clientIp(req),
+    String(req.headers["user-agent"] || "").slice(0, 300),
+  );
+  const record = {
+    id: Number(result.lastInsertRowid),
+    status,
+    studentName: req.user.full_name,
+    studentNumber: req.user.student_id,
+    checkedInAt: new Date().toISOString(),
+  };
+  res.json({ result: "verified", code: "CHECKED_IN", message: "Attendance recorded and verified.", record, session: sessionSummary(session) });
 });
 
 function summaryLabel(courseId) {
@@ -705,3 +454,5 @@ function insertAttempt({
   );
   return sessionRecords(session.id).find((record) => record.id === Number(result.lastInsertRowid));
 }
+
+
