@@ -5563,3 +5563,18 @@ html.landing-scroll body::-webkit-scrollbar {
 .nl-stats { background:#eef4ff; color:#1d3f8f; }
 .nl-grid--3 .nl-card li::before { color:#2f5fc4; }
 .nl-float--one { color:#2f5fc4; }
+
+.nl-secret-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid #c9d8f6;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2f5fc4;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .04em;
+}

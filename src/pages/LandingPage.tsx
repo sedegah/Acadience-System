@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
+import { useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 
 const problems = [
@@ -23,7 +24,11 @@ const features = [
 ];
 
 export function LandingPage() {
+  const { push } = useToast();
   const [qrSvg, setQrSvg] = useState("");
+  const [secretUnlocked, setSecretUnlocked] = useState(false);
+  const logoClicks = useRef(0);
+  const clickReset = useRef<number | null>(null);
 
   useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
@@ -34,10 +39,23 @@ export function LandingPage() {
     }).then(setQrSvg).catch(() => setQrSvg(""));
   }, []);
 
+  const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    logoClicks.current += 1;
+    if (clickReset.current) window.clearTimeout(clickReset.current);
+    clickReset.current = window.setTimeout(() => { logoClicks.current = 0; }, 2200);
+    if (logoClicks.current >= 5) {
+      logoClicks.current = 0;
+      window.clearTimeout(clickReset.current);
+      setSecretUnlocked(true);
+      push({ title: "You found the attendance office.", message: "A small badge is now hiding in the footer.", tone: "success" });
+    }
+  };
+
   return (
     <div className="nl">
       <nav className="nl-nav">
-        <Link to="/" className="nl-brand"><BrandMark size={32} variant="dark" /><b>ACADIENCE</b></Link>
+        <Link to="/" className="nl-brand" onClick={handleLogoClick} title="Acadience home"><BrandMark size={32} variant="dark" /><b>ACADIENCE</b></Link>
         <Link to="/login" className="nl-btn nl-btn--quiet">Sign in</Link>
         <a href="#demo" className="nl-btn nl-btn--primary">Book a demo</a>
       </nav>
@@ -239,7 +257,7 @@ export function LandingPage() {
               <div><b>Legal</b><span>Privacy</span><span>Terms</span><span>Support</span></div>
             </div>
           </div>
-          <div className="nl-footer__bottom"><span>© {new Date().getFullYear()} Acadience. All rights reserved.</span><span>Built for universities, colleges and independent lecturers.</span></div>
+          <div className="nl-footer__bottom"><span>© {new Date().getFullYear()} Acadience. All rights reserved.</span>{secretUnlocked && <span className="nl-secret-badge">✧ Attendance office · verified</span>}<span>Built for universities, colleges and independent lecturers.</span></div>
         </div>
       </footer>
     </div>
