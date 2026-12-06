@@ -21,8 +21,9 @@ const lecturerNav: NavItem[] = [
 ];
 
 const adminNav: NavItem[] = [
-  { to: "/admin", label: "Overview", icon: "Home", end: true },
-  { to: "/admin/users", label: "Users & enrolment", icon: "Students" },
+  { to: "/admin", label: "Control centre", icon: "Home", end: true },
+  { to: "/admin/users", label: "Users", icon: "Students" },
+  { to: "/admin/classes", label: "Classes & rosters", icon: "Course" },
   { to: "/admin/venues", label: "Venues & geofences", icon: "Geofence" },
   { to: "/admin/policies", label: "Policies", icon: "Settings" },
   { to: "/admin/audit", label: "Audit log", icon: "Integrity" },
@@ -100,22 +101,26 @@ export function AppShell({ role }: { role: Role }) {
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <div className="side-nav__section">Live status</div>
-          <NavLink to={role === "admin" ? "/admin/audit" : "/lecturer/sessions"} className="side-nav__item">
-            <Icon name="Verified" size={18} />
-            <span>Verification engine</span>
-            <span className="side-nav__badge" style={{ background: "#0E8C7F", color: "#05081f" }}>
-              <span className="status-dot" style={{ width: 5, height: 5, background: "#05081f" }} />
-            </span>
-          </NavLink>
+          {role !== "admin" && (
+            <>
+              <div className="side-nav__section">Live status</div>
+              <NavLink to="/lecturer/sessions" className="side-nav__item">
+                <Icon name="Verified" size={18} />
+                <span>Verification engine</span>
+                <span className="side-nav__badge" style={{ background: "#0E8C7F", color: "#05081f" }}>
+                  <span className="status-dot" style={{ width: 5, height: 5, background: "#05081f" }} />
+                </span>
+              </NavLink>
+              <div className="sidebar__status">
+                <div className="sidebar__status-head">
+                  <span className="status-dot" />
+                  All systems verified
+                </div>
+                <p>Signed QR rotation, geofence checks and audit trail are active for this workspace.</p>
+              </div>
+            </>
+          )}
         </nav>
-        <div className="sidebar__status">
-          <div className="sidebar__status-head">
-            <span className="status-dot" />
-            All systems verified
-          </div>
-          <p>Signed QR rotation, geofence checks and audit trail are active for this workspace.</p>
-        </div>
         <div className="sidebar__user">
           <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
           <div className="user-meta">
@@ -152,10 +157,12 @@ export function AppShell({ role }: { role: Role }) {
               <span className="dot" />
               2026/27 · Semester 1
             </span>
-            <span className="topbar__chip">
-              <Icon name="Integrity" size={13} />
-              Verification online
-            </span>
+            {role !== "admin" && (
+              <span className="topbar__chip">
+                <Icon name="Integrity" size={13} />
+                Verification online
+              </span>
+            )}
             <span className="topbar__chip" style={{ paddingRight: 9 }}>
               <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
               <span style={{ marginRight: 2 }}>{user?.fullName.split(" ")[0]}</span>
@@ -171,3 +178,4 @@ export function AppShell({ role }: { role: Role }) {
     </div>
   );
 }
+

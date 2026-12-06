@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AuthPayload, Role, User } from "../types";
-import { api, refreshAccessToken, setAccessToken } from "./api";
+import { api, refreshAccessToken, setAccessToken, getAccessToken } from "./api";
 import { getDeviceInfo } from "./device";
 
 interface AuthContextValue {
@@ -22,6 +22,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;
   refreshUser: () => Promise<User | null>;
+  startImpersonation: (accessToken: string, user: User) => void;
+  stopImpersonation: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [transitioning, setTransitioning] = useState(false);
   const transitionTimer = useRef<number | null>(null);
+  const impersonationBackup = useRef<{ token: string | null; user: User | null } | null>(null);
 
   const scheduleTransitionEnd = useCallback((delay = 1400) => {
     if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
@@ -95,6 +98,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.user;
   }, [scheduleTransitionEnd]);
 
+  const startImpersonation = useCallback((accessToken: string, target: User) => {
+    impersonationBackup.current = { token: getAccessToken(), user };
+    setAccessToken(accessToken);
+    setUser(target);
+  }, [user]);
+
+  const stopImpersonation = useCallback(() => {
+    const backup = impersonationBackup.current;
+    if (!backup) return;
+    setAccessToken(backup.token);
+    setUser(backup.user);
+    impersonationBackup.current = null;
+  }, []);
+
   const logout = useCallback(async () => {
     setTransitioning(true);
     try {
@@ -128,8 +145,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       setUser,
       refreshUser,
+      startImpersonation,
+      stopImpersonation,
     }),
-    [user, loading, transitioning, login, startRegistration, verifyRegistration, logout, refreshUser],
+    [user, loading, transitioning, login, startRegistration, verifyRegistration, logout, refreshUser, startImpersonation, stopImpersonation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

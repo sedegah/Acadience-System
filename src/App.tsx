@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
 import { PageLoader, ToastProvider } from "./components/ui";
 import { AppShell } from "./components/AppShell";
@@ -18,7 +18,9 @@ import { StudentHistoryPage } from "./pages/StudentHistoryPage";
 import { StudentAlertsPage } from "./pages/StudentAlertsPage";
 import { StudentProfilePage } from "./pages/StudentProfilePage";
 import { AdminOverview } from "./pages/AdminOverview";
+import { AdminClassesPage } from "./pages/AdminClasses";
 import { AdminUsersPage } from "./pages/AdminUsers";
+import { AdminUserDetailPage } from "./pages/AdminUserDetail";
 import { AdminVenuesPage } from "./pages/AdminVenues";
 import { AdminPoliciesPage } from "./pages/AdminPolicies";
 import { AdminAuditPage } from "./pages/AdminAudit";
@@ -43,6 +45,20 @@ function AppTransition() {
   return (
     <div className="app-transition">
       <PageLoader />
+    </div>
+  );
+}
+
+function ImpersonationBar() {
+  const { user, stopImpersonation } = useAuth();
+  const navigate = useNavigate();
+  if (!user?.impersonatedBy) return null;
+  return (
+    <div className="impersonation-bar">
+      <span><b>Developer mode</b> · viewing Acadience as {user.fullName} ({user.role})</span>
+      <button type="button" onClick={() => { stopImpersonation(); navigate("/admin"); }}>
+        Return to platform admin
+      </button>
     </div>
   );
 }
@@ -86,6 +102,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <AppTransition />
+          <ImpersonationBar />
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<SignInPage />} />
@@ -135,6 +152,8 @@ export default function App() {
             >
               <Route path="/admin" element={<AdminOverview />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+              <Route path="/admin/classes" element={<AdminClassesPage />} />
               <Route path="/admin/venues" element={<AdminVenuesPage />} />
               <Route path="/admin/policies" element={<AdminPoliciesPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />
@@ -147,3 +166,5 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
+

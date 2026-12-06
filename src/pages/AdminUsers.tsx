@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { CourseMetrics } from "../types";
 import {
@@ -20,6 +21,8 @@ interface AdminUser {
   role: "student" | "lecturer" | "admin";
   studentId: string | null;
   staffId: string | null;
+  verified: boolean;
+  departmentId: number | null;
   departmentName: string | null;
   departmentCode: string | null;
   avatarColor: string;
@@ -54,6 +57,7 @@ interface EnrollmentData {
 
 export function AdminUsersPage() {
   const { push } = useToast();
+  const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [enrollment, setEnrollment] = useState<EnrollmentData | null>(null);
@@ -69,6 +73,20 @@ export function AdminUsersPage() {
   const [rosterFile, setRosterFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ importedCount: number; skippedCount: number; createdAccounts?: number } | null>(null);
+  const [searchParams] = useSearchParams();
+  const [editing, setEditing] = useState<AdminUser | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    email: "",
+    role: "student" as "student" | "lecturer" | "admin",
+    departmentId: "",
+    studentId: "",
+    title: "",
+    verified: true,
+    active: true,
+    password: "",
+  });
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -179,6 +197,44 @@ export function AdminUsersPage() {
     }
   };
 
+  const openEdit = (user: AdminUser) => {
+    setEditing(user);
+    setEditForm({
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      departmentId: user.departmentId ? String(user.departmentId) : "",
+      studentId: user.studentId || "",
+      title: user.title || "",
+      verified: Boolean(user.verified ?? true),
+      active: Boolean(user.active),
+      password: "",
+    });
+  };
+
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    setEditBusy(true);
+    try {
+      await api(`/admin/users/${editing.id}`, {
+        method: "PATCH",
+        body: {
+          ...editForm,
+          departmentId: editForm.role === "admin" ? null : editForm.departmentId ? Number(editForm.departmentId) : null,
+          password: editForm.password || undefined,
+        },
+      });
+      push({ title: "User updated", message: `${editForm.fullName} was updated.`, tone: "success" });
+      setEditing(null);
+      load();
+    } catch (err) {
+      push({ title: "Could not update user", message: (err as Error).message, tone: "error" });
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
   const toggleUser = async (user: AdminUser) => {
     try {
       await api(`/admin/users/${user.id}`, { method: "PATCH", body: { active: !user.active } });
@@ -220,6 +276,17 @@ export function AdminUsersPage() {
       setEnrolling(false);
     }
   };
+
+  useEffect(() => {
+    if (!users) return;
+    const editId = Number(searchParams.get("edit"));
+    if (editId) {
+      const user = users.find((entry) => entry.id === editId);
+      if (user) openEdit(user);
+    }
+    if (searchParams.get("add") === "1") setAddOpen(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [users, searchParams]);
 
   const roleLabel = (role: AdminUser["role"]) => (role === "admin" ? "Administrator" : role === "lecturer" ? "Lecturer" : "Student");
 
@@ -340,6 +407,7 @@ export function AdminUsersPage() {
                         <td><Badge tone={user.active ? "neutral" : "rejected"} symbol={false}>{user.active ? "Active" : "Inactive"}</Badge></td>
                         <td>
                           <div className="table-actions">
+                            <Button size="small" onClick={() => navigate(`/admin/users/${user.id}`)}>Manage</Button>
                             {user.role === "student" && user.deviceLabel && (
                               <Button size="small" onClick={() => resetDevice(user)} title="Allow this student to link a new device">
                                 Reset device
@@ -441,25 +509,12 @@ export function AdminUsersPage() {
             <table className="data-table">
               <thead><tr><th>Course</th><th>Level</th><th>Enrolled</th></tr></thead>
               <tbody>
-                {courseDepartmentGroups.map((group) => (
-                  <Fragment key={group.code}>
-                    <tr className="group-row">
-                      <td colSpan={3}>
-                        <div className="table-group-head">
-                          <span className="table-group-head__code">{group.code}</span>
-                          <span className="table-group-head__name">{group.name}</span>
-                          <span className="table-group-head__count">{group.courses.length} courses</span>
-                        </div>
-                      </td>
-                    </tr>
-                    {group.courses.map((course) => (
-                      <tr key={course.id}>
-                        <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
-                        <td>{course.level}</td>
-                        <td><b>{course.enrolled}</b></td>
-                      </tr>
-                    ))}
-                  </Fragment>
+                {(enrollment?.courses || []).map((course) => (
+                  <tr key={course.id}>
+                    <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
+                    <td>{course.level}</td>
+                    <td><b>{course.enrolled}</b></td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -468,10 +523,76 @@ export function AdminUsersPage() {
       </div>
 
       <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={editing ? `Edit ${editing.fullName}` : "Edit user"}
+        subtitle="Update account details, repair access or set a new temporary password."
+        wide
+        footer={
+          <>
+            <Button onClick={() => setEditing(null)}>Cancel</Button>
+            <Button variant="primary" loading={editBusy} onClick={() => document.getElementById("edit-user-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+              Save changes
+            </Button>
+          </>
+        }
+      >
+        <form id="edit-user-form" className="auth-form" onSubmit={saveEdit}>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="edit-user-name">Full name</label>
+              <input id="edit-user-name" className="input" value={editForm.fullName} onChange={(event) => setEditForm((current) => ({ ...current, fullName: event.target.value }))} required />
+            </div>
+            <div className="field">
+              <label htmlFor="edit-user-email">Email</label>
+              <input id="edit-user-email" className="input" type="email" value={editForm.email} onChange={(event) => setEditForm((current) => ({ ...current, email: event.target.value }))} required />
+            </div>
+            <div className="field">
+              <label htmlFor="edit-user-role">Role</label>
+              <select id="edit-user-role" className="select" value={editForm.role} disabled={editing?.role === "admin"} onChange={(event) => setEditForm((current) => ({ ...current, role: event.target.value as typeof editForm.role, departmentId: "" }))}>
+                <option value="student">Student</option>
+                <option value="lecturer">Lecturer</option>
+                {editing?.role === "admin" && <option value="admin">Platform administrator</option>}
+              </select>
+            </div>
+            {editForm.role !== "admin" && (
+              <div className="field">
+                <label htmlFor="edit-user-dept">Department</label>
+                <select id="edit-user-dept" className="select" value={editForm.departmentId} onChange={(event) => setEditForm((current) => ({ ...current, departmentId: event.target.value }))}>
+                  <option value="">Keep current / unassigned</option>
+                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                </select>
+              </div>
+            )}
+            {editForm.role === "student" && (
+              <div className="field">
+                <label htmlFor="edit-user-student-id">Student ID</label>
+                <input id="edit-user-student-id" className="input" value={editForm.studentId} onChange={(event) => setEditForm((current) => ({ ...current, studentId: event.target.value }))} />
+              </div>
+            )}
+            {editForm.role === "lecturer" && (
+              <div className="field">
+                <label htmlFor="edit-user-title">Title</label>
+                <input id="edit-user-title" className="input" value={editForm.title} onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))} />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="edit-user-password">New password (optional)</label>
+              <input id="edit-user-password" className="input" type="text" placeholder="Leave blank to keep current" value={editForm.password} onChange={(event) => setEditForm((current) => ({ ...current, password: event.target.value }))} />
+            </div>
+          </div>
+          <div className="inline" style={{ gap: 20 }}>
+            <label className="inline" style={{ gap: 7 }}><input type="checkbox" checked={editForm.active} onChange={(event) => setEditForm((current) => ({ ...current, active: event.target.checked }))} /> Account active</label>
+            <label className="inline" style={{ gap: 7 }}><input type="checkbox" checked={editForm.verified} onChange={(event) => setEditForm((current) => ({ ...current, verified: event.target.checked }))} /> Verified</label>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="Add a user"
-        subtitle="Accounts are created inside this institution with a temporary password."
+        subtitle="Accounts are created with a temporary password."
         footer={
           created ? (
             <Button variant="primary" onClick={() => setAddOpen(false)}>Done</Button>
@@ -489,7 +610,7 @@ export function AdminUsersPage() {
           <div className="stack">
             <div className="notice">
               <Icon name="Verified" size={16} />
-              <span><b>{created.fullName}</b> has been added to the institution.</span>
+              <span><b>{created.fullName}</b> has been added to Acadience.</span>
             </div>
             <div className="kv"><span>Email</span><b>{created.email}</b></div>
             <div className="kv"><span>Temporary password</span><b className="mono">{created.temporaryPassword}</b></div>
@@ -530,7 +651,7 @@ export function AdminUsersPage() {
             {form.role === "admin" && (
               <div className="notice">
                 <Icon name="Integrity" size={15} />
-                <span>Administrators have institution-wide access and are not linked to a department.</span>
+                <span>Platform administrators have access across Acadience and are not linked to a department.</span>
               </div>
             )}
             <div className="form-grid">

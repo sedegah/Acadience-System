@@ -11,6 +11,8 @@ export interface Policy {
   selfieVerification: boolean;
   onboardingCompleted: boolean;
   platformAdmin?: boolean;
+  impersonatedBy?: number | null;
+  createdAt?: string | null;
   level: string | null;
   phone: string | null;
   office: string | null;
@@ -34,6 +36,8 @@ export interface User {
   selfieVerification: boolean;
   onboardingCompleted: boolean;
   platformAdmin?: boolean;
+  impersonatedBy?: number | null;
+  createdAt?: string | null;
   level: string | null;
   phone: string | null;
   office: string | null;

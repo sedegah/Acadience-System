@@ -33,7 +33,7 @@ export function ensureBootstrapWorkspace() {
       university.id,
       BOOTSTRAP_ADMIN_EMAIL,
       hashPassword(BOOTSTRAP_ADMIN_PASSWORD),
-      "Sedki Administrator",
+      "Sedegah Administrator",
     );
     admin = one("SELECT * FROM users WHERE id = ?", Number(inserted.lastInsertRowid));
   } else {

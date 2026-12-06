@@ -1,6 +1,6 @@
 import express from "express";
 import { all, one, run, audit, getPolicies } from "../db.js";
-import { requireAuth, requireRole, clientIp, hashPassword, publicUser } from "../auth.js";
+import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImpersonationToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import {
   courseMetrics,
@@ -90,8 +90,31 @@ adminRouter.get("/admin/overview", (req, res) => {
       : "SELECT * FROM audit_logs WHERE university_id = ? ORDER BY created_at DESC LIMIT 5",
     ...(platform ? [] : [universityId]),
   ).map(mapAudit);
+  counts.verified = Number(one("SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 1").count);
+  counts.unverified = Number(one("SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 0").count);
+  counts.inactive = Number(one("SELECT COUNT(*) AS count FROM users WHERE active = 0").count);
+  counts.deviceBound = Number(one("SELECT COUNT(DISTINCT user_id) AS count FROM devices").count);
+  counts.enrollments = Number(one("SELECT COUNT(*) AS count FROM enrollments").count);
+  const recentUsers = all(
+    `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified, u.created_at AS createdAt
+       FROM users u ORDER BY u.created_at DESC LIMIT 6`,
+  );
+  const attentionUsers = all(
+    `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified
+       FROM users u WHERE u.role <> 'admin' AND (u.active = 0 OR u.verified = 0)
+      ORDER BY u.created_at DESC LIMIT 6`,
+  );
+  const managementCourses = all(
+    `SELECT c.id, c.code, c.name, c.level, u.full_name AS lecturerName,
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+       FROM courses c LEFT JOIN users u ON u.id = c.lecturer_id
+      ORDER BY c.code`,
+  );
   res.json({
     counts,
+    recentUsers,
+    attentionUsers,
+    courses: managementCourses,
     overview: {
       avgAttendance: report.overallRate,
       flaggedRate: report.flaggedRate,
@@ -206,6 +229,84 @@ adminRouter.post("/admin/users", (req, res) => {
   });
 });
 
+adminRouter.get("/admin/users/:id", (req, res) => {
+  const row = one(
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            d.name AS department_name, d.code AS department_code
+       FROM users u
+       JOIN universities un ON un.id = u.university_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE u.id = ? AND u.university_id = ?`,
+    Number(req.params.id),
+    req.user.university_id,
+  );
+  if (!row) return res.status(404).json({ error: "User not found." });
+  const devices = all("SELECT device_id, label, created_at FROM devices WHERE user_id = ? ORDER BY created_at DESC", row.id);
+  const courses = row.role === "student"
+    ? all(
+        `SELECT c.id, c.code, c.name, c.level,
+                (SELECT COUNT(*) FROM attendance_records r WHERE r.student_id = ? AND r.session_id IN (SELECT id FROM attendance_sessions WHERE course_id = c.id)) AS attended
+           FROM enrollments e JOIN courses c ON c.id = e.course_id
+          WHERE e.student_id = ? ORDER BY c.code`,
+        row.id, row.id,
+      )
+    : all("SELECT id, code, name, level FROM courses WHERE lecturer_id = ? ORDER BY code", row.id);
+  const attendance = row.role === "student"
+    ? one(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) AS attended,
+                SUM(CASE WHEN status = 'flagged' THEN 1 ELSE 0 END) AS flagged
+           FROM attendance_records WHERE student_id = ?`,
+        row.id,
+      )
+    : null;
+  res.json({
+    user: publicUser(row),
+    devices: devices.map((device) => ({ deviceId: device.device_id, label: device.label, createdAt: device.created_at })),
+    courses,
+    attendance: attendance ? {
+      total: Number(attendance.total || 0),
+      attended: Number(attendance.attended || 0),
+      flagged: Number(attendance.flagged || 0),
+      rate: attendance.total ? Math.round((Number(attendance.attended || 0) / Number(attendance.total)) * 100) : 0,
+    } : null,
+  });
+});
+
+adminRouter.post("/admin/users/:id/impersonate", (req, res) => {
+  if (!req.user.is_platform_admin) {
+    return res.status(403).json({ error: "Only the platform developer can open a user workspace." });
+  }
+  const target = one(
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            d.name AS department_name, d.code AS department_code
+       FROM users u
+       JOIN universities un ON un.id = u.university_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE u.id = ? AND u.role <> 'admin'`,
+    Number(req.params.id),
+  );
+  if (!target) return res.status(404).json({ error: "User not found." });
+  if (!target.active) return res.status(400).json({ error: "Reactivate this account before opening its workspace." });
+  const token = signImpersonationToken(target, req.user.id);
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "user.impersonated",
+    entityType: "user",
+    entityId: target.id,
+    details: { target: target.email, role: target.role },
+    ip: clientIp(req),
+  });
+  res.json({
+    accessToken: token,
+    expiresIn: 15 * 60,
+    user: publicUser(target),
+    actor: { id: req.user.id, fullName: req.user.full_name, email: req.user.email },
+  });
+});
+
 adminRouter.patch("/admin/users/:id", (req, res) => {
   const user = one(
     "SELECT * FROM users WHERE id = ? AND university_id = ?",
@@ -213,24 +314,60 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     req.user.university_id,
   );
   if (!user) return res.status(404).json({ error: "User not found." });
-  if (user.id === req.user.id && req.body?.active === false) {
-    return res.status(400).json({ error: "You cannot deactivate your own administrator account." });
+  const body = req.body || {};
+  const nextRole = ["student", "lecturer", "admin"].includes(body.role) ? body.role : user.role;
+  if (user.id === req.user.id && (body.active === false || (body.role && body.role !== "admin"))) {
+    return res.status(400).json({ error: "You cannot remove access from your own platform account." });
   }
-  if (typeof req.body?.active === "boolean") {
-    run("UPDATE users SET active = ? WHERE id = ?", req.body.active ? 1 : 0, user.id);
-    audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
-      action: req.body.active ? "user.activated" : "user.deactivated",
-      entityType: "user",
-      entityId: user.id,
-      details: { name: user.full_name },
-      ip: clientIp(req),
-    });
+  const fullName = String(body.fullName ?? user.full_name).trim();
+  const email = String(body.email ?? user.email).trim().toLowerCase();
+  if (fullName.length < 3) return res.status(400).json({ error: "Enter the user’s full name." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Enter a valid email." });
+  if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id <> ?", email, user.id)) {
+    return res.status(409).json({ error: "Another account already uses that email." });
   }
-  const updated = one("SELECT * FROM users WHERE id = ?", user.id);
-  res.json({ ok: true, active: Boolean(updated.active) });
+  let departmentId = nextRole === "admin" ? null : body.departmentId === undefined ? user.department_id : Number(body.departmentId) || null;
+  if (departmentId) {
+    const department = one("SELECT id FROM departments WHERE id = ? AND university_id = ?", departmentId, req.user.university_id);
+    if (!department) return res.status(400).json({ error: "Choose a valid department." });
+    departmentId = department.id;
+  }
+  const studentId = nextRole === "student" ? String(body.studentId ?? user.student_id ?? "").trim() || null : null;
+  const title = nextRole === "lecturer" ? String(body.title ?? user.title ?? "").trim() || null : null;
+  const verified = body.verified === undefined ? user.verified : body.verified ? 1 : 0;
+  const active = body.active === undefined ? user.active : body.active ? 1 : 0;
+  const password = body.password === undefined || body.password === "" ? null : String(body.password);
+  if (password && password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
+  run(
+    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?${password ? ", password_hash = ?" : ""}
+      WHERE id = ?`,
+    fullName,
+    email,
+    nextRole,
+    departmentId,
+    studentId,
+    title,
+    verified,
+    active,
+    ...(password ? [hashPassword(password)] : []),
+    user.id,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: password ? "user.password_reset_by_admin" : "user.updated",
+    entityType: "user",
+    entityId: user.id,
+    details: { name: fullName, role: nextRole, active: Boolean(active), verified: Boolean(verified) },
+    ip: clientIp(req),
+  });
+  const updated = one(
+    `SELECT u.*, d.name AS department_name, d.code AS department_code
+       FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = ?`,
+    user.id,
+  );
+  res.json({ ok: true, user: publicUser(updated), temporaryPassword: password || undefined });
 });
 
 adminRouter.delete("/admin/users/:id/device", (req, res) => {
@@ -329,6 +466,71 @@ adminRouter.delete("/admin/enrollments/:courseId/:studentId", (req, res) => {
     ip: clientIp(req),
   });
   res.json({ ok: true, removed: result.changes > 0 });
+});
+
+adminRouter.get("/admin/courses/:courseId/roster", (req, res) => {
+  const course = one(
+    `SELECT c.*, u.full_name AS lecturer_name FROM courses c
+       LEFT JOIN users u ON u.id = c.lecturer_id
+      WHERE c.id = ? AND c.university_id = ?`,
+    Number(req.params.courseId),
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const enrolled = all(
+    `SELECT u.id, u.full_name AS fullName, u.email, u.student_id AS studentId, u.verified, u.active
+       FROM enrollments e JOIN users u ON u.id = e.student_id
+      WHERE e.course_id = ? ORDER BY u.full_name`,
+    course.id,
+  );
+  const available = all(
+    `SELECT u.id, u.full_name AS fullName, u.email, u.student_id AS studentId, u.verified, u.active
+       FROM users u
+      WHERE u.university_id = ? AND u.role = 'student' AND u.active = 1
+        AND u.id NOT IN (SELECT student_id FROM enrollments WHERE course_id = ?)
+      ORDER BY u.full_name`,
+    req.user.university_id,
+    course.id,
+  );
+  res.json({
+    course: { id: course.id, code: course.code, name: course.name, level: course.level, lecturerName: course.lecturer_name, enrolled: enrolled.length },
+    enrolled,
+    available,
+  });
+});
+
+adminRouter.post("/admin/courses/:courseId/students", (req, res) => {
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
+    Number(req.params.courseId),
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const ids = Array.isArray(req.body?.studentIds) ? [...new Set(req.body.studentIds.map(Number).filter(Number.isInteger))] : [];
+  if (!ids.length) return res.status(400).json({ error: "Choose at least one student." });
+  let added = 0;
+  for (const id of ids) {
+    const student = one(
+      "SELECT id FROM users WHERE id = ? AND university_id = ? AND role = 'student' AND active = 1",
+      id,
+      req.user.university_id,
+    );
+    if (!student) continue;
+    if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, id)) continue;
+    run("INSERT INTO enrollments (course_id, student_id) VALUES (?, ?)", course.id, id);
+    added += 1;
+  }
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "enrollment.bulk_added",
+    entityType: "course",
+    entityId: course.id,
+    details: { course: course.code, added },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, added });
 });
 
 adminRouter.get("/admin/venues", (req, res) => {

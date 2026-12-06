@@ -129,6 +129,20 @@ export function signAccessToken(user, deviceId) {
   );
 }
 
+export function signImpersonationToken(user, actorId) {
+  return signJwt(
+    {
+      sub: String(user.id),
+      role: user.role,
+      email: user.email,
+      universityId: user.university_id,
+      imp: String(actorId),
+    },
+    "access",
+    15 * 60,
+  );
+}
+
 export function signRefreshToken(user, deviceId) {
   return signJwt(
     {
@@ -209,6 +223,11 @@ export function userFromRequest(req) {
   const token = accessTokenFromRequest(req);
   const payload = verifyJwt(token, "access");
   if (!payload) return null;
+  if (payload.imp) {
+    const impersonated = findUserById(payload.sub);
+    if (impersonated) impersonated.impersonated_by = Number(payload.imp);
+    return impersonated;
+  }
   const deviceId = requestDeviceId(req);
   if (!payload.did || !deviceId || payload.did !== deviceId) return null;
   return findUserById(payload.sub);
@@ -239,7 +258,9 @@ export function publicUser(row) {
     avatarColor: row.avatar_color,
     selfieVerification: Boolean(row.selfie_verification),
     onboardingCompleted: Boolean(row.onboarding_completed),
+    impersonatedBy: row.impersonated_by || null,
     platformAdmin: Boolean(row.is_platform_admin),
+    createdAt: row.created_at || null,
     permissions: permissionsFor(row.role),
     level: row.level || null,
     phone: row.phone || null,

@@ -42,7 +42,7 @@ export function AdminPoliciesPage() {
   if (!form) {
     return (
       <div className="page">
-        <PageHeader eyebrow="Institution" title="Attendance policies" />
+        <PageHeader eyebrow="Platform" title="Attendance policies" />
         {error ? <div className="notice notice--error">{error}</div> : <div className="card"><LoadingBlock label="Loading attendance policies" /></div>}
       </div>
     );
@@ -53,7 +53,7 @@ export function AdminPoliciesPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Institution policy"
+        eyebrow="Platform policy"
         title="Attendance policies"
         subtitle="Defaults applied to new attendance sessions. Existing sessions keep the policy that was in force when they started."
         actions={
@@ -72,7 +72,7 @@ export function AdminPoliciesPage() {
           <div className="card__body policy-section">
             <div className="field">
               <label htmlFor="policy-threshold">Minimum attendance</label>
-              <div className="radius-output"><b>{form.minAttendance}%</b><span>institution requirement</span></div>
+              <div className="radius-output"><b>{form.minAttendance}%</b><span>platform requirement</span></div>
               <input id="policy-threshold" type="range" min={0} max={100} step={1} value={form.minAttendance} onChange={(event) => update("minAttendance", Number(event.target.value))} />
               <span className="field__hint">Students below this level are flagged as at risk.</span>
             </div>
@@ -116,7 +116,7 @@ export function AdminPoliciesPage() {
         <section className="stack">
           <div className="card">
             <div className="card__head">
-              <div><div className="card__title">Verification & privacy</div><div className="card__sub">Optional safeguards for this institution</div></div>
+              <div><div className="card__title">Verification & privacy</div><div className="card__sub">Optional safeguards for the platform</div></div>
               <Badge tone="neutral" symbol={false}>{[form.flagUncertainGps, form.deviceBinding, form.selfieVerification].filter(Boolean).length} on</Badge>
             </div>
             <div className="card__body stack">
@@ -153,7 +153,7 @@ export function AdminPoliciesPage() {
               <div className="toggle-row">
                 <div>
                   <b>Notify students below threshold</b>
-                  <p>Send an alert when a student falls below the institutional attendance requirement.</p>
+                  <p>Send an alert when a student falls below the platform attendance requirement.</p>
                 </div>
                 <Switch checked={form.notifyBelowThreshold} onChange={(value) => update("notifyBelowThreshold", value)} label="Notify below threshold" />
               </div>
