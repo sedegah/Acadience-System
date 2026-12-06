@@ -14,7 +14,7 @@ export function StaffProfilePage() {
         subtitle="Your account details, workspace role and security information."
       />
 
-      <div className="two-col">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18, alignItems: "start", width: "100%", maxWidth: "100%" }}>
         <section className="card">
           <div className="card__head">
             <div>
@@ -22,7 +22,7 @@ export function StaffProfilePage() {
               <div className="card__sub">Identity attached to this workspace</div>
             </div>
           </div>
-          <div className="profile-head">
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
             <Avatar name={user?.fullName || "Acadience"} size="xl" color={user?.avatarColor} />
             <div>
               <h3>{user?.fullName}</h3>
@@ -33,7 +33,7 @@ export function StaffProfilePage() {
               </div>
             </div>
           </div>
-          <div className="kv-list" style={{ marginTop: 18 }}>
+          <div style={{ marginTop: 18 }}>
             <div className="kv"><span>Workspace</span><b>{isAdmin ? "Platform administration" : "Lecturer workspace"}</b></div>
             <div className="kv"><span>Department</span><b>{user?.departmentName || (isAdmin ? "Platform-wide" : "Not assigned")}</b></div>
             <div className="kv"><span>Staff ID</span><b>{user?.staffId || "Not set"}</b></div>
@@ -67,3 +67,4 @@ export function StaffProfilePage() {
     </div>
   );
 }
+
