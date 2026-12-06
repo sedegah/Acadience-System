@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import type { Role } from "../types";
 import { Avatar, Badge, IconButton, SignOutIcon } from "./ui";
 import { Icon, type IconName } from "./Icon";
+import { ReportIssueButton } from "./ReportIssueButton";
 import { Logo, BrandMark } from "./Brand";
 
 interface NavItem {

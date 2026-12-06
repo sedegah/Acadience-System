@@ -303,7 +303,7 @@ adminRouter.post("/admin/users/:id/impersonate", (req, res) => {
   res.json({
     accessToken: token,
     expiresIn: 15 * 60,
-    user: publicUser(target),
+    user: { ...publicUser(target), impersonatedBy: req.user.id },
     actor: { id: req.user.id, fullName: req.user.full_name, email: req.user.email },
   });
 });

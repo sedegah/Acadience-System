@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "rea
 import { useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { Icon, type IconName } from "./Icon";
+import { ReportIssueButton } from "./ReportIssueButton";
 import { Avatar, SignOutIcon } from "./ui";
 import { Logo, BrandMark } from "./Brand";
 
