@@ -369,3 +369,13 @@
   background: #1f56c9 !important;
   color: #ffffff !important;
 }
+
+[data-theme="whiteboard"] .sidebar__institution .uni-mark,
+[data-theme="whiteboard"] .sidebar__institution > .uni-mark {
+  color: #ffffff !important;
+  background: #1f56c9 !important;
+  border-color: #1f56c9 !important;
+}
+[data-theme="whiteboard"] .sidebar__institution span:not(.uni-mark) {
+  color: #5e7183 !important;
+}
