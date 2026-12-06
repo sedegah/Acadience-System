@@ -68,10 +68,12 @@ export function verifyQrToken(token, session, now = Date.now()) {
 }
 
 export async function qrDataUrl(token) {
-  return QRCode.toDataURL(token, {
+  // SVG works in Workers; the PNG/canvas path requires a DOM canvas.
+  const svg = await QRCode.toString(token, {
+    type: "svg",
     errorCorrectionLevel: "M",
     margin: 1,
-    width: 640,
     color: { dark: "#2A2C2F", light: "#FFFFFF" },
   });
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }

@@ -354,23 +354,24 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
     ip: clientIp(req),
   });
   if (policy.notify_session_events) {
-    const students = all(
-      "SELECT student_id FROM enrollments WHERE course_id = ?",
-      course.id,
-    );
-    for (const student of students) {
-      notify({
-        universityId: req.user.university_id,
-        userId: student.student_id,
-        type: "info",
-        title: "Attendance session started",
-        body: `${course.code} · ${course.name} is live at ${venue?.name || "your current location"}. You have ${duration} minutes to check in.`,
-        entityType: "session",
-        entityId: id,
-      });
+    try {
+      const students = all("SELECT student_id FROM enrollments WHERE course_id = ?", course.id);
+      for (const student of students) {
+        notify({
+          universityId: req.user.university_id,
+          userId: student.student_id,
+          type: "info",
+          title: "Attendance session started",
+          body: `${course.code} · ${course.name} is live. You have ${duration} minutes to check in.`,
+          entityType: "session",
+          entityId: id,
+        });
+      }
+    } catch (notificationError) {
+      console.error("Session notification failed", notificationError?.message || notificationError);
     }
   }
-  res.status(201).json({ session: getSession(id), policy: { minAttendance: policy.min_attendance } });
+  res.status(201).json({ session: { id }, policy: { minAttendance: policy.min_attendance } });
 });
 
 lecturerRouter.get("/lecturer/sessions/:id", (req, res) => {
@@ -613,4 +614,5 @@ lecturerRouter.get("/lecturer/reports", (req, res) => {
   });
   res.json({ ...data, policy: { minAttendance: policy.min_attendance } });
 });
+
 
