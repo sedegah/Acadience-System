@@ -24,6 +24,21 @@ interface ManagementCourse {
   enrolled: number;
 }
 
+interface TenantSummary {
+  id: number;
+  name: string;
+  shortName: string;
+  domain: string;
+  activeUsers: number;
+  students: number;
+  lecturers: number;
+  classes: number;
+  sessions: number;
+  activeSessions: number;
+  openIssues: number;
+  lastActivity: string | null;
+}
+
 interface OverviewData {
   counts: {
     students: number;
@@ -40,6 +55,7 @@ interface OverviewData {
   recentUsers: ManagementUser[];
   attentionUsers: ManagementUser[];
   courses: ManagementCourse[];
+  tenants: TenantSummary[];
 }
 
 export function AdminOverview() {
@@ -71,7 +87,7 @@ export function AdminOverview() {
       <PageHeader
         eyebrow="Platform management"
         title="Control centre"
-        subtitle="Manage users, repair accounts and populate class rosters across Acadience."
+        subtitle="Platform-wide health across every institution, account and class on Acadience."
         actions={
           <>
             <Button icon="Users" onClick={() => navigate("/admin/users")}>All users</Button>
@@ -85,7 +101,7 @@ export function AdminOverview() {
         <div className="stat"><div className="stat__top"><span className="stat__label">Total users</span><span className="stat__icon"><Icon name="Students" size={14} /></span></div><div><div className="stat__value">{data.counts.activeUsers + data.counts.inactive}</div><div className="stat__meta">{data.counts.students} students · {data.counts.lecturers} lecturers</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Verified accounts</span><span className="stat__icon"><Icon name="Verified" size={14} /></span></div><div><div className="stat__value">{data.counts.verified}</div><div className="stat__meta">{data.counts.unverified} awaiting verification</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Open issues</span><span className="stat__icon"><Icon name="Flagged" size={14} /></span></div><div><div className="stat__value">{data.counts.openIssues}</div><div className="stat__meta">Student and lecturer reports</div></div></div>
-        <div className="stat"><div className="stat__top"><span className="stat__label">Classes</span><span className="stat__icon"><Icon name="Course" size={14} /></span></div><div><div className="stat__value">{data.counts.courses}</div><div className="stat__meta">{data.counts.enrollments} total enrolments</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Institutions</span><span className="stat__icon"><Icon name="University" size={14} /></span></div><div><div className="stat__value">{data.tenants.length}</div><div className="stat__meta">{data.counts.courses} classes · {data.counts.enrollments} enrolments</div></div></div>
       </div>
 
       {error && <div className="notice notice--error">{error}</div>}
@@ -137,22 +153,23 @@ export function AdminOverview() {
 
       <section className="card">
         <div className="card__head">
-          <div><div className="card__title">Classes & rosters</div><div className="card__sub">Populate lecturer classes with students</div></div>
-          <Link to="/admin/classes" className="btn btn--small btn--ghost">Manage classes</Link>
+          <div><div className="card__title">Institutions</div><div className="card__sub">Tenant-level adoption, activity and support load</div></div>
+          <Badge tone="neutral" symbol={false}>{data.tenants.length} tenants</Badge>
         </div>
         <div className="table-wrap">
           <table className="data-table">
-            <thead><tr><th>Course</th><th>Lecturer</th><th>Level</th><th>Enrolled</th><th /></tr></thead>
+            <thead><tr><th>Institution</th><th>Users</th><th>Classes</th><th>Sessions</th><th>Open issues</th><th>Last activity</th></tr></thead>
             <tbody>
-              {data.courses.length ? data.courses.map((course) => (
-                <tr key={course.id}>
-                  <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
-                  <td className="muted">{course.lecturerName || "Unassigned"}</td>
-                  <td className="muted">{course.level}</td>
-                  <td><b>{course.enrolled}</b></td>
-                  <td><Link to="/admin/classes" className="btn btn--small">Manage roster</Link></td>
+              {data.tenants.length ? data.tenants.map((tenant) => (
+                <tr key={tenant.id}>
+                  <td><div className="inline" style={{ gap: 9 }}><span className="tenant-mark">{tenant.shortName || tenant.name.slice(0, 2).toUpperCase()}</span><div><b>{tenant.name}</b><div className="tiny muted">{tenant.domain}</div></div></div></td>
+                  <td><b>{tenant.activeUsers}</b><div className="tiny muted">{tenant.students} students · {tenant.lecturers} lecturers</div></td>
+                  <td><b>{tenant.classes}</b></td>
+                  <td><b>{tenant.sessions}</b>{tenant.activeSessions > 0 && <div className="tiny muted">{tenant.activeSessions} live now</div>}</td>
+                  <td>{tenant.openIssues ? <Badge tone="rejected" symbol={false}>{tenant.openIssues}</Badge> : <span className="muted tiny">Clear</span>}</td>
+                  <td className="muted">{tenant.lastActivity ? formatDate(tenant.lastActivity) : "No activity"}</td>
                 </tr>
-              )) : <tr><td colSpan={5}><Empty compact title="No classes yet" icon="Course">Lecturers create classes; you can populate them with students here.</Empty></td></tr>}
+              )) : <tr><td colSpan={6}><Empty compact title="No institutions yet" icon="University">Tenant health appears when institutions are created.</Empty></td></tr>}
             </tbody>
           </table>
         </div>

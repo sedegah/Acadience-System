@@ -4880,3 +4880,17 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
   display: block;
   margin: auto;
 }
+
+.tenant-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #e8efff;
+  color: #2f5fc4;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+}

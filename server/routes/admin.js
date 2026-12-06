@@ -39,6 +39,36 @@ function mapAudit(row) {
   };
 }
 
+function platformTenants(universityId = null) {
+  const now = new Date().toISOString();
+  return all(
+    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.created_at AS createdAt,
+       (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'student' AND u.active = 1) AS students,
+       (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'lecturer' AND u.active = 1) AS lecturers,
+       (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS admins,
+       (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.active = 1) AS activeUsers,
+       (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.verified = 1) AS verifiedUsers,
+       (SELECT COUNT(*) FROM courses c WHERE c.university_id = un.id) AS classes,
+       (SELECT COUNT(*) FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE c.university_id = un.id) AS enrolments,
+       (SELECT COUNT(*) FROM attendance_sessions s WHERE s.university_id = un.id) AS sessions,
+       (SELECT COUNT(*) FROM attendance_sessions s WHERE s.university_id = un.id AND s.status = 'active' AND s.ends_at > ?) AS activeSessions,
+       (SELECT COUNT(*) FROM attendance_records r WHERE r.university_id = un.id) AS records,
+       (SELECT COUNT(*) FROM attendance_records r WHERE r.university_id = un.id AND r.status = 'flagged') AS flagged,
+       (SELECT COUNT(*) FROM attendance_records r WHERE r.university_id = un.id AND r.status IN ('present','late','flagged')) AS accepted,
+       (SELECT COUNT(*) FROM issues i WHERE i.university_id = un.id AND i.status <> 'resolved') AS openIssues,
+       (SELECT MAX(a.created_at) FROM audit_logs a WHERE a.university_id = un.id) AS lastActivity
+     FROM universities un
+     ${universityId ? "WHERE un.id = ?" : ""}
+     ORDER BY un.name`,
+    ...(universityId ? [now, universityId] : [now]),
+  ).map((tenant) => ({
+    ...tenant,
+    attendanceRate: Number(tenant.sessions) && Number(tenant.activeUsers)
+      ? Math.round((Number(tenant.accepted) / Math.max(1, Number(tenant.sessions) * Math.max(1, Number(tenant.students)))) * 100)
+      : 0,
+  }));
+}
+
 adminRouter.get("/admin/overview", (req, res) => {
   const universityId = req.user.university_id;
   const platform = Boolean(req.user.is_platform_admin);
@@ -116,6 +146,7 @@ adminRouter.get("/admin/overview", (req, res) => {
     recentUsers,
     attentionUsers,
     courses: managementCourses,
+    tenants: platformTenants(platform ? null : universityId),
     overview: {
       avgAttendance: report.overallRate,
       flaggedRate: report.flaggedRate,
@@ -747,6 +778,23 @@ adminRouter.get("/admin/courses", (req, res) => {
     schedule: row.schedule,
   }));
   res.json({ courses });
+});
+
+adminRouter.get("/admin/platform", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
+  const tenants = platformTenants(platform ? null : req.user.university_id);
+  const counts = {
+    tenants: tenants.length,
+    users: tenants.reduce((sum, tenant) => sum + Number(tenant.activeUsers || 0), 0),
+    students: tenants.reduce((sum, tenant) => sum + Number(tenant.students || 0), 0),
+    lecturers: tenants.reduce((sum, tenant) => sum + Number(tenant.lecturers || 0), 0),
+    classes: tenants.reduce((sum, tenant) => sum + Number(tenant.classes || 0), 0),
+    sessions: tenants.reduce((sum, tenant) => sum + Number(tenant.sessions || 0), 0),
+    activeSessions: tenants.reduce((sum, tenant) => sum + Number(tenant.activeSessions || 0), 0),
+    flagged: tenants.reduce((sum, tenant) => sum + Number(tenant.flagged || 0), 0),
+    openIssues: tenants.reduce((sum, tenant) => sum + Number(tenant.openIssues || 0), 0),
+  };
+  res.json({ generatedAt: new Date().toISOString(), counts, tenants, platform });
 });
 
 adminRouter.get("/admin/reports", (req, res) => {
