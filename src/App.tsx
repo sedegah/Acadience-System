@@ -55,25 +55,15 @@ function AppTransition() {
 
 function ImpersonationBar() {
   const { user, stopImpersonation } = useAuth();
-  const navigate = useNavigate();
-  const [returning, setReturning] = useState(false);
-
-  useEffect(() => {
-    if (!returning) return;
-    if (user && user.role === "admin" && !user.impersonatedBy) {
-      navigate("/admin", { replace: true });
-    }
-  }, [returning, user, navigate]);
-
   if (!user?.impersonatedBy) return null;
   return (
     <div className="impersonation-bar">
       <span><b>Developer mode</b> · viewing Acadience as {user.fullName} ({user.role})</span>
       <button
         type="button"
-        onClick={async () => {
-          await stopImpersonation();
-          setReturning(true);
+        onClick={() => {
+          stopImpersonation();
+          window.location.assign("/admin");
         }}
       >
         Return to platform admin
@@ -81,7 +71,6 @@ function ImpersonationBar() {
     </div>
   );
 }
-
 function ScrollToTop() {
   const location = useLocation();
   useEffect(() => {
