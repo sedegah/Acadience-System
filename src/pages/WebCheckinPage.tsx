@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { api, ApiError } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
 import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
@@ -38,6 +38,7 @@ function distanceMeters(a: { latitude: number; longitude: number }, b: { latitud
 export function WebCheckinPage() {
   const [searchParams] = useSearchParams();
   const { push } = useToast();
+  const navigate = useNavigate();
   const [token, setToken] = useState(searchParams.get("token") || "");
   const [tokenInput, setTokenInput] = useState(searchParams.get("token") || "");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -132,6 +133,10 @@ export function WebCheckinPage() {
         tone: response.result === "rejected" ? "error" : response.result === "verified" ? "success" : "info",
       });
     } catch (err) {
+      if (err instanceof ApiError && err.code === "DEVICE_ALREADY_USED_QR" && token) {
+        navigate(`/check-in/device?token=${encodeURIComponent(token)}`);
+        return;
+      }
       const message = (err as Error).message;
       setSubmitError(message);
       push({ title: "Could not record attendance", message, tone: "error" });

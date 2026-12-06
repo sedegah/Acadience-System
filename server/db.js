@@ -479,5 +479,11 @@ ensureColumn("users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");
+ensureColumn("attendance_records", "qr_step", "INTEGER");
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_attendance_qr_device
+    ON attendance_records(session_id, qr_step, device_id)
+    WHERE qr_step IS NOT NULL AND device_id IS NOT NULL;
+`);
 
 export const dbFile = doSql ? "durable-object" : dbPath;

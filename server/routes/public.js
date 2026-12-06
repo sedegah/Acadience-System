@@ -11,6 +11,61 @@ import { normalizeDeviceId, readDeviceCookie, rememberDevice } from "../devices.
 
 export const publicRouter = express.Router();
 
+function maskStudent(name, studentId) {
+  const parts = String(name || "Student").trim().split(/\s+/);
+  const displayName = parts.length > 1 ? `${parts[0]} ${parts[1][0]}.` : parts[0];
+  const id = String(studentId || "");
+  return { name: displayName, studentId: id.length > 2 ? `${id.slice(0, -2)}••` : id };
+}
+
+function qrDeviceScan(sessionId, qrStep, deviceId) {
+  return one(
+    `SELECT r.id, r.status, r.checked_in_at, r.device_label, r.qr_step, u.full_name, u.student_id AS roster_student_id
+       FROM attendance_records r JOIN users u ON u.id = r.student_id
+      WHERE r.session_id = ? AND r.qr_step = ? AND r.device_id = ?
+      LIMIT 1`,
+    sessionId,
+    qrStep,
+    deviceId,
+  );
+}
+
+function deviceScanResponse(session, summary, deviceId, qrStep) {
+  const row = qrDeviceScan(session.id, qrStep, deviceId);
+  const refresh = Math.max(5, Number(session.qr_refresh_seconds) || 20);
+  return {
+    used: Boolean(row),
+    qrStep,
+    qr: {
+      step: qrStep,
+      issuedAt: new Date(qrStep * refresh * 1000).toISOString(),
+      expiresAt: new Date((qrStep + 1) * refresh * 1000).toISOString(),
+    },
+    session: {
+      courseCode: summary.courseCode,
+      courseName: summary.courseName,
+      venueName: summary.venueName,
+      startsAt: summary.startsAt,
+      endsAt: summary.endsAt,
+      status: summary.status,
+    },
+    scan: row
+      ? {
+          status: row.status,
+          checkedInAt: row.checked_in_at,
+          deviceLabel: row.device_label || "This device",
+          student: maskStudent(row.full_name, row.roster_student_id),
+        }
+      : null,
+  };
+}
+
+function isQrDeviceUniqueError(error) {
+  const message = String(error?.message || "");
+  return message.includes("attendance_records.session_id, attendance_records.qr_step, attendance_records.device_id") || message.includes("ux_attendance_qr_device");
+}
+
+
 function safeCheckIn(handler) {
   return (req, res) => {
     try { return handler(req, res); }
@@ -38,6 +93,16 @@ function findSession(token) {
   const check = verifyQrToken(token, session);
   return { session, check, parsed };
 }
+
+publicRouter.get("/public/check-in/device-status", (req, res) => {
+  const token = String(req.query.token || "").trim();
+  const found = findSession(token);
+  if (found.error) return res.status(400).json({ error: found.error, code: "INVALID_TOKEN" });
+  const deviceId = readDeviceCookie(req) || normalizeDeviceId(req.query.deviceId);
+  if (!deviceId) return res.status(400).json({ error: "This browser could not be identified.", code: "DEVICE_REQUIRED" });
+  const summary = getSession(found.session.id);
+  return res.json(deviceScanResponse(found.session, summary, deviceId, found.parsed.step));
+});
 
 function demoLocations(session, policy) {
   return {
@@ -223,6 +288,17 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
     ]);
   }
 
+  const qrStep = found.parsed.step;
+  const deviceAlreadyUsed = qrDeviceScan(session.id, qrStep, deviceId);
+  if (deviceAlreadyUsed) {
+    return res.status(409).json({
+      error: "This device has already scanned this QR code. Wait for the lecturer's next code before trying again.",
+      code: "DEVICE_ALREADY_USED_QR",
+      ...deviceScanResponse(session, summary, deviceId, qrStep),
+    });
+  }
+  const binding = { ok: true, label: "One check-in per QR code per device" };
+
   const duplicate = one(
     "SELECT * FROM attendance_records WHERE session_id = ? AND student_id = ? AND status IN ('present','late','flagged')",
     session.id,
@@ -246,19 +322,6 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
   }
 
   const policy = getPolicies(session.university_id);
-  const deviceAlreadyUsed = one(
-    "SELECT id FROM attendance_records WHERE session_id = ? AND device_id = ? AND status IN ('present','late','flagged') LIMIT 1",
-    session.id,
-    deviceId,
-  );
-  if (deviceAlreadyUsed) {
-    return res.status(409).json({
-      error: "This device has already checked in to this session. Each device can record one attendance scan per session.",
-      code: "DEVICE_ALREADY_CHECKED_IN",
-      session: summary,
-    });
-  }
-  const binding = { ok: true, label: "One check-in per device for this session" };
   const distance = haversineMeters(
     { latitude: session.latitude, longitude: session.longitude },
     { latitude, longitude },
@@ -273,23 +336,36 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
 
   if (location.status === "rejected" || location.outside) {
     const reason = `Web check-in · ${location.reason}`;
-    const result = run(
-      `INSERT INTO attendance_records
-        (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, ip, user_agent)
-       VALUES (?, ?, ?, 'rejected', 'rejected', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-      session.id,
-      student.id,
-      session.university_id,
-      latitude,
-      longitude,
-      accuracy,
-      distance,
-      reason,
-      deviceId,
-      deviceLabel,
-      clientIp(req),
-      String(req.headers["user-agent"] || "").slice(0, 300),
-    );
+    let result;
+    try {
+      result = run(
+        `INSERT INTO attendance_records
+          (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, qr_step, ip, user_agent)
+         VALUES (?, ?, ?, 'rejected', 'rejected', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
+        session.id,
+        student.id,
+        session.university_id,
+        latitude,
+        longitude,
+        accuracy,
+        distance,
+        reason,
+        deviceId,
+        deviceLabel,
+        qrStep,
+        clientIp(req),
+        String(req.headers["user-agent"] || "").slice(0, 300),
+      );
+    } catch (error) {
+      if (isQrDeviceUniqueError(error)) {
+        return res.status(409).json({
+          error: "This device has already scanned this QR code. Wait for the lecturer's next code before trying again.",
+          code: "DEVICE_ALREADY_USED_QR",
+          ...deviceScanResponse(session, summary, deviceId, qrStep),
+        });
+      }
+      throw error;
+    }
     broadcast(session.id, "attendance.rejected", {
       recordId: Number(result.lastInsertRowid),
       studentName: student.full_name,
@@ -330,25 +406,38 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
     25,
     20 + 20 + (location.accuracy == null ? 0 : location.accuracy <= policy.min_gps_accuracy_m ? 12 : 6) + 8,
   );
-  const insert = run(
-    `INSERT INTO attendance_records
-      (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, ip, user_agent)
-     VALUES (?, ?, ?, ?, 'verified', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    session.id,
-    student.id,
-    session.university_id,
-    late ? "late" : "present",
-    latitude,
-    longitude,
-    accuracy,
-    distance,
-    reasonParts.join(" · "),
-    integrity,
-    deviceId,
-    deviceLabel,
-    clientIp(req),
-    String(req.headers["user-agent"] || "").slice(0, 300),
-  );
+  let insert;
+  try {
+    insert = run(
+      `INSERT INTO attendance_records
+        (session_id, student_id, university_id, status, verification, latitude, longitude, accuracy_m, distance_m, reason, integrity_score, device_id, device_label, qr_step, ip, user_agent)
+       VALUES (?, ?, ?, ?, 'verified', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      session.id,
+      student.id,
+      session.university_id,
+      late ? "late" : "present",
+      latitude,
+      longitude,
+      accuracy,
+      distance,
+      reasonParts.join(" · "),
+      integrity,
+      deviceId,
+      deviceLabel,
+      qrStep,
+      clientIp(req),
+      String(req.headers["user-agent"] || "").slice(0, 300),
+    );
+  } catch (error) {
+    if (isQrDeviceUniqueError(error)) {
+      return res.status(409).json({
+        error: "This device has already scanned this QR code. Wait for the lecturer's next code before trying again.",
+        code: "DEVICE_ALREADY_USED_QR",
+        ...deviceScanResponse(session, summary, deviceId, qrStep),
+      });
+    }
+    throw error;
+  }
   const recordId = Number(insert.lastInsertRowid);
   try {
   audit({
