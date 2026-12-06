@@ -625,7 +625,7 @@ export function CourseDetail() {
             <input
               id="student-query"
               className="input"
-              placeholder="student@meridian.edu or 22237205"
+              placeholder="student@acadience.edu or 22237205"
               value={studentQuery}
               onChange={(event) => setStudentQuery(event.target.value)}
               required
@@ -685,7 +685,7 @@ export function CourseDetail() {
             <textarea
               id="csv-text"
               className="textarea"
-              placeholder={"student_id,email,name\n22237205,student@meridian.edu,Kwame Boateng"}
+              placeholder={"student_id,email,name\n22237205,student@acadience.edu,Kwame Boateng"}
               value={csv}
               onChange={(event) => {
                 setCsv(event.target.value);

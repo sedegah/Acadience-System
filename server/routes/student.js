@@ -471,27 +471,21 @@ studentRouter.post("/student/check-in", (req, res) => {
     flagUncertain: Boolean(policy.flag_uncertain_gps),
   });
 
-  let device = null;
-  let deviceMismatch = false;
-  let deviceDetail = "Not bound";
-  if (deviceId) {
-    device = one("SELECT * FROM devices WHERE user_id = ? AND device_id = ?", req.user.id, deviceId);
-    if (!device) {
-      const registered = one("SELECT * FROM devices WHERE user_id = ? ORDER BY created_at LIMIT 1", req.user.id);
-      if (!registered) {
-        run("INSERT INTO devices (user_id, device_id, label) VALUES (?, ?, ?)", req.user.id, deviceId, deviceLabel);
-        deviceDetail = "Registered on this check-in";
-      } else if (policy.device_binding) {
-        deviceMismatch = true;
-        deviceDetail = `Different from ${registered.label}`;
-      }
-    } else {
-      run("UPDATE devices SET last_seen_at = ? WHERE id = ?", new Date().toISOString(), device.id);
-      deviceDetail = "Matched registered device";
-    }
-  } else if (policy.device_binding) {
-    deviceDetail = "Device identifier missing";
+  if (!deviceId) {
+    return res.status(400).json({ error: "Device identification is required for check-in.", code: "DEVICE_REQUIRED" });
   }
+  const deviceAlreadyUsed = one(
+    "SELECT id FROM attendance_records WHERE session_id = ? AND device_id = ? AND status IN ('present','late','flagged') LIMIT 1",
+    session.id,
+    deviceId,
+  );
+  if (deviceAlreadyUsed) {
+    return res.status(409).json({
+      error: "This device has already checked in to this session. Each device can record one attendance scan per session.",
+      code: "DEVICE_ALREADY_CHECKED_IN",
+    });
+  }
+  const deviceDetail = "One check-in per device for this session";
 
   const checks = [
     {
@@ -536,8 +530,8 @@ studentRouter.post("/student/check-in", (req, res) => {
     },
     {
       key: "device",
-      label: "Device binding",
-      status: deviceMismatch ? "warning" : "valid",
+      label: "Device check",
+      status: "valid",
       detail: deviceDetail,
     },
   ];

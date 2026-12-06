@@ -124,7 +124,7 @@ export function StudentProfilePage() {
               </p>
               <div className="inline" style={{ gap: 6, marginTop: 7 }}>
                 <Badge tone={data.policy.deviceBinding ? "verified" : "neutral"} symbol={false}>
-                  {data.policy.deviceBinding ? "Device binding on" : "Binding optional"}
+                  Multiple devices allowed
                 </Badge>
                 <span className="tiny muted">{device.deviceId.slice(0, 8)}…</span>
               </div>

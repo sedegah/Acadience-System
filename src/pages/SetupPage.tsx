@@ -81,11 +81,11 @@ export function SetupPage() {
             <div className="form-grid">
               <div className="field span-2">
                 <label htmlFor="setup-institution">Institution name</label>
-                <input id="setup-institution" className="input" placeholder="Meridian University" value={form.institutionName} onChange={(event) => update("institutionName", event.target.value)} required />
+                <input id="setup-institution" className="input" placeholder="Acadience University" value={form.institutionName} onChange={(event) => update("institutionName", event.target.value)} required />
               </div>
               <div className="field">
                 <label htmlFor="setup-domain">Email domain</label>
-                <input id="setup-domain" className="input" placeholder="meridian.edu" value={form.domain} onChange={(event) => update("domain", event.target.value)} required />
+                <input id="setup-domain" className="input" placeholder="acadience.edu" value={form.domain} onChange={(event) => update("domain", event.target.value)} required />
                 <span className="field__hint">Student and staff accounts must use this domain.</span>
               </div>
               <div className="field">
@@ -102,7 +102,7 @@ export function SetupPage() {
               </div>
               <div className="field span-2">
                 <label htmlFor="setup-email">Administrator email</label>
-                <input id="setup-email" className="input" type="email" placeholder="admin@meridian.edu" value={form.email} onChange={(event) => update("email", event.target.value)} required />
+                <input id="setup-email" className="input" type="email" placeholder="admin@acadience.edu" value={form.email} onChange={(event) => update("email", event.target.value)} required />
               </div>
               <div className="field span-2">
                 <label htmlFor="setup-password">Administrator password</label>

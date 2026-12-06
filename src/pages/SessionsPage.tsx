@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Session } from "../types";
-import { Badge, Button, Empty, LoadingBlock, PageHeader, StatusBadge } from "../components/ui";
+import { Badge, Button, Empty, LoadingBlock, PageHeader, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { formatDate, formatTime, groupByDate } from "../lib/utils";
 
 export function SessionsPage() {
   const navigate = useNavigate();
+  const { push } = useToast();
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "active" | "ended">("all");
@@ -41,6 +42,17 @@ export function SessionsPage() {
   const activeCount = sessions?.filter((session) => session.status === "active").length || 0;
   const totalAccepted = sessions?.reduce((sum, session) => sum + session.accepted, 0) || 0;
   const flagged = sessions?.reduce((sum, session) => sum + session.flagged, 0) || 0;
+
+  const deleteSession = async (session: Session) => {
+    if (!window.confirm(`Delete the ${session.courseCode} session from ${formatDate(session.startsAt)}? This removes its attendance records and cannot be undone.`)) return;
+    try {
+      await api(`/lecturer/sessions/${session.id}/delete`, { method: "POST" });
+      push({ title: "Session deleted", message: `${session.courseCode} and its records were removed.`, tone: "success" });
+      load();
+    } catch (err) {
+      push({ title: "Could not delete session", message: (err as Error).message, tone: "error" });
+    }
+  };
 
   return (
     <div className="page">
@@ -135,6 +147,7 @@ export function SessionsPage() {
                       ) : (
                         <Link className="btn btn--small" to={`/lecturer/sessions/${session.id}/review`}>View review</Link>
                       )}
+                      <Button size="small" onClick={() => deleteSession(session)}>Delete</Button>
                     </div>
                   </article>
                 ))}

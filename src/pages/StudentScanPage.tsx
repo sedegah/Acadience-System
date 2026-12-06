@@ -131,23 +131,6 @@ export function StudentScanPage() {
     }
   };
 
-  const chooseDemo = (kind: "inside" | "weak" | "outside") => {
-    if (!preview) return;
-    const spot = preview.demoLocations[kind];
-    setLocationError(null);
-    setCoords({ ...spot, source: kind });
-    push({
-      title: "Demo location selected",
-      message:
-        kind === "inside"
-          ? "Simulating a precise reading inside the geofence."
-          : kind === "weak"
-            ? "Simulating a weak GPS reading inside the venue."
-            : "Simulating a scan from outside the geofence.",
-      tone: "info",
-    });
-  };
-
   const submit = async () => {
     if (!preview || !coords) return;
     setSubmitting(true);
@@ -422,11 +405,7 @@ export function StudentScanPage() {
                     <div>
                       <div className="eyebrow">Your location</div>
                       <b style={{ fontSize: 12, display: "block", marginTop: 3 }}>
-                        {coords
-                          ? coords.source === "gps"
-                            ? `GPS ±${coords.accuracy} m`
-                            : `Demo · ${coords.source}`
-                          : "Not captured yet"}
+                        {coords ? `GPS ±${coords.accuracy} m` : "Not captured yet"}
                       </b>
                       {coords && approximateDistance != null && (
                         <span className="tiny muted">{approximateDistance} m from venue centre</span>
@@ -452,23 +431,6 @@ export function StudentScanPage() {
 
                   {locationError && <div className="camera-error" style={{ marginTop: 9 }}>{locationError}</div>}
 
-                  <div className="demo-locations">
-                    <div className="demo-locations__title">
-                      <span>Demo locations</span>
-                      <span>for testing this flow</span>
-                    </div>
-                    <div className="demo-locations__grid">
-                      <button onClick={() => chooseDemo("inside")} className={coords?.source === "inside" ? "is-selected" : ""}>
-                        <Icon name="Verified" size={13} /> At venue
-                      </button>
-                      <button onClick={() => chooseDemo("weak")} className={coords?.source === "weak" ? "is-selected" : ""}>
-                        <Icon name="Flagged" size={13} /> Weak GPS
-                      </button>
-                      <button onClick={() => chooseDemo("outside")} className={coords?.source === "outside" ? "is-selected" : ""}>
-                        <Icon name="Rejected" size={13} /> Outside
-                      </button>
-                    </div>
-                  </div>
                 </div>
 
                 <div className="phone-card" style={{ padding: 11 }}>

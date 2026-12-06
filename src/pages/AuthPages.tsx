@@ -74,7 +74,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
         <div className="auth-panel__inner">
           <div className="auth-panel__top">
             <Logo variant="dark" size={30} />
-            <span className="auth-brand__badge">MU workspace</span>
+            <span className="auth-brand__badge">Acadience workspace</span>
           </div>
           {children}
         </div>

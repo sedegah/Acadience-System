@@ -59,10 +59,10 @@ function seed() {
   const password = hashPassword(DEMO_PASSWORD);
   const university = run(
     "INSERT INTO universities (name, short_name, slug, domain) VALUES (?, ?, ?, ?)",
-    "Meridian University",
-    "MU",
-    "meridian",
-    "meridian.edu",
+    "Acadience University",
+    "ACU",
+    "acadience",
+    "acadience.edu",
   );
   const universityId = Number(university.lastInsertRowid);
 
@@ -103,7 +103,7 @@ function seed() {
   const adminId = user({
     role: "admin",
     departmentId: null,
-    email: "admin@meridian.edu",
+    email: "admin@acadience.edu",
     fullName: "Nana Adjei",
     staffId: null,
     title: "Registrar",
@@ -112,27 +112,27 @@ function seed() {
   const amaraId = user({
     role: "lecturer",
     departmentId: departmentRows.CS,
-    email: "lecturer@meridian.edu",
+    email: "lecturer@acadience.edu",
     fullName: "Amara Mensah",
-    staffId: "MU-L-2041",
+    staffId: "ACU-L-2041",
     title: "Dr.",
     avatarColor: "#0E1B2E",
   });
   const danielId = user({
     role: "lecturer",
     departmentId: departmentRows.BUS,
-    email: "daniel.owusu@meridian.edu",
+    email: "daniel.owusu@acadience.edu",
     fullName: "Daniel Owusu",
-    staffId: "MU-L-1987",
+    staffId: "ACU-L-1987",
     title: "Prof.",
     avatarColor: "#0E1B2E",
   });
   const farahId = user({
     role: "lecturer",
     departmentId: departmentRows.MTH,
-    email: "farah.nazari@meridian.edu",
+    email: "farah.nazari@acadience.edu",
     fullName: "Farah Nazari",
-    staffId: "MU-L-2210",
+    staffId: "ACU-L-2210",
     title: "Dr.",
     avatarColor: "#0E1B2E",
   });
@@ -142,8 +142,8 @@ function seed() {
     const [name, studentId, , color] = STUDENT_PROFILES[i];
     const email =
       i === 0
-        ? "student@meridian.edu"
-        : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@meridian.edu`;
+        ? "student@acadience.edu"
+        : `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@acadience.edu`;
     studentIds.push(
       user({
         role: "student",

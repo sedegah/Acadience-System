@@ -12,7 +12,7 @@ Acadience is a smart attendance platform for universities. It turns a simple QR 
 - Creates a unique, rotating check-in code for every attendance session.
 - Verifies that a student is enrolled before accepting a check-in.
 - Uses location to confirm the student is at the venue.
-- Ensures one student account cannot be shared across multiple devices.
+- Limits each device to one check-in per session.
 - Lets lecturers review uncertain, flagged or rejected check-ins.
 - Keeps an audit trail of every attendance decision.
 - Supports PDF, Word, Excel and CSV roster imports.

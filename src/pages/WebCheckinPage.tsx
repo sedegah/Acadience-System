@@ -98,12 +98,6 @@ export function WebCheckinPage() {
     }
   };
 
-  const chooseDemo = (kind: "inside" | "weak" | "outside") => {
-    if (!preview) return;
-    setCoords({ ...preview.demoLocations[kind], source: kind });
-    setLocationError(null);
-  };
-
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!preview || !coords) return;
@@ -353,15 +347,7 @@ export function WebCheckinPage() {
                     <p className="tiny muted" style={{ lineHeight: 1.5 }}>
                       Allow precise location. If you are outside the geofence, the check-in will be rejected and you can try again closer to the room.
                     </p>
-                    <div className="webcheck-demo">
-                      <div className="eyebrow">Demo locations</div>
-                      <div className="demo-locations__grid" style={{ marginTop: 7 }}>
-                        <button type="button" onClick={() => chooseDemo("inside")} className={coords?.source === "inside" ? "is-selected" : ""}>At venue</button>
-                        <button type="button" onClick={() => chooseDemo("weak")} className={coords?.source === "weak" ? "is-selected" : ""}>Weak GPS</button>
-                        <button type="button" onClick={() => chooseDemo("outside")} className={coords?.source === "outside" ? "is-selected" : ""}>Outside</button>
-                      </div>
                     </div>
-                  </div>
                 </div>
 
                 {locationError && <div className="notice notice--error">{locationError}</div>}
@@ -391,8 +377,8 @@ export function WebCheckinPage() {
             </p>
           </div>
           <div className="webcheck-aside__card">
-            <div className="eyebrow">Device lock</div>
-            <h3>One student per device</h3>
+            <div className="eyebrow">Device check</div>
+            <h3>One scan per device</h3>
             <p>
               A device that has already checked in or signed in as another student cannot be used for a second
               account. This is how Acadience deters shared-device proxy attendance.

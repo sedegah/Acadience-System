@@ -183,7 +183,7 @@ export function AdminUserDetailPage() {
             {detail.courses.length ? detail.courses.map((course) => (
               <div className="kv" key={course.id}><span><b>{course.code}</b> · {course.name}</span><b>{user.role === "student" ? `${course.attended || 0} attended` : `Level ${course.level}`}</b></div>
             )) : <p className="tiny muted">No classes yet.</p>}
-            <div className="notice notice--plain"><Icon name="Geofence" size={15} /><span>Device binding: {detail.devices[0]?.label || "No device linked"}.</span></div>
+            <div className="notice notice--plain"><Icon name="Geofence" size={15} /><span>Latest check-in device: {detail.devices[0]?.label || "No check-in device yet"}.</span></div>
           </div>
         </section>
       </div>

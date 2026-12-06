@@ -5,7 +5,7 @@ import { haversineMeters, classifyLocation } from "../geo.js";
 import { parseQrToken, verifyQrToken } from "../qr.js";
 import { getSession, getSessionRow } from "../services.js";
 import { broadcast } from "../events.js";
-import { normalizeDeviceId, resolveStudentDevice } from "../devices.js";
+import { normalizeDeviceId } from "../devices.js";
 
 export const publicRouter = express.Router();
 
@@ -166,25 +166,19 @@ publicRouter.post("/public/check-in", (req, res) => {
   }
 
   const policy = getPolicies(session.university_id);
-  const binding = resolveStudentDevice({
-    userId: student.id,
+  const deviceAlreadyUsed = one(
+    "SELECT id FROM attendance_records WHERE session_id = ? AND device_id = ? AND status IN ('present','late','flagged') LIMIT 1",
+    session.id,
     deviceId,
-    label: deviceLabel,
-    deviceBinding: Boolean(policy.device_binding),
-  });
-  if (!binding.ok) {
+  );
+  if (deviceAlreadyUsed) {
     return res.status(409).json({
-      error: binding.message,
-      code: binding.code,
-      deviceBlocked: true,
+      error: "This device has already checked in to this session. Each device can record one attendance scan per session.",
+      code: "DEVICE_ALREADY_CHECKED_IN",
       session: summary,
     });
   }
-
-  const distance = haversineMeters(
-    { latitude: session.latitude, longitude: session.longitude },
-    { latitude, longitude },
-  );
+  const binding = { ok: true, label: "One check-in per device for this session" };
   const location = classifyLocation({
     distance,
     radius: session.radius_m,
@@ -369,9 +363,9 @@ function buildChecks({ student, location, policy, deviceDetail, web }) {
     },
     {
       key: "device",
-      label: "Device lock",
+      label: "Device check",
       status: "valid",
-      detail: deviceDetail || "Device linked to this student only",
+      detail: deviceDetail || "One check-in per device for this session",
     },
     {
       key: "review",

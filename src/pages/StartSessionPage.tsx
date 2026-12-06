@@ -20,7 +20,7 @@ export function StartSessionPage() {
   const [coords, setCoords] = useState<{ latitude: number; longitude: number; accuracy: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [radius, setRadius] = useState(user?.policies?.defaultRadiusM || 50);
+  const [radius, setRadius] = useState(user?.policies?.defaultRadiusM || 250);
   const [duration, setDuration] = useState(60);
   const [lateAfter, setLateAfter] = useState(user?.policies?.lateWindowMin || 10);
   const [refresh, setRefresh] = useState(user?.policies?.qrRefreshSeconds || 600);
@@ -258,5 +258,6 @@ export function StartSessionPage() {
     </div>
   );
 }
+
 
 

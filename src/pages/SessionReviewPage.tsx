@@ -386,7 +386,7 @@ function buildChecks(
       tone: "is-valid",
     },
     {
-      label: "Device binding",
+      label: "Device check",
       detail: record.deviceLabel || "No device recorded",
       tone: policy.deviceBinding && deviceIssue ? "is-warning" : "is-valid",
     },

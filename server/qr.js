@@ -49,10 +49,10 @@ export function verifyQrToken(token, session, now = Date.now()) {
   }
   const refresh = Math.max(5, Number(session.qr_refresh_seconds) || 20);
   const current = currentStep(refresh, now);
-  if (parsed.step > current) {
+  if (parsed.step > current + 1) {
     return { ok: false, code: "INVALID_TOKEN", message: "This code is not valid yet." };
   }
-  if (parsed.step < current - 1) {
+  if (parsed.step < current - 2) {
     return {
       ok: false,
       code: "TOKEN_EXPIRED",

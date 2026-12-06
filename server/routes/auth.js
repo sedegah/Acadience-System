@@ -13,7 +13,6 @@ import {
   userFromRefreshToken,
   requestDeviceId,
 } from "../auth.js";
-import { resolveStudentDevice, studentDeviceIsValid } from "../devices.js";
 import { seedDepartments } from "../departments.js";
 
 export const authRouter = express.Router();
@@ -177,31 +176,6 @@ authRouter.post("/auth/login", (req, res) => {
       code: "ROLE_MISMATCH",
     });
   }
-  if (user.role === "student") {
-    const policy = getPolicies(user.university_id);
-    const binding = resolveStudentDevice({
-      userId: user.id,
-      deviceId,
-      label: req.body?.deviceLabel,
-      deviceBinding: Boolean(policy.device_binding),
-    });
-    if (!binding.ok) {
-      audit({
-        universityId: user.university_id,
-        actorId: user.id,
-        actorName: user.full_name,
-        action: "auth.device_blocked",
-        entityType: "device",
-        entityId: deviceId,
-        details: { code: binding.code },
-        ip: clientIp(req),
-      });
-      return res.status(binding.code === "DEVICE_IN_USE" ? 409 : 403).json({
-        error: binding.message,
-        code: binding.code,
-      });
-    }
-  }
   const tokens = setAuthCookies(res, user, deviceId);
   audit({
     universityId: user.university_id,
@@ -226,13 +200,6 @@ authRouter.post("/auth/refresh", (req, res) => {
   if (!user || !deviceId) {
     clearSessionCookie(res);
     return res.status(401).json({ error: "Your refresh token is invalid or has expired.", code: "REFRESH_EXPIRED" });
-  }
-  if (user.role === "student" && !studentDeviceIsValid(user.id, deviceId)) {
-    clearSessionCookie(res);
-    return res.status(403).json({
-      error: "This device is no longer linked to your student account. Sign in again or ask your administrator to reset the device.",
-      code: "DEVICE_UNLINKED",
-    });
   }
   const tokens = setAuthCookies(res, user, deviceId);
   res.json({ user: profileResponse(user), ...tokens });
@@ -407,13 +374,6 @@ authRouter.post("/auth/verify-registration", (req, res) => {
   if (!deviceId) {
     return res.status(400).json({ error: "Device identification is required to create an account.", code: "DEVICE_REQUIRED" });
   }
-  const deviceOwner = one("SELECT user_id FROM devices WHERE device_id = ?", deviceId);
-  if (deviceOwner) {
-    return res.status(409).json({
-      error: "This device is already linked to another Acadience student account.",
-      code: "DEVICE_IN_USE",
-    });
-  }
   if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", payload.email)) {
     return res.status(409).json({ error: "An account already exists for this email." });
   }
@@ -440,17 +400,6 @@ authRouter.post("/auth/verify-registration", (req, res) => {
       WHERE u.id = ?`,
     userId,
   );
-  if (payload.role === "student") {
-    const binding = resolveStudentDevice({
-      userId,
-      deviceId,
-      label: req.body?.deviceLabel,
-      deviceBinding: Boolean(getPolicies(payload.universityId).device_binding),
-    });
-    if (!binding.ok) {
-      return res.status(409).json({ error: binding.message, code: binding.code });
-    }
-  }
   const tokens = setAuthCookies(res, user, deviceId);
   audit({
     universityId: payload.universityId,
@@ -479,31 +428,6 @@ authRouter.post("/auth/device", requireAuth, (req, res) => {
   const deviceId = requestDeviceId(req);
   const label = String(req.body?.label || "This browser").trim().slice(0, 80);
   if (!deviceId) return res.status(400).json({ error: "A device identifier is required." });
-  if (req.user.role !== "student") {
-    return res.json({ ok: true, device: { deviceId, label } });
-  }
-  const policy = getPolicies(req.user.university_id);
-  const binding = resolveStudentDevice({
-    userId: req.user.id,
-    deviceId,
-    label,
-    deviceBinding: Boolean(policy.device_binding),
-  });
-  if (!binding.ok) {
-    return res.status(409).json({ error: binding.message, code: binding.code });
-  }
-  {
-    audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
-      action: "device.registered",
-      entityType: "device",
-      entityId: deviceId,
-      details: { label },
-      ip: clientIp(req),
-    });
-  }
   res.json({ ok: true, device: { deviceId, label } });
 });
 

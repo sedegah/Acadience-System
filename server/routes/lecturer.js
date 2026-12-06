@@ -643,6 +643,26 @@ lecturerRouter.get("/lecturer/sessions/:id/stream", (req, res) => {
   addStream(owned.id, res);
 });
 
+lecturerRouter.post("/lecturer/sessions/:id/delete", (req, res) => {
+  const owned = ensureSession(req, res);
+  if (!owned) return;
+  const records = Number(one("SELECT COUNT(*) AS count FROM attendance_records WHERE session_id = ?", owned.id).count || 0);
+  run("DELETE FROM attendance_records WHERE session_id = ?", owned.id);
+  run("DELETE FROM notifications WHERE entity_type = 'session' AND entity_id = ?", owned.id);
+  run("DELETE FROM attendance_sessions WHERE id = ? AND lecturer_id = ?", owned.id, req.user.id);
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "session.deleted",
+    entityType: "attendance_session",
+    entityId: owned.id,
+    details: { course: owned.course_code, records },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, recordsDeleted: records });
+});
+
 lecturerRouter.get("/lecturer/reports", (req, res) => {
   const policy = getPolicies(req.user.university_id);
   const data = reportFor({
