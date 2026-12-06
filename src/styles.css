@@ -5170,3 +5170,26 @@ html.landing-scroll body::-webkit-scrollbar {
   margin-top: 16px;
   padding: 12px;
 }
+
+/* Continuous, edge-faded landing ticker */
+.landing-ticker {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+}
+.landing .landing-ticker__track {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  padding: 0;
+  animation: landingMarquee 34s linear infinite;
+  will-change: transform;
+}
+.landing .landing-ticker__track span {
+  padding: 0 8px 0 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
