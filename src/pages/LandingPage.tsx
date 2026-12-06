@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
 import { Icon } from "../components/Icon";
@@ -19,12 +20,17 @@ const steps = [
 ];
 
 export function LandingPage() {
+  useEffect(() => {
+    document.documentElement.classList.add("landing-scroll");
+    return () => document.documentElement.classList.remove("landing-scroll");
+  }, []);
+
   return (
     <div className="landing">
       <header className="landing-header">
         <div className="landing-wrap landing-nav">
           <Link to="/" className="landing-brand" aria-label="Acadience home">
-            <BrandMark size={36} variant="light" />
+            <BrandMark size={36} variant="dark" />
             <span>ACADIENCE</span>
           </Link>
           <nav className="landing-links" aria-label="Landing navigation">
@@ -207,7 +213,7 @@ export function LandingPage() {
         <div className="landing-wrap">
           <div className="landing-footer__top">
             <div className="landing-footer__brand">
-              <div className="landing-brand"><BrandMark size={34} variant="light" /><span>ACADIENCE</span></div>
+              <div className="landing-brand"><BrandMark size={34} variant="dark" /><span>ACADIENCE</span></div>
               <p>Attendance, intelligently verified.</p>
               <small>Built for universities, colleges and independent lecturers.</small>
             </div>
