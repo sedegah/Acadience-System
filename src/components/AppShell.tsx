@@ -162,12 +162,6 @@ export function AppShell({ role }: { role: Role }) {
               <span className="dot" />
               2026/27 · Semester 1
             </span>
-            {role !== "admin" && (
-              <span className="topbar__chip">
-                <Icon name="Integrity" size={13} />
-                Verification online
-              </span>
-            )}
             <span className="topbar__chip" style={{ paddingRight: 9 }}>
               <Avatar name={user?.fullName || "User"} color={user?.avatarColor} size="sm" />
               <span style={{ marginRight: 2 }}>{user?.fullName.split(" ")[0]}</span>

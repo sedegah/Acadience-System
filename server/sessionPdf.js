@@ -86,7 +86,7 @@ function drawMeta(doc, stream, session, lecturerName) {
   ];
   const cellWidth = (PAGE_W - 96) / cells.length;
   cells.forEach(([name, value], index) => {
-    const x = 56 + index * cellWidth;
+    const x = 58 + index * cellWidth;
     doc.write(stream, x, top - 22, name, 7, { bold: true, color: COLORS.muted });
     doc.write(stream, x, top - 42, value, 9, { bold: true, color: COLORS.ink });
     if (index < cells.length - 1) doc.rule(stream, x + cellWidth - 10, top - 22, x + cellWidth - 10, top - 58, COLORS.line);
@@ -212,4 +212,5 @@ export function buildAttendancePdf({ session, course, records, absentees = [], l
   output += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
   return Buffer.from(output, "latin1");
 }
+
 

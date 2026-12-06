@@ -4827,7 +4827,7 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
 .attendance-report-title { margin-top: 26px; }
 .attendance-report-title h2 { margin: 0 0 4px; color: #fff; font-size: 28px; letter-spacing: -0.03em; }
 .attendance-report-title p { margin: 0; color: #b9c8de; font-size: 12px; }
-.attendance-report-meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 24px 32px 0; padding: 16px 18px; background: #f4f7fc; border-radius: 9px; border-left: 4px solid #2f5fc4; }
+.attendance-report-meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 24px 32px 0; padding: 16px 20px; background: #f4f7fc; border-radius: 9px; }
 .attendance-report-meta div { padding: 0 12px; border-right: 1px solid #dfe7f5; min-width: 0; }
 .attendance-report-meta div:first-child { padding-left: 0; }
 .attendance-report-meta div:last-child { border-right: 0; padding-right: 0; }
@@ -4866,3 +4866,4 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
   .attendance-report-head__meta b { font-size: 10px; }
   .attendance-report-title h2 { font-size: 23px; }
 }
+
