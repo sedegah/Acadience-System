@@ -111,13 +111,15 @@ export function AttendanceReportPage() {
 
       <article className="attendance-report-sheet">
         <header className="attendance-report-head">
-          <div className="attendance-report-brand">
-            <img src="/brand/acadience-mark-white.png" alt="" />
-            <div><b>Acadience</b><span>Attendance, intelligently verified.</span></div>
-          </div>
-          <div className="attendance-report-head__meta">
-            <span>ATTENDANCE</span>
-            <b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</b>
+          <div className="attendance-report-head__top">
+            <div className="attendance-report-brand">
+              <img src="/brand/acadience-mark-white.png" alt="" />
+              <div><b>Acadience</b><span>Attendance, intelligently verified.</span></div>
+            </div>
+            <div className="attendance-report-head__meta">
+              <span>ATTENDANCE</span>
+              <b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</b>
+            </div>
           </div>
           <div className="attendance-report-title">
             <h2>Attendance report</h2>
@@ -147,20 +149,22 @@ export function AttendanceReportPage() {
           ))}
         </div>
 
-        <table className="attendance-report-table">
-          <thead><tr><th>Student</th><th>Student ID</th><th>Status</th><th>Check-in</th></tr></thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={`${row.id}-${index}`}>
-                <td><b>{row.name}</b></td>
-                <td>{row.id || "—"}</td>
-                <td><span className={`attendance-report-status is-${row.status}`}>{row.status}</span></td>
-                <td>{row.checkedInAt ? new Date(row.checkedInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
-              </tr>
-            ))}
-            {!rows.length && <tr><td colSpan={4}>No attendance records for this session.</td></tr>}
-          </tbody>
-        </table>
+        <div className="attendance-report-table-wrap">
+          <table className="attendance-report-table">
+            <thead><tr><th>Student</th><th>Student ID</th><th>Status</th><th>Check-in</th></tr></thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={`${row.id}-${index}`}>
+                  <td><b>{row.name}</b></td>
+                  <td>{row.id || "—"}</td>
+                  <td><span className={`attendance-report-status is-${row.status}`}>{row.status}</span></td>
+                  <td>{row.checkedInAt ? new Date(row.checkedInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+                </tr>
+              ))}
+              {!rows.length && <tr><td colSpan={4}>No attendance records for this session.</td></tr>}
+            </tbody>
+          </table>
+        </div>
 
         <footer className="attendance-report-foot">
           <span>Acadience · Attendance, intelligently verified.</span>

@@ -205,7 +205,7 @@ export function StartSessionPage() {
                 <p>Rotating QR · active session · course enrolment · GPS distance to your location · one accepted record per student.</p>
               </div>
 
-              <div className="inline--between" style={{ gap: 8 }}>
+              <div className="inline--between" style={{ gap: 8, flexWrap: "wrap" }}>
                 <Button type="button" onClick={() => navigate(-1)}>Cancel</Button>
                 <Button type="submit" variant="primary" size="big" loading={starting} disabled={!coords} icon="Scan QR">
                   Start & generate QR

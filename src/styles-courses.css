@@ -217,5 +217,21 @@
   }
   .course-tile {
     min-height: 264px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .schedule-block {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .schedule-block__time {
+    min-width: 0;
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-faint);
+    padding-right: 0;
+    padding-bottom: 8px;
   }
 }

@@ -1145,3 +1145,20 @@ h4 {
 [data-theme="light"] .stat--hero .trend-up * {
   color: #8ff2d8 !important;
 }
+
+@media (max-width: 640px) {
+  .onboarding-add {
+    grid-template-columns: 1fr;
+  }
+  .impersonation-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    border-radius: 14px;
+    padding: 10px 14px;
+    width: calc(100vw - 24px);
+    justify-content: space-between;
+  }
+  .impersonation-bar span {
+    white-space: normal;
+  }
+}

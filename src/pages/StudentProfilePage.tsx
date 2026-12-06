@@ -124,7 +124,7 @@ export function StudentProfilePage() {
                   ? `Registered ${formatDate(currentDevice.createdAt)} · last seen ${formatDate(currentDevice.lastSeenAt, { day: "2-digit", month: "short" })}`
                   : "This browser will be registered on your next check-in."}
               </p>
-              <div className="inline" style={{ gap: 6, marginTop: 7 }}>
+              <div className="inline" style={{ gap: 6, marginTop: 7, flexWrap: "wrap" }}>
                 <Badge tone={data.policy.deviceBinding ? "verified" : "neutral"} symbol={false}>
                   Multiple devices allowed
                 </Badge>

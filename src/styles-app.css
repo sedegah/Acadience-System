@@ -575,16 +575,18 @@ input[type="range"] {
   }
   .session-row__numbers {
     width: 100%;
-    margin-left: 47px;
+    margin-left: 0;
     justify-content: flex-start;
-    gap: 24px;
+    gap: 20px;
+    flex-wrap: wrap;
   }
   .session-row__actions {
     width: 100%;
-    margin-left: 47px;
+    margin-left: 0;
+    flex-wrap: wrap;
   }
   .session-row__actions .btn {
-    flex: 1;
+    flex: 1 1 110px;
   }
   .two-field-row,
   .venue-choice-grid {

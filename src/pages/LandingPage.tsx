@@ -93,9 +93,26 @@ export function LandingPage() {
         </section>
 
         <div className="landing-ticker" aria-hidden="true">
-          <div className="landing-ticker__track">
-            <span>SCAN · VERIFY · RECORD · REPORT · SCAN · VERIFY · RECORD · REPORT · SCAN · VERIFY · RECORD · REPORT ·</span>
-            <span>SCAN · VERIFY · RECORD · REPORT · SCAN · VERIFY · RECORD · REPORT · SCAN · VERIFY · RECORD · REPORT ·</span>
+          <div className="landing-ticker__viewport">
+            <div className="landing-ticker__track">
+              {[0, 1].map((copy) => (
+                <div className="landing-ticker__group" key={copy}>
+                  {[
+                    ["01", "Scan"],
+                    ["02", "Verify"],
+                    ["03", "Record"],
+                    ["04", "Report"],
+                    ["05", "Geofence"],
+                    ["06", "Audit"],
+                  ].map(([num, label]) => (
+                    <span className="landing-ticker__item" key={`${copy}-${num}`}>
+                      <em>{num}</em>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
