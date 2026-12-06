@@ -5578,3 +5578,52 @@ html.landing-scroll body::-webkit-scrollbar {
   font-weight: 750;
   letter-spacing: .04em;
 }
+
+
+/* Geofence Easter egg */
+.nl.is-geofence-hit .nl-orbit {
+  animation: nlGeoPing 1.6s cubic-bezier(.16,.84,.34,1) both;
+  border-color: #4d7fe8;
+}
+.nl.is-geofence-hit .nl-orbit--two { animation-delay: .16s; }
+.nl.is-geofence-hit .nl-orbit--three { animation-delay: .32s; }
+.nl-orbit--three { animation-delay: 3.4s; }
+@keyframes nlGeoPing {
+  0% { transform: scale(.58); opacity: .9; }
+  55% { opacity: .38; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+.nl-geofence-popup {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: min(420px, calc(100vw - 32px));
+  padding: 14px 18px;
+  border: 1px solid #2f5fc4;
+  border-radius: 14px;
+  background: #0e1b2e;
+  color: #ffffff;
+  box-shadow: 0 22px 50px rgba(14, 27, 46, .3);
+  transform: translateX(-50%);
+  animation: nlEggIn .58s cubic-bezier(.2,.9,.2,1.15) both;
+}
+.nl-geofence-popup.is-leaving { animation: nlEggOut .42s ease both; }
+.nl-geofence-popup__icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none; border-radius: 9px; background: #4d7fe8; color: #fff; }
+.nl-geofence-popup small { display: block; margin-bottom: 3px; color: #8fb3ff; font-family: var(--font-display); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.nl-geofence-popup b { display: block; font-family: var(--font-display); font-size: 14px; letter-spacing: -.01em; }
+@keyframes nlEggIn {
+  from { opacity: 0; transform: translate(-50%, 22px) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes nlEggOut {
+  from { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  to { opacity: 0; transform: translate(-50%, 16px) scale(.97); }
+}
+@media (max-width: 600px) {
+  .nl-geofence-popup { bottom: 16px; padding: 12px 14px; }
+}
+

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import { useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 
 const problems = [
@@ -25,12 +24,14 @@ const features = [
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { push } = useToast();
   const [qrSvg, setQrSvg] = useState("");
-  const [secretUnlocked, setSecretUnlocked] = useState(false);
+  const [eggVisible, setEggVisible] = useState(false);
+  const [eggLeaving, setEggLeaving] = useState(false);
+  const [geoPulse, setGeoPulse] = useState(false);
   const logoClicks = useRef(0);
   const clickReset = useRef<number | null>(null);
   const navReset = useRef<number | null>(null);
+  const eggTimers = useRef<number[]>([]);
 
   useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
@@ -50,8 +51,15 @@ export function LandingPage() {
     if (logoClicks.current >= 5) {
       logoClicks.current = 0;
       window.clearTimeout(clickReset.current);
-      setSecretUnlocked(true);
-      push({ title: "You found the attendance office.", message: "A small badge is now hiding in the footer.", tone: "success" });
+      eggTimers.current.forEach((timer) => window.clearTimeout(timer));
+      setEggVisible(true);
+      setEggLeaving(false);
+      setGeoPulse(true);
+      eggTimers.current = [
+        window.setTimeout(() => setGeoPulse(false), 1700),
+        window.setTimeout(() => setEggLeaving(true), 4300),
+        window.setTimeout(() => { setEggVisible(false); setEggLeaving(false); }, 4800),
+      ];
       return;
     }
     navReset.current = window.setTimeout(() => {
@@ -63,7 +71,13 @@ export function LandingPage() {
   };
 
   return (
-    <div className="nl">
+    <div className={`nl ${geoPulse ? "is-geofence-hit" : ""}`}>
+      {eggVisible && (
+        <div className={`nl-geofence-popup ${eggLeaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
+          <span className="nl-geofence-popup__icon"><Icon name="Verified" size={18} /></span>
+          <div><small>Geofence verified</small><b>You are exactly where you should be.</b></div>
+        </div>
+      )}
       <nav className="nl-nav">
         <Link to="/" className="nl-brand" onClick={handleLogoClick} title="Acadience home"><BrandMark size={32} variant="dark" /><b>ACADIENCE</b></Link>
         <Link to="/login" className="nl-btn nl-btn--quiet">Sign in</Link>
@@ -83,7 +97,7 @@ export function LandingPage() {
         </div>
 
         <div className="nl-visual">
-          <span className="nl-orbit" /><span className="nl-orbit nl-orbit--two" />
+          <span className="nl-orbit" /><span className="nl-orbit nl-orbit--two" /><span className="nl-orbit nl-orbit--three" />
           <div className="nl-dash">
             <div className="nl-dash__top"><i /><i /><i /><b>DCIT 307 · Live session</b><span><span className="nl-dot" />LIVE</span></div>
             <div className="nl-dash__stats">
@@ -267,7 +281,7 @@ export function LandingPage() {
               <div><b>Legal</b><span>Privacy</span><span>Terms</span><span>Support</span></div>
             </div>
           </div>
-          <div className="nl-footer__bottom"><span>© {new Date().getFullYear()} Acadience. All rights reserved.</span>{secretUnlocked && <span className="nl-secret-badge">✧ Attendance office · verified</span>}<span>Built for universities, colleges and independent lecturers.</span></div>
+          <div className="nl-footer__bottom"><span>© {new Date().getFullYear()} Acadience. All rights reserved.</span><span>Built for universities, colleges and independent lecturers.</span></div>
         </div>
       </footer>
     </div>
