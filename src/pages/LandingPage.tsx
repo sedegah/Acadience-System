@@ -37,13 +37,7 @@ export function LandingPage() {
   return (
     <div className="nl">
       <nav className="nl-nav">
-        <Link to="/" className="nl-brand"><BrandMark size={32} variant="light" /><b>ACADIENCE</b></Link>
-        <div className="nl-nav-links">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#compare">Compare</a>
-          <a href="#faq">FAQ</a>
-        </div>
+        <Link to="/" className="nl-brand"><BrandMark size={32} variant="dark" /><b>ACADIENCE</b></Link>
         <Link to="/login" className="nl-btn nl-btn--quiet">Sign in</Link>
         <a href="#demo" className="nl-btn nl-btn--primary">Book a demo</a>
       </nav>
@@ -86,7 +80,12 @@ export function LandingPage() {
         </div>
       </header>
 
-      <div className="nl-marquee" aria-hidden="true"><div>SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT /</div></div>
+      <div className="nl-marquee" aria-hidden="true">
+        <div className="nl-marquee__track">
+          <span>SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT /</span>
+          <span>SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT / SCAN / VERIFY / RECORD / REPORT /</span>
+        </div>
+      </div>
 
       <section className="nl-section nl-center">
         <div className="nl-wrap">
@@ -233,7 +232,7 @@ export function LandingPage() {
       <footer className="nl-footer">
         <div className="nl-wrap">
           <div className="nl-footer__top">
-            <div className="nl-footer__brand"><Link to="/" className="nl-brand"><BrandMark size={32} variant="light" /><b>ACADIENCE</b></Link><p>Attendance, intelligently verified.</p></div>
+            <div className="nl-footer__brand"><Link to="/" className="nl-brand"><BrandMark size={32} variant="dark" /><b>ACADIENCE</b></Link><p>Attendance, intelligently verified.</p></div>
             <div className="nl-footer__links">
               <div><b>Product</b><a href="#features">Features</a><a href="#how">How it works</a><a href="#compare">Compare</a></div>
               <div><b>Access</b><Link to="/login">Sign in</Link><Link to="/register">Create account</Link><Link to="/about">About us</Link></div>
