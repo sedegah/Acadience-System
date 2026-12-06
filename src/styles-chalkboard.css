@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("/fonts/PatrickHand.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* Secret chalkboard theme */
 [data-theme="chalkboard"] {
   color-scheme: dark;
@@ -30,17 +38,48 @@
   --accent-text: #e2d6a7;
   --shadow: 0 18px 40px rgba(4, 10, 7, .35);
   --shadow-soft: 0 8px 24px rgba(4, 10, 7, .25);
+  --font-sans: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
+  --font-display: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
 }
 [data-theme="chalkboard"],
 [data-theme="chalkboard"] body {
-  background: #1b2a23 !important;
+  background-color: #1c2a24 !important;
+  background-image:
+    radial-gradient(ellipse at 18% 8%, rgba(255, 255, 255, .055), transparent 36%),
+    radial-gradient(ellipse at 82% 72%, rgba(255, 255, 255, .04), transparent 44%),
+    radial-gradient(ellipse at 40% 55%, rgba(0, 0, 0, .18), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E") !important;
+  background-size: auto, auto, auto, 180px 180px !important;
+  background-blend-mode: soft-light, soft-light, multiply, soft-light !important;
   color: #f2f0df !important;
 }
+[data-theme="chalkboard"] body {
+  font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
+  letter-spacing: .015em;
+}
 [data-theme="chalkboard"] body::before {
-  background-image: radial-gradient(rgba(242, 240, 223, .07) .7px, transparent .8px);
-  background-size: 5px 5px;
-  opacity: .55;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), rgba(0,0,0,.16));
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");
+  opacity: .22;
+  mix-blend-mode: soft-light;
+}
+[data-theme="chalkboard"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border: 10px solid #3d2b1d;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #6a4a2d, inset 0 0 46px rgba(0, 0, 0, .5), inset 0 0 90px rgba(0, 0, 0, .22);
+}
+[data-theme="chalkboard"] #root {
+  position: relative;
+  z-index: 1;
 }
 [data-theme="chalkboard"] .sidebar,
 [data-theme="chalkboard"] .student-sidebar {
@@ -69,10 +108,11 @@
 [data-theme="chalkboard"] .attendance-report-sheet,
 [data-theme="chalkboard"] .attendance-report-page,
 [data-theme="chalkboard"] .settings-card {
-  background: var(--panel) !important;
-  border-color: var(--line) !important;
+  background: rgba(38, 55, 47, .62) !important;
+  border-color: rgba(242, 240, 223, .23) !important;
   color: var(--ink) !important;
-  box-shadow: var(--shadow-soft) !important;
+  box-shadow: inset 0 0 0 1px rgba(242, 240, 223, .06), 0 14px 28px rgba(0, 0, 0, .16) !important;
+  backdrop-filter: blur(1px);
 }
 [data-theme="chalkboard"] .card__head,
 [data-theme="chalkboard"] .card__body,
@@ -232,4 +272,51 @@
 [data-theme="chalkboard"] .sidebar,
 [data-theme="chalkboard"] .student-sidebar {
   background: #17251e !important;
+}
+
+
+[data-theme="chalkboard"] .page-head h1,
+[data-theme="chalkboard"] h1,
+[data-theme="chalkboard"] h2,
+[data-theme="chalkboard"] h3,
+[data-theme="chalkboard"] .stat__value,
+[data-theme="chalkboard"] .card__title,
+[data-theme="chalkboard"] .brand-wordmark {
+  font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive !important;
+  text-shadow: 0 0 1px rgba(255, 255, 255, .28);
+  letter-spacing: .015em;
+}
+[data-theme="chalkboard"] .eyebrow,
+[data-theme="chalkboard"] .stat__label,
+[data-theme="chalkboard"] .topbar__crumbs,
+[data-theme="chalkboard"] .side-nav__section {
+  font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive !important;
+  letter-spacing: .14em;
+}
+[data-theme="chalkboard"] .input,
+[data-theme="chalkboard"] .select,
+[data-theme="chalkboard"] .textarea,
+[data-theme="chalkboard"] input,
+[data-theme="chalkboard"] select,
+[data-theme="chalkboard"] textarea {
+  border-color: rgba(242, 240, 223, .28) !important;
+  background: rgba(8, 18, 13, .3) !important;
+  font-family: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive !important;
+}
+[data-theme="chalkboard"] .data-table thead th {
+  border-bottom: 1px dashed rgba(242, 240, 223, .35) !important;
+  background: rgba(8, 18, 13, .25) !important;
+}
+[data-theme="chalkboard"] .data-table th,
+[data-theme="chalkboard"] .data-table td {
+  border-bottom: 1px dashed rgba(242, 240, 223, .14) !important;
+}
+[data-theme="chalkboard"] .btn--primary {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .18), 0 4px 0 rgba(0, 0, 0, .18) !important;
+}
+[data-theme="chalkboard"] .side-nav__item.is-active {
+  border: 1px dashed rgba(217, 197, 141, .55) !important;
+}
+@media (max-width: 700px) {
+  [data-theme="chalkboard"] body::after { border-width: 6px; }
 }
