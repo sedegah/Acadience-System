@@ -26,6 +26,7 @@ const adminNav: NavItem[] = [
   { to: "/admin/users", label: "Users", icon: "Students" },
   { to: "/admin/classes", label: "Classes & rosters", icon: "Course" },
   { to: "/admin/issues", label: "Support issues", icon: "Flagged" },
+  { to: "/admin/reports", label: "Reports", icon: "Report" },
   { to: "/admin/venues", label: "Venues & geofences", icon: "Geofence" },
   { to: "/admin/policies", label: "Policies", icon: "Settings" },
   { to: "/admin/audit", label: "Audit log", icon: "Integrity" },

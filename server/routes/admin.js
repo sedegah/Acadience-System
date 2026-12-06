@@ -749,6 +749,19 @@ adminRouter.get("/admin/courses", (req, res) => {
   res.json({ courses });
 });
 
+adminRouter.get("/admin/reports", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
+  const policy = getPolicies(req.user.university_id);
+  const report = reportFor({ universityId: platform ? null : req.user.university_id, minAttendance: policy.min_attendance });
+  const counts = {
+    students: Number(one(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'student' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1", ...(platform ? [] : [req.user.university_id])).count || 0),
+    lecturers: Number(one(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'lecturer' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1", ...(platform ? [] : [req.user.university_id])).count || 0),
+    courses: report.courses.length,
+    enrolments: report.courses.reduce((sum, course) => sum + course.enrolled, 0),
+  };
+  res.json({ ...report, counts, threshold: policy.min_attendance, platform });
+});
+
 adminRouter.get("/admin/audit", (req, res) => {
   const q = String(req.query.q || "").trim();
   const action = String(req.query.action || "").trim();

@@ -20,6 +20,7 @@ import { StudentProfilePage } from "./pages/StudentProfilePage";
 import { AdminOverview } from "./pages/AdminOverview";
 import { AdminClassesPage } from "./pages/AdminClasses";
 import { AdminIssuesPage } from "./pages/AdminIssues";
+import { AdminReportsPage } from "./pages/AdminReports";
 import { AdminUsersPage } from "./pages/AdminUsers";
 import { AdminUserDetailPage } from "./pages/AdminUserDetail";
 import { AdminVenuesPage } from "./pages/AdminVenues";
@@ -156,6 +157,7 @@ export default function App() {
               <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
               <Route path="/admin/classes" element={<AdminClassesPage />} />
               <Route path="/admin/issues" element={<AdminIssuesPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/admin/venues" element={<AdminVenuesPage />} />
               <Route path="/admin/policies" element={<AdminPoliciesPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />

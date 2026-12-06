@@ -75,6 +75,7 @@ export function AdminOverview() {
         actions={
           <>
             <Button icon="Users" onClick={() => navigate("/admin/users")}>All users</Button>
+            <Button icon="Report" onClick={() => navigate("/admin/reports")}>Reports</Button>
             <Button variant="primary" icon="Plus" onClick={() => navigate("/admin/users?add=1")}>Add user</Button>
           </>
         }
