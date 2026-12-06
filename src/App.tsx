@@ -56,11 +56,26 @@ function AppTransition() {
 function ImpersonationBar() {
   const { user, stopImpersonation } = useAuth();
   const navigate = useNavigate();
+  const [returning, setReturning] = useState(false);
+
+  useEffect(() => {
+    if (!returning) return;
+    if (user && user.role === "admin" && !user.impersonatedBy) {
+      navigate("/admin", { replace: true });
+    }
+  }, [returning, user, navigate]);
+
   if (!user?.impersonatedBy) return null;
   return (
     <div className="impersonation-bar">
       <span><b>Developer mode</b> · viewing Acadience as {user.fullName} ({user.role})</span>
-      <button type="button" onClick={() => { stopImpersonation(); navigate("/admin"); }}>
+      <button
+        type="button"
+        onClick={() => {
+          stopImpersonation();
+          setReturning(true);
+        }}
+      >
         Return to platform admin
       </button>
     </div>
@@ -84,7 +99,7 @@ function NotFound() {
           <Logo variant="light" size={38} />
         </div>
         <div className="eyebrow">404 · Not found</div>
-        <h1 style={{ fontSize: 36, margin: "8px 0 8px" }}>This page isn’t verified.</h1>
+        <h1 style={{ fontSize: 36, margin: "8px 0 8px", color: "#F5F8FF" }}>This page isn’t verified.</h1>
         <p className="muted" style={{ fontSize: 13 }}>
           The page you’re looking for doesn’t exist or you don’t have access to it.
         </p>

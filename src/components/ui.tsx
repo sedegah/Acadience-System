@@ -160,7 +160,7 @@ export function Avatar({
   return (
     <span
       className={`avatar ${size !== "md" ? `avatar--${size}` : ""} ${className}`}
-      style={{ "--avatar-bg": color, color: lightBackground ? "var(--dark)" : "#ffffff" } as CSSProperties}
+      style={{ "--avatar-bg": color, color: lightBackground ? "var(--dark)" : "#ffffff", display: "inline-grid", placeItems: "center", lineHeight: 1, textAlign: "center" } as CSSProperties}
       aria-hidden="true"
     >
       {letters}
