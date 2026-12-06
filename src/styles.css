@@ -5790,3 +5790,17 @@ html.landing-scroll body::-webkit-scrollbar {
   .qr-card:fullscreen,
   .qr-card.is-fullscreen { padding: 14px; }
 }
+
+/* Remove notification accent bars */
+.alert-card.is-unread::before {
+  content: none !important;
+  display: none !important;
+}
+.toast {
+  border: 1px solid var(--line) !important;
+  border-left-width: 1px !important;
+  border-left-color: var(--line) !important;
+}
+.toast--error {
+  border-color: var(--danger) !important;
+}
