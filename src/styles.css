@@ -5150,3 +5150,23 @@ html.landing-scroll body::-webkit-scrollbar {
   .about-story, .about-mission__grid { grid-template-columns: minmax(0, 1fr); }
   .about-hero { padding: 64px 0 60px; }
 }
+
+/* More breathing room inside the landing phone mockup */
+.landing .landing-phone {
+  padding: 24px 20px 20px;
+}
+.landing .landing-phone__course {
+  margin: 15px 0 15px;
+}
+.landing .landing-qr {
+  padding: 15px;
+  margin: 0 1px;
+}
+.landing .landing-phone__row {
+  margin-top: 17px;
+  padding: 0 2px;
+}
+.landing .landing-checkin {
+  margin-top: 16px;
+  padding: 12px;
+}
