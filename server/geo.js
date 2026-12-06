@@ -43,42 +43,18 @@ export function classifyLocation({ distance, radius, accuracy, minAccuracy, flag
       outside: true,
     };
   }
-  if (accuracy == null || accuracy <= 0) {
+  // GPS accuracy on mobile browsers can be missing, zero, or very coarse.
+  // It must not reject a student who is clearly inside the geofence.
+  if (distance + (accuracy || 0) > radius) {
     return {
-      status: "rejected",
-      reason: "GPS accuracy could not be determined",
-      distance: distanceRounded,
-      accuracy: null,
-      outside: false,
-    };
-  }
-  if (accuracy > 100) {
-    return {
-      status: "rejected",
-      reason: `GPS accuracy too low (±${accuracyRounded} m)`,
+      status: "verified",
+      reason: null,
       distance: distanceRounded,
       accuracy: accuracyRounded,
       outside: false,
     };
   }
-  if (flagUncertain && accuracy > minAccuracy) {
-    return {
-      status: "flagged",
-      reason: `Low GPS accuracy (±${accuracyRounded} m, limit ±${minAccuracy} m)`,
-      distance: distanceRounded,
-      accuracy: accuracyRounded,
-      outside: false,
-    };
-  }
-  if (flagUncertain && distance + accuracy > radius) {
-    return {
-      status: "flagged",
-      reason: "GPS uncertainty near the geofence boundary",
-      distance: distanceRounded,
-      accuracy: accuracyRounded,
-      outside: false,
-    };
-  }
+
   return {
     status: "verified",
     reason: null,

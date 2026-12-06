@@ -3,6 +3,7 @@ import { all, one, run, audit, getPolicies, notify } from "../db.js";
 import { requireAuth, requireRole, clientIp, publicUser } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { haversineMeters, classifyLocation } from "../geo.js";
+import { normalizeDeviceId, readDeviceCookie, rememberDevice } from "../devices.js";
 import { parseQrToken, verifyQrToken, createQrToken } from "../qr.js";
 import { broadcast } from "../events.js";
 import {
@@ -349,10 +350,13 @@ studentRouter.post("/student/check-in", (req, res) => {
   const longitude = Number(req.body?.longitude);
   const rawAccuracy = req.body?.accuracy == null ? null : Number(req.body.accuracy);
   const accuracy = Number.isFinite(rawAccuracy) ? rawAccuracy : null;
-  const deviceId = String(req.body?.deviceId || "").trim().slice(0, 120);
+  const cookieDevice = readDeviceCookie(req);
+  const suppliedDevice = normalizeDeviceId(req.body?.deviceId);
+  const deviceId = cookieDevice || suppliedDevice;
   const deviceLabel = String(req.body?.deviceLabel || "Browser").trim().slice(0, 80);
   if (!token) return res.status(400).json({ error: "An attendance token is required.", code: "NO_TOKEN" });
   if (!deviceId) return res.status(400).json({ error: "Device identification is required.", code: "DEVICE_REQUIRED" });
+  if (!cookieDevice) rememberDevice(res, deviceId, req.protocol === "https" || req.headers["x-forwarded-proto"] === "https");
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return res.status(400).json({ error: "A valid device location is required.", code: "LOCATION_REQUIRED" });
   const parsed = parseQrToken(token);
   const session = parsed ? getSessionRow(parsed.sessionId) : null;

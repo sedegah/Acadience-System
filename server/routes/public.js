@@ -5,7 +5,7 @@ import { haversineMeters, classifyLocation } from "../geo.js";
 import { parseQrToken, verifyQrToken } from "../qr.js";
 import { getSession, getSessionRow } from "../services.js";
 import { broadcast } from "../events.js";
-import { normalizeDeviceId } from "../devices.js";
+import { normalizeDeviceId, readDeviceCookie, rememberDevice } from "../devices.js";
 
 export const publicRouter = express.Router();
 
@@ -109,7 +109,9 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
   const longitude = Number(req.body?.longitude);
   const rawAccuracy = req.body?.accuracy == null ? null : Number(req.body.accuracy);
   const accuracy = Number.isFinite(rawAccuracy) ? rawAccuracy : null;
-  const deviceId = normalizeDeviceId(req.body?.deviceId);
+  const cookieDevice = readDeviceCookie(req);
+  const suppliedDevice = normalizeDeviceId(req.body?.deviceId);
+  const deviceId = cookieDevice || suppliedDevice;
   const deviceLabel = String(req.body?.deviceLabel || "Web camera check-in").slice(0, 80);
 
   if (!token) return res.status(400).json({ error: "An attendance code is required.", code: "NO_TOKEN" });
@@ -122,6 +124,7 @@ publicRouter.post("/public/check-in", safeCheckIn((req, res) => {
   if (!deviceId) {
     return res.status(400).json({ error: "Device identification is required.", code: "DEVICE_REQUIRED" });
   }
+  if (!cookieDevice) rememberDevice(res, deviceId, req.protocol === "https" || req.headers["x-forwarded-proto"] === "https");
   const found = findSession(token);
   if (found.error) return res.status(400).json({ error: found.error, code: "INVALID_TOKEN" });
   const { session } = found;

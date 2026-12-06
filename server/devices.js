@@ -1,5 +1,19 @@
 import { one, run } from "./db.js";
 
+export function readDeviceCookie(req) {
+  const raw = String(req.headers?.cookie || "");
+  const match = raw.split(";").map((part) => part.trim()).find((part) => part.startsWith("acadience_device="));
+  if (!match) return null;
+  try { return normalizeDeviceId(decodeURIComponent(match.split("=")[1] || "")); } catch { return null; }
+}
+
+export function rememberDevice(res, deviceId, secure = false) {
+  if (!deviceId) return;
+  const cookie = `acadience_device=${encodeURIComponent(deviceId)}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${secure ? "; Secure" : ""}`;
+  if (typeof res.append === "function") res.append("Set-Cookie", cookie);
+  else res.setHeader("Set-Cookie", cookie);
+}
+
 export function normalizeDeviceId(value) {
   const id = String(value || "").trim().slice(0, 120);
   if (id.length < 8 || !/^[A-Za-z0-9._:-]+$/.test(id)) return null;
