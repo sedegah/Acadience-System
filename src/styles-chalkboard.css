@@ -1,0 +1,235 @@
+/* Secret chalkboard theme */
+[data-theme="chalkboard"] {
+  color-scheme: dark;
+  --bg: #1b2a23;
+  --bg-deep: #16221c;
+  --sidebar: #17251e;
+  --sidebar-2: #142019;
+  --panel: #22332a;
+  --panel-2: #1c2b23;
+  --panel-3: #293c31;
+  --field: #192820;
+  --line: #3d5347;
+  --line-soft: #31463b;
+  --line-faint: #2a3d33;
+  --orange: #d9c58d;
+  --orange-bright: #f0dfa8;
+  --orange-soft: rgba(217, 197, 141, .14);
+  --mint: #9bc8aa;
+  --mint-bright: #bfe3c7;
+  --mint-soft: rgba(155, 200, 170, .13);
+  --gold: #d9b56d;
+  --gold-soft: rgba(217, 181, 109, .14);
+  --ink: #f2f0df;
+  --muted: #b9c6b7;
+  --muted-2: #8fa395;
+  --dark: #101a15;
+  --danger: #e49a86;
+  --success: #9fd3a8;
+  --info: #a9c7e6;
+  --accent-text: #e2d6a7;
+  --shadow: 0 18px 40px rgba(4, 10, 7, .35);
+  --shadow-soft: 0 8px 24px rgba(4, 10, 7, .25);
+}
+[data-theme="chalkboard"],
+[data-theme="chalkboard"] body {
+  background: #1b2a23 !important;
+  color: #f2f0df !important;
+}
+[data-theme="chalkboard"] body::before {
+  background-image: radial-gradient(rgba(242, 240, 223, .07) .7px, transparent .8px);
+  background-size: 5px 5px;
+  opacity: .55;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), rgba(0,0,0,.16));
+}
+[data-theme="chalkboard"] .sidebar,
+[data-theme="chalkboard"] .student-sidebar {
+  background: var(--sidebar) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: 8px 0 28px rgba(0, 0, 0, .2) !important;
+}
+[data-theme="chalkboard"] .topbar,
+[data-theme="chalkboard"] .student-mobilebar {
+  background: rgba(22, 34, 28, .94) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .page,
+[data-theme="chalkboard"] .main,
+[data-theme="chalkboard"] .app-main,
+[data-theme="chalkboard"] .student-page {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .card,
+[data-theme="chalkboard"] .stat,
+[data-theme="chalkboard"] .modal__panel,
+[data-theme="chalkboard"] .webcheck-card,
+[data-theme="chalkboard"] .attendance-report-sheet,
+[data-theme="chalkboard"] .attendance-report-page,
+[data-theme="chalkboard"] .settings-card {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+[data-theme="chalkboard"] .card__head,
+[data-theme="chalkboard"] .card__body,
+[data-theme="chalkboard"] .stat__top,
+[data-theme="chalkboard"] .card__sub,
+[data-theme="chalkboard"] .muted,
+[data-theme="chalkboard"] .tiny,
+[data-theme="chalkboard"] .field__hint {
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+}
+[data-theme="chalkboard"] h1,
+[data-theme="chalkboard"] h2,
+[data-theme="chalkboard"] h3,
+[data-theme="chalkboard"] h4,
+[data-theme="chalkboard"] .card__title,
+[data-theme="chalkboard"] .stat__value,
+[data-theme="chalkboard"] .page-head h1 {
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .eyebrow,
+[data-theme="chalkboard"] .topbar__crumbs .current {
+  color: var(--accent-text) !important;
+}
+[data-theme="chalkboard"] .side-nav__item,
+[data-theme="chalkboard"] .bottom-nav__item {
+  color: var(--muted) !important;
+}
+[data-theme="chalkboard"] .side-nav__item:hover,
+[data-theme="chalkboard"] .bottom-nav__item:hover {
+  background: rgba(242, 240, 223, .06) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .side-nav__item.is-active,
+[data-theme="chalkboard"] .bottom-nav__item.is-active {
+  background: rgba(217, 197, 141, .16) !important;
+  border-color: rgba(217, 197, 141, .35) !important;
+  color: var(--accent-text) !important;
+}
+[data-theme="chalkboard"] .side-nav__item.is-active svg,
+[data-theme="chalkboard"] .bottom-nav__item.is-active svg {
+  color: var(--accent-text) !important;
+}
+[data-theme="chalkboard"] .input,
+[data-theme="chalkboard"] .select,
+[data-theme="chalkboard"] .textarea,
+[data-theme="chalkboard"] input,
+[data-theme="chalkboard"] select,
+[data-theme="chalkboard"] textarea {
+  background: var(--field) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .input::placeholder,
+[data-theme="chalkboard"] input::placeholder,
+[data-theme="chalkboard"] textarea::placeholder {
+  color: var(--muted-2) !important;
+}
+[data-theme="chalkboard"] .btn {
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .btn--primary,
+[data-theme="chalkboard"] .btn--orange {
+  background: var(--orange) !important;
+  border-color: var(--orange) !important;
+  color: var(--dark) !important;
+}
+[data-theme="chalkboard"] .btn--ghost:hover,
+[data-theme="chalkboard"] .btn:hover {
+  background: rgba(242, 240, 223, .06) !important;
+}
+[data-theme="chalkboard"] .data-table th,
+[data-theme="chalkboard"] .data-table td,
+[data-theme="chalkboard"] .kv,
+[data-theme="chalkboard"] .audit-row,
+[data-theme="chalkboard"] .session-row {
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .data-table thead th {
+  background: var(--panel-2) !important;
+  color: var(--muted) !important;
+}
+[data-theme="chalkboard"] .data-table tbody tr:hover {
+  background: rgba(242, 240, 223, .04) !important;
+}
+[data-theme="chalkboard"] .badge,
+[data-theme="chalkboard"] .info-chip,
+[data-theme="chalkboard"] .chip {
+  background: var(--panel-2) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .notice {
+  background: rgba(0, 0, 0, .14) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+[data-theme="chalkboard"] .notice--plain {
+  border-left-color: var(--line) !important;
+}
+[data-theme="chalkboard"] .impersonation-bar {
+  background: #101a15 !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .secret-theme-logo img,
+[data-theme="chalkboard"] .sidebar__brand img,
+[data-theme="chalkboard"] .student-sidebar__brand img {
+  filter: brightness(0) invert(1) !important;
+}
+[data-theme="chalkboard"] ::-webkit-scrollbar-thumb {
+  background: #4d6354 !important;
+}
+[data-theme="chalkboard"] .modal-backdrop {
+  background: rgba(4, 10, 7, .72) !important;
+}
+.secret-theme-logo {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+
+[data-theme="chalkboard"] .brand-wordmark,
+[data-theme="chalkboard"] .secret-theme-logo .brand-wordmark {
+  color: var(--ink) !important;
+}
+[data-theme="chalkboard"] .brand-tagline,
+[data-theme="chalkboard"] .secret-theme-logo .brand-tagline {
+  color: var(--muted) !important;
+}
+[data-theme="chalkboard"] .side-nav__item,
+[data-theme="chalkboard"] .side-nav__item span,
+[data-theme="chalkboard"] .side-nav__section,
+[data-theme="chalkboard"] .sidebar__status,
+[data-theme="chalkboard"] .student-mobilebar,
+[data-theme="chalkboard"] .topbar__crumbs span {
+  color: var(--muted) !important;
+}
+[data-theme="chalkboard"] .side-nav__item.is-active,
+[data-theme="chalkboard"] .side-nav__item.is-active span {
+  color: var(--accent-text) !important;
+}
+[data-theme="chalkboard"] .card,
+[data-theme="chalkboard"] .stat,
+[data-theme="chalkboard"] .modal__panel,
+[data-theme="chalkboard"] .webcheck-card,
+[data-theme="chalkboard"] .settings-card {
+  background: #22332a !important;
+}
+[data-theme="chalkboard"] .topbar {
+  background: #16221c !important;
+}
+[data-theme="chalkboard"] .sidebar,
+[data-theme="chalkboard"] .student-sidebar {
+  background: #17251e !important;
+}

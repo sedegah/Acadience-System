@@ -10,6 +10,7 @@ import "./styles-dashboard.css";
 import "./styles-webcheck.css";
 import "./styles-theme-light.css";
 import "./styles-reverted.css";
+import "./styles-chalkboard.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -5,6 +5,7 @@ import { Icon, type IconName } from "./Icon";
 import { ReportIssueButton } from "./ReportIssueButton";
 import { Avatar, SignOutIcon } from "./ui";
 import { Logo, BrandMark } from "./Brand";
+import { SecretThemeLogo } from "./SecretTheme";
 
 const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/student", label: "Home", icon: "Home", end: true },
@@ -71,7 +72,7 @@ export function StudentShell() {
       )}
       <aside className={`student-sidebar ${mobileOpen ? "is-open" : ""}`}>
         <div className="student-sidebar__brand">
-          <Logo variant="dark" size={31} showTagline />
+          <SecretThemeLogo label="Acadience settings"><Logo variant="dark" size={31} showTagline /></SecretThemeLogo>
         </div>
         <div className="sidebar__institution">
           <span className="uni-mark">ACU</span>

@@ -51,7 +51,9 @@
       }
     </script>
     <script>
-      document.documentElement.dataset.theme = "light";
+      const savedTheme = window.localStorage.getItem("acadience.theme");
+      document.documentElement.dataset.theme = savedTheme === "chalkboard" ? "chalkboard" : "light";
+      document.documentElement.style.colorScheme = savedTheme === "chalkboard" ? "dark" : "light";
     </script>
     <title>Acadience — Verified university attendance</title>
   </head>

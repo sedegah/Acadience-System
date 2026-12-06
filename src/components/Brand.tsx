@@ -52,6 +52,7 @@ export function Logo({
       <BrandMark size={size} variant={variant} />
       <div>
         <div
+          className="brand-wordmark"
           style={{
             color: wordColor,
             fontFamily: "var(--font-sans)",
@@ -65,6 +66,7 @@ export function Logo({
         </div>
         {showTagline && (
           <div
+            className="brand-tagline"
             style={{
               color: tagColor,
               fontFamily: "var(--font-sans)",

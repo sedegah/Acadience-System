@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
 import { Badge, PageLoader, ToastProvider } from "./components/ui";
+import { SecretThemeController } from "./components/SecretTheme";
 import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
 import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
@@ -113,6 +114,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
+          <SecretThemeController />
           <AppTransition />
           <ImpersonationBar />
           <ScrollToTop />

@@ -6,6 +6,7 @@ import { Avatar, Badge, IconButton, SignOutIcon } from "./ui";
 import { Icon, type IconName } from "./Icon";
 import { ReportIssueButton } from "./ReportIssueButton";
 import { Logo, BrandMark } from "./Brand";
+import { SecretThemeLogo } from "./SecretTheme";
 
 interface NavItem {
   to: string;
@@ -85,7 +86,7 @@ export function AppShell({ role }: { role: Role }) {
       {menuOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
         <div className="sidebar__brand">
-          <Logo variant="dark" size={31} showTagline />
+          <SecretThemeLogo label="Acadience settings"><Logo variant="dark" size={31} showTagline /></SecretThemeLogo>
         </div>
         <div className="sidebar__institution">
           <span className="uni-mark">{role === "admin" ? "DEV" : "ACU"}</span>
