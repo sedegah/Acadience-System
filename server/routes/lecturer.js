@@ -1,12 +1,13 @@
 import express from "express";
 import crypto from "node:crypto";
 import { all, one, run, audit, getPolicies, notify } from "../db.js";
-import { requireAuth, requireRole, clientIp } from "../auth.js";
+import { requireAuth, requireRole, clientIp, signReportToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { createQrToken, qrDataUrl } from "../qr.js";
 import { broadcast, addStream } from "../events.js";
 import { publicOrigin } from "../publicUrl.js";
 import { parseRosterFile, importRoster } from "../rosterImport.js";
+import { sendSessionStartedEmail, sendSessionEndedEmail } from "../email.js";
 import {
   activeSessionForLecturer,
   courseMetrics,
@@ -295,7 +296,7 @@ lecturerRouter.get("/lecturer/sessions", (req, res) => {
   res.json({ sessions: rows });
 });
 
-lecturerRouter.post("/lecturer/sessions", (req, res) => {
+lecturerRouter.post("/lecturer/sessions", async (req, res) => {
   try {
   const course = one(
     "SELECT * FROM courses WHERE id = ? AND lecturer_id = ? AND university_id = ?",
@@ -405,6 +406,20 @@ lecturerRouter.post("/lecturer/sessions", (req, res) => {
       console.error("Session notification failed", notificationError?.message || notificationError);
     }
   }
+  try {
+    await sendSessionStartedEmail({
+      lecturer: { email: req.user.email, fullName: req.user.full_name },
+      course,
+      session: {
+        startsAt,
+        endsAt,
+        venueName: venue?.name || "Lecturer location",
+        radiusM: radius,
+      },
+    });
+  } catch (emailError) {
+    console.error("Session start email failed", emailError?.message || emailError);
+  }
   res.status(201).json({ session: { id }, policy: { minAttendance: policy.min_attendance } });
   } catch (sessionError) {
     console.error("Session start failed", sessionError?.message || sessionError);
@@ -442,7 +457,7 @@ lecturerRouter.get("/lecturer/sessions/:id/qr", async (req, res) => {
   });
 });
 
-lecturerRouter.post("/lecturer/sessions/:id/status", (req, res) => {
+lecturerRouter.post("/lecturer/sessions/:id/status", async (req, res) => {
   const owned = ensureSession(req, res);
   if (!owned) return;
   const action = req.body?.action;
@@ -471,6 +486,22 @@ lecturerRouter.post("/lecturer/sessions/:id/status", (req, res) => {
     details: { course: session.courseCode },
     ip: clientIp(req),
   });
+  if (action === "end") {
+    try {
+      const course = one("SELECT * FROM courses WHERE id = ?", owned.course_id);
+      const token = signReportToken(owned.id);
+      const origin = publicOrigin(req);
+      const pdfUrl = `${origin}/api/reports/session/${encodeURIComponent(owned.id)}/attendance.pdf?token=${encodeURIComponent(token)}`;
+      await sendSessionEndedEmail({
+        lecturer: { email: req.user.email, fullName: req.user.full_name },
+        course,
+        session,
+        pdfUrl,
+      });
+    } catch (emailError) {
+      console.error("Session end email failed", emailError?.message || emailError);
+    }
+  }
   res.json({ session });
 });
 

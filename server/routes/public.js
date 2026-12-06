@@ -3,7 +3,9 @@ import { all, one, run, audit, getPolicies, notify } from "../db.js";
 import { clientIp, publicUser } from "../auth.js";
 import { haversineMeters, classifyLocation } from "../geo.js";
 import { parseQrToken, verifyQrToken } from "../qr.js";
-import { getSession, getSessionRow } from "../services.js";
+import { verifyReportToken } from "../auth.js";
+import { buildAttendancePdf } from "../sessionPdf.js";
+import { getSession, getSessionRow, sessionRecords, sessionStudents } from "../services.js";
 import { broadcast } from "../events.js";
 import { normalizeDeviceId, readDeviceCookie, rememberDevice } from "../devices.js";
 
@@ -77,6 +79,30 @@ publicRouter.post("/public/check-in/preview", (req, res) => {
     },
     demoLocations: demoLocations(found.session, policy),
   });
+});
+
+publicRouter.get("/reports/session/:id/attendance.pdf", (req, res) => {
+  const payload = verifyReportToken(String(req.query.token || ""));
+  if (!payload || payload.sid !== String(req.params.id)) {
+    return res.status(403).json({ error: "This attendance report link is invalid or has expired." });
+  }
+  const session = getSession(req.params.id);
+  if (!session) return res.status(404).json({ error: "Session not found." });
+  const course = one("SELECT * FROM courses WHERE id = ?", session.courseId);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const records = sessionRecords(session.id);
+  const absentees = sessionStudents(session.id, session.courseId);
+  const pdf = buildAttendancePdf({
+    session,
+    course,
+    records,
+    absentees,
+    lecturerName: session.lecturerName,
+  });
+  const filename = `${String(course.code || "attendance").replace(/[^A-Za-z0-9_-]+/g, "-")}-attendance.pdf`;
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.send(pdf);
 });
 
 publicRouter.post("/public/check-in/identity", (req, res) => {

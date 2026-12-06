@@ -75,6 +75,14 @@ function signJwt(claims, type, expiresInSeconds) {
   return `${data}.${signature}`;
 }
 
+export function signReportToken(sessionId) {
+  return signJwt({ sid: String(sessionId) }, "report", 60 * 60 * 24 * 30);
+}
+
+export function verifyReportToken(token) {
+  return verifyJwt(token, "report");
+}
+
 export function verifyJwt(token, expectedType) {
   if (!token || typeof token !== "string") return null;
   const parts = token.split(".");
