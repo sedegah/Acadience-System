@@ -482,6 +482,19 @@ ensureColumn("users", "office", "TEXT");
 ensureColumn("users", "phone_verified", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("attendance_records", "qr_step", "INTEGER");
 db.exec(`
+  CREATE TABLE IF NOT EXISTS sms_auth_requests (
+    id TEXT PRIMARY KEY,
+    purpose TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    otp_id TEXT NOT NULL,
+    payload TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+`);
+
+db.exec(`
   CREATE TABLE IF NOT EXISTS phone_verifications (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     phone TEXT NOT NULL,

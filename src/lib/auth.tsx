@@ -18,7 +18,7 @@ interface AuthContextValue {
   transitioning: boolean;
   login: (email: string, password: string, role?: Role) => Promise<User>;
   startRegistration: (payload: Record<string, unknown>) => Promise<any>;
-  verifyRegistration: (otpId: string, code: string) => Promise<User>;
+  verifyRegistration: (requestId: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;
   refreshUser: () => Promise<User | null>;
@@ -85,11 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return api<any>("/auth/register", { method: "POST", body: payload, retry: false });
   }, []);
 
-  const verifyRegistration = useCallback(async (otpId: string, code: string) => {
+  const verifyRegistration = useCallback(async (requestId: string, code: string) => {
     const device = getDeviceInfo();
     const data = await api<AuthPayload>("/auth/verify-registration", {
       method: "POST",
-      body: { otpId, code, deviceId: device.deviceId, deviceLabel: device.label },
+      body: { requestId, code, deviceId: device.deviceId, deviceLabel: device.label },
       retry: false,
     });
     setAccessToken(data.accessToken);

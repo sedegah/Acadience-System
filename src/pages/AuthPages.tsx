@@ -97,10 +97,9 @@ export function SignInPage() {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [resetStep, setResetStep] = useState<"request" | "code">("request");
   const [resetEmail, setResetEmail] = useState("");
-  const [resetOtpId, setResetOtpId] = useState("");
+  const [resetRequestId, setResetRequestId] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [resetPassword, setResetPassword] = useState("");
-  const [resetDemoCode, setResetDemoCode] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
 
@@ -148,17 +147,16 @@ export function SignInPage() {
     setResetError(null);
     setResetBusy(true);
     try {
-      const data = await api<{ otpId?: string; demoCode?: string; message: string }>("/auth/forgot-password", {
+      const data = await api<{ requestId?: string; phone?: string | null; message: string }>("/auth/forgot-password", {
         method: "POST",
         body: { email: resetEmail },
         retry: false,
       });
-      if (!data.otpId) {
+      if (!data.requestId) {
         setResetError(data.message);
         return;
       }
-      setResetOtpId(data.otpId);
-      setResetDemoCode(data.demoCode || "");
+      setResetRequestId(data.requestId);
       setResetStep("code");
     } catch (err) {
       setResetError((err as Error).message);
@@ -174,7 +172,7 @@ export function SignInPage() {
     try {
       await api("/auth/reset-password", {
         method: "POST",
-        body: { otpId: resetOtpId, code: resetCode, password: resetPassword },
+        body: { requestId: resetRequestId, code: resetCode, password: resetPassword },
         retry: false,
       });
       setForgotOpen(false);
@@ -182,6 +180,7 @@ export function SignInPage() {
       setPassword("");
       setResetCode("");
       setResetPassword("");
+      setResetRequestId("");
       push({ title: "Password updated", message: "Sign in with your new password.", tone: "success" });
     } catch (err) {
       setResetError((err as Error).message);
@@ -268,7 +267,7 @@ export function SignInPage() {
                 setForgotOpen(true);
                 setResetStep("request");
                 setResetError(null);
-                setResetDemoCode("");
+                
               }}
             >
               Forgot password?
@@ -317,12 +316,9 @@ export function SignInPage() {
           </form>
         ) : (
           <form id="reset-form" className="auth-form" onSubmit={completeReset}>
-            {resetDemoCode && (
-              <div className="verification-banner">
-                Reset code (shown because mail is not configured):
-                <b>{resetDemoCode}</b>
-              </div>
-            )}
+            <div className="verification-banner">
+              Enter the six-digit code sent by SMS to the phone on this account.
+            </div>
             <div className="field">
               <label htmlFor="reset-code">Six-digit reset code</label>
               <input id="reset-code" className="input otp-input" inputMode="numeric" maxLength={6} value={resetCode} onChange={(event) => setResetCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
@@ -538,13 +534,14 @@ export function RegisterPage() {
     departmentId: "",
     studentId: "",
     staffId: "",
+    phone: "",
     password: "",
     confirm: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [otp, setOtp] = useState("");
-  const [otpInfo, setOtpInfo] = useState<{ otpId: string; email: string; demoCode: string; universityName: string } | null>(null);
+  const [otpInfo, setOtpInfo] = useState<{ requestId: string; email: string; phone: string; universityName: string } | null>(null);
 
   useEffect(() => {
     publicConfig()
@@ -583,10 +580,11 @@ export function RegisterPage() {
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         studentId: role === "student" ? form.studentId : null,
         staffId: null,
+        phone: form.phone,
       });
       setOtpInfo(data);
       setStep(2);
-      push({ title: "Verification code generated", message: "Use the code shown on screen to verify your university email.", tone: "info" });
+      push({ title: "Verification code sent", message: `Check the SMS sent to ${data.phone}.`, tone: "info" });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -604,8 +602,8 @@ export function RegisterPage() {
     }
     setLoading(true);
     try {
-      const account = await verifyRegistration(otpInfo.otpId, otp);
-      push({ title: "University email verified", message: "Your Acadience account is ready.", tone: "success" });
+      const account = await verifyRegistration(otpInfo.requestId, otp);
+      push({ title: "Phone verified", message: "Your Acadience account is ready.", tone: "success" });
       navigate(homePathForRole(account.role), { replace: true });
     } catch (err) {
       setError((err as Error).message);
@@ -622,18 +620,18 @@ export function RegisterPage() {
           <span className="auth-step__line" />
           <span className={`auth-step__dot ${step === 2 ? "is-active" : ""}`}>2</span>
           <span className="tiny muted" style={{ marginLeft: 4 }}>
-            {step === 1 ? "Account details" : "Verify university email"}
+            {step === 1 ? "Account details" : "Verify phone"}
           </span>
         </div>
         <div className="auth-card__head">
           <div className="eyebrow" style={{ marginBottom: 7 }}>
             {step === 1 ? "Create account" : "One last check"}
           </div>
-          <h2>{step === 1 ? "Join Acadience" : "Verify your email"}</h2>
+          <h2>{step === 1 ? "Join Acadience" : "Verify your phone"}</h2>
           <p>
             {step === 1
               ? "Use your email. Every account is verified, then you choose your university and department."
-              : `Enter the six-digit code generated for ${otpInfo?.email}.`}
+              : `Enter the six-digit code sent by SMS to ${otpInfo?.phone}.`}
           </p>
         </div>
 
@@ -690,6 +688,19 @@ export function RegisterPage() {
                 </div>
               )}
             </div>
+            <div className="field">
+              <label htmlFor="register-phone">Phone number</label>
+              <input
+                id="register-phone"
+                className="input"
+                type="tel"
+                placeholder="0551307929"
+                value={form.phone}
+                onChange={(event) => update("phone", event.target.value)}
+                required
+              />
+              <span className="field__hint">We’ll text a six-digit code to verify this number.</span>
+            </div>
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="register-password">Password</label>
@@ -726,8 +737,7 @@ export function RegisterPage() {
         ) : (
           <form className="auth-form" onSubmit={verify}>
             <div className="verification-banner">
-              Mail delivery is not configured on this deployment. Your verification code is:
-              <b>{otpInfo?.demoCode}</b>
+              A six-digit code was sent by SMS to {otpInfo?.phone}. It expires in 5 minutes.
             </div>
             <div className="field">
               <label htmlFor="otp-code">Six-digit code</label>
@@ -745,7 +755,7 @@ export function RegisterPage() {
             </div>
             {error && <div className="notice notice--error">{error}</div>}
             <Button type="submit" variant="primary" size="big" loading={loading}>
-              Verify email & create account
+              Verify phone & create account
             </Button>
             <Button
               variant="ghost"
