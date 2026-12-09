@@ -10,7 +10,9 @@
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "PUBLIC_URL": "https://acadience-system.vercel.app"
+    "PUBLIC_URL": "https://acadience-system.vercel.app",
+    "SASUSYNC_SENDER_ID": "0209253226",
+    "SASUSYNC_BASE_URL": "https://sms.sasusync.com"
   },
   "durable_objects": {
     "bindings": [

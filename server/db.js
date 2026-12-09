@@ -479,7 +479,25 @@ ensureColumn("users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");
+ensureColumn("users", "phone_verified", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("attendance_records", "qr_step", "INTEGER");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS phone_verifications (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    phone TEXT NOT NULL,
+    otp_id TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+`);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS rate_limit_hits (
+    bucket TEXT PRIMARY KEY,
+    window_start INTEGER NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE INDEX IF NOT EXISTS ix_rate_limit_window ON rate_limit_hits(window_start);
+`);
 db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS ux_attendance_qr_device
     ON attendance_records(session_id, qr_step, device_id)

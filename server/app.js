@@ -10,6 +10,7 @@ import { issuesRouter } from "./routes/issues.js";
 import { userFromRequest } from "./auth.js";
 import { ensureBootstrapWorkspace } from "./bootstrap.js";
 import { sanitizeRequest } from "./security.js";
+import { rateLimit, requestIp } from "./rateLimit.js";
 
 let bootstrapped = false;
 
@@ -42,6 +43,30 @@ export function createApp() {
       time: new Date().toISOString(),
     });
   });
+
+  app.use("/api", rateLimit({ name: "apiGlobal", limit: 600, windowMs: 60_000 }));
+  app.use("/api/auth/login", rateLimit({ name: "loginIp", limit: 20, windowMs: 60_000 }));
+  app.use(
+    "/api/auth/login",
+    rateLimit({
+      name: "loginAccount",
+      limit: 6,
+      windowMs: 5 * 60_000,
+      key: (req) => `${requestIp(req)}:${String(req.body?.email || "").trim().toLowerCase()}`,
+    }),
+  );
+  app.use("/api/auth/refresh", rateLimit({ name: "refresh", limit: 120, windowMs: 60_000 }));
+  app.use("/api/auth/forgot-password", rateLimit({ name: "forgot", limit: 5, windowMs: 15 * 60_000 }));
+  app.use("/api/auth/reset-password", rateLimit({ name: "reset", limit: 10, windowMs: 15 * 60_000 }));
+  app.use("/api/auth/register", rateLimit({ name: "register", limit: 5, windowMs: 60 * 60_000 }));
+  app.use("/api/auth/verify-registration", rateLimit({ name: "verifyRegistration", limit: 10, windowMs: 15 * 60_000 }));
+  app.use("/api/setup", rateLimit({ name: "setup", limit: 10, windowMs: 60 * 60_000 }));
+  app.use("/api/public/check-in", rateLimit({ name: "publicCheckIn", limit: 30, windowMs: 60_000 }));
+  app.use("/api/issues", rateLimit({ name: "issues", limit: 10, windowMs: 60 * 60_000 }));
+  app.use("/api/student/check-in", rateLimit({ name: "studentCheckIn", limit: 30, windowMs: 60_000 }));
+  app.use("/api/onboarding/phone", rateLimit({ name: "phoneOtp", limit: 10, windowMs: 10 * 60_000 }));
+  app.use("/api/onboarding", rateLimit({ name: "onboarding", limit: 60, windowMs: 60_000 }));
+  app.use("/api/reports", rateLimit({ name: "reports", limit: 60, windowMs: 60_000 }));
 
   app.use("/api", publicRouter);
   app.use("/api", authRouter);

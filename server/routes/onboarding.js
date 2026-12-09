@@ -2,6 +2,7 @@ import express from "express";
 import { all, one, run, audit } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { DEPARTMENT_CATALOG } from "../departments.js";
+import { sendPhoneOtp, verifyPhoneOtp, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
 
 export const onboardingRouter = express.Router();
 
@@ -32,6 +33,7 @@ onboardingRouter.get("/onboarding/status", requireAuth, (req, res) => {
       title: req.user.title,
       level: req.user.level,
       phone: req.user.phone,
+      phoneVerified: Boolean(req.user.phone_verified),
       office: req.user.office,
     },
   });
@@ -132,6 +134,89 @@ onboardingRouter.put("/onboarding/departments", requireAuth, requireRole("admin"
   res.json({ departments, created, removed, retained });
 });
 
+onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("student", "lecturer"), async (req, res) => {
+  if (!smsConfigured()) {
+    return res.status(503).json({ error: "SMS verification is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
+  }
+  const phone = normalizeGhanaPhone(req.body?.phone || req.user.phone);
+  if (!phone) return res.status(400).json({ error: "Enter a valid Ghana phone number, for example 0551307929." });
+  const existing = one("SELECT * FROM phone_verifications WHERE user_id = ?", req.user.id);
+  if (existing && new Date(existing.expires_at).getTime() > Date.now() && existing.phone === phone) {
+    return res.status(429).json({ error: "A code was already sent to this number. Wait for it to expire before requesting another.", code: "OTP_ALREADY_SENT" });
+  }
+  try {
+    const result = await sendPhoneOtp(phone);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 5 * 60_000).toISOString();
+    run(
+      `INSERT INTO phone_verifications (user_id, phone, otp_id, sent_at, expires_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET phone = excluded.phone, otp_id = excluded.otp_id, sent_at = excluded.sent_at, expires_at = excluded.expires_at`,
+      req.user.id,
+      result.phone,
+      result.otpId,
+      now.toISOString(),
+      expiresAt,
+    );
+    audit({
+      universityId: req.user.university_id,
+      actorId: req.user.id,
+      actorName: req.user.full_name,
+      action: "onboarding.phone_otp_sent",
+      entityType: "user",
+      entityId: req.user.id,
+      details: { phone: localGhanaPhone(result.phone) },
+      ip: clientIp(req),
+    });
+    return res.json({ ok: true, phone: localGhanaPhone(result.phone), expiresAt });
+  } catch (error) {
+    const status = error.code === "SMS_NOT_CONFIGURED" ? 503 : error.status && error.status >= 400 && error.status < 500 ? error.status : 502;
+    return res.status(status).json({ error: error.message || "Could not send the verification code.", code: error.code || "SMS_SEND_FAILED" });
+  }
+});
+
+onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("student", "lecturer"), async (req, res) => {
+  const code = String(req.body?.code || "").trim();
+  if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  const pending = one("SELECT * FROM phone_verifications WHERE user_id = ?", req.user.id);
+  if (!pending) return res.status(400).json({ error: "Request a verification code first.", code: "NO_PENDING_CODE" });
+  if (new Date(pending.expires_at).getTime() < Date.now()) {
+    run("DELETE FROM phone_verifications WHERE user_id = ?", req.user.id);
+    return res.status(410).json({ error: "That code has expired. Request a new one.", code: "OTP_EXPIRED" });
+  }
+  try {
+    const result = await verifyPhoneOtp(pending.otp_id, code);
+    if (!result.verified) {
+      const messages = {
+        wrong_code: "That code is not right. Check the SMS and try again.",
+        expired: "That code has expired. Request a new one.",
+        no_pending_code: "That code is no longer active. Request a new one.",
+      };
+      return res.status(400).json({
+        error: messages[result.reason] || "That code could not be verified.",
+        code: result.reason || "OTP_NOT_VERIFIED",
+        attemptsRemaining: Number.isFinite(result.attemptsRemaining) ? result.attemptsRemaining : undefined,
+      });
+    }
+    const phone = localGhanaPhone(pending.phone);
+    run("UPDATE users SET phone = ?, phone_verified = 1 WHERE id = ?", phone, req.user.id);
+    run("DELETE FROM phone_verifications WHERE user_id = ?", req.user.id);
+    audit({
+      universityId: req.user.university_id,
+      actorId: req.user.id,
+      actorName: req.user.full_name,
+      action: "onboarding.phone_verified",
+      entityType: "user",
+      entityId: req.user.id,
+      details: { phone },
+      ip: clientIp(req),
+    });
+    return res.json({ ok: true, verified: true, phone });
+  } catch (error) {
+    return res.status(502).json({ error: error.message || "Could not verify the code.", code: error.code || "SMS_VERIFY_FAILED" });
+  }
+});
+
 onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", "lecturer"), (req, res) => {
   if (req.user.onboarding_completed) {
     return res.status(409).json({ error: "Your onboarding is already complete. Contact your administrator to change institution." });
@@ -145,7 +230,13 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
   const title = req.user.role === "lecturer" ? String(req.body?.title || "Dr.").trim().slice(0, 30) : null;
   const office = req.user.role === "lecturer" ? String(req.body?.office || "").trim().slice(0, 80) : null;
   const phone = String(req.body?.phone || "").trim().slice(0, 30) || null;
+  const normalizedPhone = normalizeGhanaPhone(phone);
   if (fullName.length < 3) return res.status(400).json({ error: "Enter your full name." });
+  if (!normalizedPhone) return res.status(400).json({ error: "Enter a valid Ghana phone number, for example 0551307929." });
+  const currentPhone = one("SELECT phone, phone_verified FROM users WHERE id = ?", req.user.id);
+  if (!currentPhone?.phone_verified || normalizeGhanaPhone(currentPhone.phone) !== normalizedPhone) {
+    return res.status(400).json({ error: "Verify your phone number before finishing onboarding.", code: "PHONE_NOT_VERIFIED" });
+  }
   if (req.user.role === "student" && !studentId) {
     return res.status(400).json({ error: "Enter your student ID." });
   }
@@ -186,7 +277,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     department?.id || null,
     studentId,
     level,
-    phone,
+    localGhanaPhone(normalizedPhone) || phone,
     title,
     office,
     req.user.id,

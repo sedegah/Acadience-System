@@ -34,6 +34,7 @@ interface OnboardingStatus {
     title: string | null;
     level: string | null;
     phone: string | null;
+    phoneVerified: boolean;
     office: string | null;
   };
 }
@@ -56,6 +57,11 @@ export function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [individualMode, setIndividualMode] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneStage, setPhoneStage] = useState<"idle" | "sent" | "verified">("idle");
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneNotice, setPhoneNotice] = useState<string | null>(null);
 
   const [institution, setInstitution] = useState({
     name: "",
@@ -106,6 +112,8 @@ export function OnboardingPage() {
           office: data.profile.office || "",
           phone: data.profile.phone || "",
         });
+        setPhoneVerified(Boolean(data.profile.phoneVerified));
+        setPhoneStage(data.profile.phoneVerified ? "verified" : "idle");
       })
       .catch((err) => setError((err as Error).message));
   }, [navigate]);
@@ -171,6 +179,46 @@ export function OnboardingPage() {
       setError((err as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const sendPhoneCode = async () => {
+    setPhoneBusy(true);
+    setPhoneNotice(null);
+    setError(null);
+    try {
+      const result = await api<{ phone: string }>("/onboarding/phone/send-otp", {
+        method: "POST",
+        body: { phone: profile.phone },
+      });
+      setPhoneStage("sent");
+      setPhoneNotice(`Code sent to ${result.phone}. It expires in 5 minutes.`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPhoneBusy(false);
+    }
+  };
+
+  const verifyPhoneCode = async () => {
+    if (!/^\d{4,8}$/.test(phoneCode)) return setError("Enter the code from the SMS.");
+    setPhoneBusy(true);
+    setPhoneNotice(null);
+    setError(null);
+    try {
+      const result = await api<{ phone: string }>("/onboarding/phone/verify-otp", {
+        method: "POST",
+        body: { code: phoneCode },
+      });
+      setPhoneVerified(true);
+      setPhoneStage("verified");
+      setProfile((current) => ({ ...current, phone: result.phone }));
+      setPhoneNotice("Phone verified. You can finish onboarding now.");
+      await refreshUser();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPhoneBusy(false);
     }
   };
 
@@ -386,8 +434,51 @@ export function OnboardingPage() {
                   </div>
                 )}
                 <div className="field">
-                  <label htmlFor="ob-phone">Phone</label>
-                  <input id="ob-phone" className="input" placeholder="+233 …" value={profile.phone} onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value }))} />
+                  <label htmlFor="ob-phone">Phone number</label>
+                  <input
+                    id="ob-phone"
+                    className="input"
+                    inputMode="tel"
+                    placeholder="0551307929"
+                    value={profile.phone}
+                    onChange={(event) => {
+                      setProfile((current) => ({ ...current, phone: event.target.value }));
+                      setPhoneVerified(false);
+                      setPhoneStage("idle");
+                      setPhoneCode("");
+                      setPhoneNotice(null);
+                    }}
+                  />
+                  <small className="field__hint">We send a one-time verification code by SMS.</small>
+                </div>
+                <div className="phone-verify span-2">
+                  <div className="phone-verify__head">
+                    <div>
+                      <b>{phoneVerified ? "Phone verified" : "Verify your phone"}</b>
+                      <small>{phoneVerified ? "This number is ready for SMS notifications and account recovery." : "We’ll text a 6-digit code to this number."}</small>
+                    </div>
+                    <span className={`badge ${phoneVerified ? "badge--verified" : "badge--neutral"}`}>{phoneVerified ? "Verified" : "Not verified"}</span>
+                  </div>
+                  {!phoneVerified && (
+                    <div className="phone-verify__actions">
+                      <Button size="small" loading={phoneBusy} disabled={!profile.phone.trim()} onClick={sendPhoneCode}>Send code</Button>
+                      {phoneStage === "sent" && (
+                        <>
+                          <input
+                            className="input phone-verify__code"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            placeholder="6-digit code"
+                            value={phoneCode}
+                            onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          />
+                          <Button size="small" variant="primary" loading={phoneBusy} onClick={verifyPhoneCode}>Verify</Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {phoneNotice && <div className="phone-verify__notice">{phoneNotice}</div>}
                 </div>
                 {status.role === "student" ? (
                   <>
@@ -424,6 +515,8 @@ export function OnboardingPage() {
                     if (profile.fullName.trim().length < 3) return setError("Enter your full name.");
                     if (!individualMode && !profile.departmentId) return setError("Choose your department.");
                     if (status.role === "student" && !profile.studentId.trim()) return setError("Enter your student ID.");
+                    if (!profile.phone.trim()) return setError("Enter your phone number.");
+                    if (!phoneVerified) return setError("Verify your phone number before continuing.");
                     setError(null);
                     setStep(1);
                   }}

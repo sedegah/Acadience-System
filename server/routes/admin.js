@@ -3,6 +3,7 @@ import { all, one, run, audit, getPolicies } from "../db.js";
 import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImpersonationToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { seedDepartments } from "../departments.js";
+import { normalizeGhanaPhone, localGhanaPhone } from "../sms.js";
 import {
   courseMetrics,
   getSession,
@@ -369,10 +370,14 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   const title = nextRole === "lecturer" ? String(body.title ?? user.title ?? "").trim() || null : null;
   const verified = body.verified === undefined ? user.verified : body.verified ? 1 : 0;
   const active = body.active === undefined ? user.active : body.active ? 1 : 0;
+  const requestedPhone = body.phone === undefined ? user.phone : normalizeGhanaPhone(body.phone);
+  if (body.phone !== undefined && !requestedPhone) return res.status(400).json({ error: "Enter a valid Ghana phone number." });
+  const phone = localGhanaPhone(requestedPhone) || user.phone;
+  const phoneVerified = body.phoneVerified === undefined ? user.phone_verified : body.phoneVerified ? 1 : 0;
   const password = body.password === undefined || body.password === "" ? null : String(body.password);
   if (password && password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
   run(
-    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?${password ? ", password_hash = ?" : ""}
+    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?, phone = ?, phone_verified = ?${password ? ", password_hash = ?" : ""}
       WHERE id = ?`,
     fullName,
     email,
@@ -382,6 +387,8 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     title,
     verified,
     active,
+    phone,
+    phoneVerified,
     ...(password ? [hashPassword(password)] : []),
     user.id,
   );

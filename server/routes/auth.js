@@ -17,6 +17,9 @@ import { seedDepartments } from "../departments.js";
 
 export const authRouter = express.Router();
 
+// A real scrypt hash used for unknown accounts so login timing does not reveal whether an email exists.
+const DUMMY_PASSWORD_HASH = hashPassword("acadience-timing-check-only");
+
 function safeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
@@ -166,7 +169,8 @@ authRouter.post("/auth/login", (req, res) => {
       WHERE u.email = ? COLLATE NOCASE`,
     email,
   );
-  if (!user || !verifyPassword(password, user.password_hash)) {
+  const passwordValid = verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  if (!user || !passwordValid) {
     return res.status(401).json({ error: "Those credentials don’t match our records." });
   }
   if (!user.active) return res.status(403).json({ error: "This account is inactive. Contact your administrator." });

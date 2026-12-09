@@ -272,6 +272,7 @@ export function publicUser(row) {
     permissions: permissionsFor(row.role),
     level: row.level || null,
     phone: row.phone || null,
+    phoneVerified: Boolean(row.phone_verified),
     office: row.office || null,
     universityName: row.university_name,
     universityShort: row.university_short,
@@ -311,10 +312,12 @@ export function requireRole(...roles) {
 }
 
 export function clientIp(req) {
-  return (req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "")
-    .toString()
+  const cf = req.headers?.["cf-connecting-ip"];
+  const forwarded = req.headers?.["x-forwarded-for"];
+  return String(cf || forwarded || req.socket?.remoteAddress || "")
     .split(",")[0]
-    .trim();
+    .trim()
+    .slice(0, 80);
 }
 
 export function generateOtp() {
