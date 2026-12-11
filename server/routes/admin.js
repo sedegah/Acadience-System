@@ -21,6 +21,17 @@ adminRouter.use((req, res, next) => {
   return requireAuth(req, res, () => requireRole("admin")(req, res, () => requirePermission("admin:access")(req, res, next)));
 });
 
+function scopedUniversityId(req, { allowAll = false, fromBody = false } = {}) {
+  if (!req.user.is_platform_admin) return req.user.university_id;
+  const raw = fromBody ? req.body?.universityId ?? req.query?.universityId : req.query?.universityId;
+  if (raw === "all" && allowAll) return null;
+  if (raw !== undefined && raw !== null && raw !== "") {
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed > 0) return parsed;
+  }
+  return allowAll ? null : req.user.university_id;
+}
+
 function mapAudit(row) {
   let details = null;
   if (row.details) {
@@ -433,6 +444,12 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
             ? one("SELECT id FROM departments WHERE university_id = ? AND code = ?", targetUniversityId, oldDepartment.code)
             : null;
           run(
+            "UPDATE courses SET university_id = ?, department_id = ? WHERE id = ?",
+            targetUniversityId,
+            targetDepartment?.id || null,
+            course.id,
+          );
+          run(
             "DELETE FROM enrollments WHERE course_id = ? AND student_id NOT IN (SELECT id FROM users WHERE university_id = ?)",
             course.id,
             targetUniversityId,
@@ -446,12 +463,6 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
           run(
             "UPDATE attendance_records SET university_id = ? WHERE session_id IN (SELECT id FROM attendance_sessions WHERE course_id = ?)",
             targetUniversityId,
-            course.id,
-          );
-          run(
-            "UPDATE courses SET university_id = ?, department_id = ? WHERE id = ?",
-            targetUniversityId,
-            targetDepartment?.id || null,
             course.id,
           );
         }
@@ -656,13 +667,15 @@ adminRouter.post("/admin/courses/:courseId/students", (req, res) => {
 });
 
 adminRouter.get("/admin/venues", (req, res) => {
+  const universityId = scopedUniversityId(req);
   const venues = all(
     `SELECT v.*,
             (SELECT COUNT(*) FROM attendance_sessions s WHERE s.venue_id = v.id) AS session_count
        FROM venues v WHERE v.university_id = ? ORDER BY v.name`,
-    req.user.university_id,
+    universityId,
   ).map((row) => ({
     id: row.id,
+    universityId: row.university_id,
     name: row.name,
     building: row.building,
     latitude: row.latitude,
@@ -671,7 +684,7 @@ adminRouter.get("/admin/venues", (req, res) => {
     sessionCount: Number(row.session_count || 0),
     createdAt: row.created_at,
   }));
-  res.json({ venues });
+  res.json({ venues, universityId });
 });
 
 function venuePayload(body) {
@@ -815,13 +828,14 @@ adminRouter.put("/admin/policies", (req, res) => {
 });
 
 adminRouter.get("/admin/departments", (req, res) => {
+  const universityId = scopedUniversityId(req);
   const departments = all(
     `SELECT d.*, (SELECT COUNT(*) FROM courses c WHERE c.department_id = d.id) AS course_count,
             (SELECT COUNT(*) FROM users u WHERE u.department_id = d.id) AS user_count
        FROM departments d WHERE d.university_id = ? ORDER BY d.name`,
-    req.user.university_id,
+    universityId,
   );
-  res.json({ departments });
+  res.json({ departments, universityId });
 });
 
 adminRouter.post("/admin/departments", (req, res) => {
@@ -853,16 +867,20 @@ adminRouter.post("/admin/departments", (req, res) => {
 });
 
 adminRouter.get("/admin/courses", (req, res) => {
+  const universityId = scopedUniversityId(req, { allowAll: true });
   const courses = all(
-    `SELECT c.*, d.name AS department_name, u.full_name AS lecturer_name,
+    `SELECT c.*, d.name AS department_name, u.full_name AS lecturer_name, un.short_name AS university_short,
             (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
        FROM courses c
+       JOIN universities un ON un.id = c.university_id
        LEFT JOIN departments d ON d.id = c.department_id
        LEFT JOIN users u ON u.id = c.lecturer_id
-      WHERE c.university_id = ? ORDER BY c.code`,
-    req.user.university_id,
+      ${universityId ? "WHERE c.university_id = ?" : ""} ORDER BY c.code`,
+    ...(universityId ? [universityId] : []),
   ).map((row) => ({
     id: row.id,
+    universityId: row.university_id,
+    universityShort: row.university_short,
     code: row.code,
     name: row.name,
     level: row.level,
@@ -871,7 +889,7 @@ adminRouter.get("/admin/courses", (req, res) => {
     enrolled: Number(row.enrolled || 0),
     schedule: row.schedule,
   }));
-  res.json({ courses });
+  res.json({ courses, universityId });
 });
 
 adminRouter.get("/admin/platform", (req, res) => {
@@ -962,42 +980,51 @@ adminRouter.post("/admin/tenants/:id/departments", (req, res) => {
 
 adminRouter.get("/admin/reports", (req, res) => {
   const platform = Boolean(req.user.is_platform_admin);
-  const policy = getPolicies(req.user.university_id);
-  const report = reportFor({ universityId: platform ? null : req.user.university_id, minAttendance: policy.min_attendance });
+  const universityId = scopedUniversityId(req, { allowAll: true });
+  const policy = getPolicies(universityId || req.user.university_id);
+  const report = reportFor({ universityId, minAttendance: policy.min_attendance });
   const counts = {
-    students: Number(one(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'student' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1", ...(platform ? [] : [req.user.university_id])).count || 0),
-    lecturers: Number(one(platform ? "SELECT COUNT(*) AS count FROM users WHERE role = 'lecturer' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1", ...(platform ? [] : [req.user.university_id])).count || 0),
+    students: Number(one(universityId ? "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'student' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE role = 'student' AND active = 1", ...(universityId ? [universityId] : [])).count || 0),
+    lecturers: Number(one(universityId ? "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role = 'lecturer' AND active = 1" : "SELECT COUNT(*) AS count FROM users WHERE role = 'lecturer' AND active = 1", ...(universityId ? [universityId] : [])).count || 0),
     courses: report.courses.length,
     enrolments: report.courses.reduce((sum, course) => sum + course.enrolled, 0),
   };
-  res.json({ ...report, counts, threshold: policy.min_attendance, platform });
+  res.json({ ...report, counts, threshold: policy.min_attendance, platform, universityId });
 });
 
 adminRouter.get("/admin/audit", (req, res) => {
   const q = String(req.query.q || "").trim();
   const action = String(req.query.action || "").trim();
   const limit = Math.min(300, Math.max(1, Number(req.query.limit) || 100));
-  const params = [req.user.university_id];
-  let where = "university_id = ?";
+  const universityId = scopedUniversityId(req, { allowAll: true });
+  const params = [];
+  const clauses = [];
+  if (universityId) {
+    clauses.push("university_id = ?");
+    params.push(universityId);
+  }
   if (action) {
-    where += " AND action LIKE ?";
+    clauses.push("action LIKE ?");
     params.push(`${action}%`);
   }
   if (q) {
-    where += " AND (actor_name LIKE ? OR action LIKE ? OR entity_type LIKE ? OR details LIKE ?)";
+    clauses.push("(actor_name LIKE ? OR action LIKE ? OR entity_type LIKE ? OR details LIKE ?)");
     const like = `%${q}%`;
     params.push(like, like, like, like);
   }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const rows = all(
-    `SELECT * FROM audit_logs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT ?`,
+    `SELECT * FROM audit_logs ${where} ORDER BY created_at DESC, id DESC LIMIT ?`,
     ...params,
     limit,
   ).map(mapAudit);
   const actions = all(
-    "SELECT DISTINCT action FROM audit_logs WHERE university_id = ? ORDER BY action",
-    req.user.university_id,
+    universityId
+      ? "SELECT DISTINCT action FROM audit_logs WHERE university_id = ? ORDER BY action"
+      : "SELECT DISTINCT action FROM audit_logs ORDER BY action",
+    ...(universityId ? [universityId] : []),
   ).map((row) => row.action);
-  res.json({ logs: rows, actions, total: rows.length });
+  res.json({ logs: rows, actions, total: rows.length, universityId });
 });
 
 adminRouter.get("/admin/backup", (req, res) => {

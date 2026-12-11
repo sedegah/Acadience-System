@@ -11,6 +11,7 @@ import type { Role } from "./types";
 const SignInPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.SignInPage })));
 const RegisterPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })));
 const AdminSignInPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.AdminSignInPage })));
+const InstitutionEntryPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.InstitutionEntryPage })));
 const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 const LecturerDashboard = lazy(() => import("./pages/LecturerDashboard").then((m) => ({ default: m.LecturerDashboard })));
@@ -130,6 +131,7 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin/login" element={<AdminSignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/i/:slug" element={<InstitutionEntryPage />} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/web-checkin" element={<WebCheckinPage />} />

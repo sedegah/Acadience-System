@@ -75,10 +75,12 @@ export function StudentShell() {
           <SecretThemeLogo label="Acadience settings"><Logo variant="dark" size={31} showTagline /></SecretThemeLogo>
         </div>
         <div className="sidebar__institution">
-          <span className="uni-mark">ACU</span>
+          <span className="uni-mark">
+            {user?.universityLogo ? <img src={user.universityLogo} alt="" /> : user?.universityShort || "ACU"}
+          </span>
           <div style={{ minWidth: 0 }}>
-            <b>Acadience</b>
-            <span>{user?.studentId} · {user?.departmentCode}</span>
+            <b>{user?.universityName || "Acadience"}</b>
+            <span>{[user?.studentId, user?.departmentCode].filter(Boolean).join(" · ") || "Student workspace"}</span>
           </div>
         </div>
         <nav className="side-nav" aria-label="Student navigation">
@@ -113,7 +115,7 @@ export function StudentShell() {
           <Avatar name={user?.fullName || "Student"} color={user?.avatarColor} size="sm" />
           <div className="user-meta">
             <b>{user?.fullName}</b>
-            <span>Student · {user?.departmentCode || "Acadience"}</span>
+            <span>Student · {user?.departmentCode || user?.universityShort || "Acadience"}</span>
           </div>
           <button className="icon-btn" onClick={handleLogout} aria-label="Sign out" title="Sign out">
             <SignOutIcon />

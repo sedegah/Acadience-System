@@ -90,11 +90,17 @@ export function AppShell({ role }: { role: Role }) {
         </div>
         <div className="sidebar__institution">
           <span className="uni-mark">
-            {role === "admin" ? "DEV" : user?.universityLogo ? <img src={user.universityLogo} alt="" /> : user?.universityShort || "ACU"}
+            {user?.platformAdmin ? "DEV" : user?.universityLogo ? <img src={user.universityLogo} alt="" /> : user?.universityShort || "ACU"}
           </span>
           <div style={{ minWidth: 0 }}>
-            <b>{role === "admin" ? "Acadience Platform" : user?.universityName || "Institution"}</b>
-            <span>{role === "admin" ? "Developer workspace" : user?.departmentName || user?.universityShort || "Institution workspace"}</span>
+            <b>{user?.platformAdmin ? "Acadience Platform" : user?.universityName || "Institution"}</b>
+            <span>
+              {user?.platformAdmin
+                ? "Developer workspace"
+                : role === "admin"
+                  ? "Institution administration"
+                  : user?.departmentName || user?.universityShort || "Institution workspace"}
+            </span>
           </div>
         </div>
         <nav className="side-nav" aria-label="Primary navigation">
@@ -135,7 +141,11 @@ export function AppShell({ role }: { role: Role }) {
           <div className="user-meta">
             <b>{user?.fullName}</b>
             <span>
-              {role === "admin" ? "Platform developer" : `Lecturer · ${user?.departmentCode || "Acadience"}`}
+              {user?.platformAdmin
+                ? "Platform developer"
+                : role === "admin"
+                  ? `Admin · ${user?.universityShort || "Institution"}`
+                  : `Lecturer · ${user?.departmentCode || user?.universityShort || "Acadience"}`}
             </span>
           </div>
           <button className="signout-icon" onClick={handleLogout} title="Sign out" aria-label="Sign out">
