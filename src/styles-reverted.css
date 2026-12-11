@@ -511,6 +511,14 @@ h4 {
   background: rgba(255, 255, 255, 0.2);
 }
 
+[data-theme="light"] .side-nav__item:not(.is-active) .side-nav__badge,
+[data-theme="light"] .student-bell > span,
+[data-theme="light"] .bottom-nav__item .nav-badge {
+  color: #ffffff;
+  background: var(--orange);
+  border-color: var(--bg);
+}
+
 
 /* Live strip and live badge — brand navy with muted mint */
 .live-strip {

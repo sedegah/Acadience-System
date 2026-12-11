@@ -2526,12 +2526,14 @@ svg {
   position: absolute;
   top: 6px;
   right: calc(50% - 18px);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
   background: var(--dark);
   color: var(--ink);
   font-size: 8px;
+  font-weight: 800;
   display: grid;
   place-items: center;
   border: 1px solid var(--ink);
@@ -5858,3 +5860,14 @@ html.landing-scroll body::-webkit-scrollbar {
   border-radius: 5px;
   background: #fff;
 }
+
+
+/* Institution entry path */
+.institution-entry { text-align: center; }
+.institution-entry__logo {
+  width: 76px; height: 76px; margin: 0 auto 18px; border: 1px solid var(--line);
+  border-radius: 18px; background: #fff; display: grid; place-items: center; overflow: hidden;
+  font-size: 20px; font-weight: 800; color: var(--ink);
+}
+.institution-entry__logo img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.institution-entry__actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
