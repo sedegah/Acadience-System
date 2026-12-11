@@ -21,6 +21,7 @@ export function ensureBootstrapWorkspace() {
   }
   seedDepartments(university.id, run);
   ensureGhanaUniversities();
+  run("UPDATE universities SET logo_url = ? WHERE slug = ?", "/brand/acadience-icon.png", "acadience-university");
 
   const settings = env();
   const adminEmail = String(settings.ACADIENCE_BOOTSTRAP_ADMIN_EMAIL || "").trim().toLowerCase();
