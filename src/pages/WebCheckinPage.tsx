@@ -47,6 +47,30 @@ export function WebCheckinPage() {
   const [identityLookup, setIdentityLookup] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [identity, setIdentity] = useState({ studentId: "", fullName: "", courseCode: "" });
+  useEffect(() => {
+    const studentId = identity.studentId.trim();
+    if ((!token && !preview) || studentId.length < 4) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setIdentityLookup(true);
+      try {
+        const data = await api<{ matched: boolean; fullName: string; studentId: string; courseCode: string }>("/public/check-in/identity", {
+          method: "POST",
+          retry: false,
+          body: { token, studentId },
+        });
+        if (cancelled) return;
+        setIdentity((current) => ({ ...current, fullName: data.fullName, courseCode: data.courseCode }));
+        setNameLocked(true);
+      } catch {
+        if (!cancelled) setNameLocked(false);
+      } finally {
+        if (!cancelled) setIdentityLookup(false);
+      }
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [identity.studentId, token, preview]);
+
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -302,23 +326,6 @@ export function WebCheckinPage() {
                         if (nameLocked) {
                           setNameLocked(false);
                           setIdentity((current) => ({ ...current, fullName: "" }));
-                        }
-                      }}
-                      onBlur={async () => {
-                        if ((!token && !preview) || !identity.studentId.trim()) return;
-                        setIdentityLookup(true);
-                        try {
-                          const data = await api<{ matched: boolean; fullName: string }>("/public/check-in/identity", {
-                            method: "POST",
-                            retry: false,
-                            body: { token, studentId: identity.studentId.trim() },
-                          });
-                          setIdentity((current) => ({ ...current, fullName: data.fullName }));
-                          setNameLocked(true);
-                        } catch {
-                          setNameLocked(false);
-                        } finally {
-                          setIdentityLookup(false);
                         }
                       }}
                       required

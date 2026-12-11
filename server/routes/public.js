@@ -218,7 +218,13 @@ publicRouter.post("/public/check-in/identity", (req, res) => {
   );
   if (!student) return res.status(404).json({ error: "That student ID is not on this course roster." });
   const masked = maskStudent(student.full_name, student.student_id);
-  res.json({ matched: true, maskedName: masked.name, studentId: student.student_id, courseCode: course.code });
+  res.json({
+    matched: true,
+    fullName: student.full_name,
+    maskedName: masked.name,
+    studentId: student.student_id,
+    courseCode: course.code,
+  });
 });
 
 function validCoordinate(value, maxAbs) {
