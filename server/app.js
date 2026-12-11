@@ -12,6 +12,7 @@ import { ensureBootstrapWorkspace } from "./bootstrap.js";
 import { sanitizeRequest } from "./security.js";
 import { rateLimit, requestIp } from "./rateLimit.js";
 import { logger } from "./logger.js";
+import { sendEmail } from "./email.js";
 
 let bootstrapped = false;
 
@@ -94,6 +95,59 @@ export function createApp() {
   app.use("/api/onboarding/phone", rateLimit({ name: "phoneOtpIp", limit: 300, windowMs: 10 * 60_000 }));
   app.use("/api/onboarding", rateLimit({ name: "onboarding", limit: 300, windowMs: 60_000 }));
   app.use("/api/reports", rateLimit({ name: "reports", limit: 60, windowMs: 60_000 }));
+
+  app.post("/api/maintenance/daily-report", async (req, res) => {
+    const env = globalThis.__ACADIENCE_ENV || process.env || {};
+    const expected = String(env.HEALTH_REPORT_TOKEN || env.CRON_SECRET || "");
+    const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.headers["x-cron-secret"] || "");
+    if (!expected || supplied !== expected) return res.status(401).json({ error: "Unauthorized." });
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const stats = one(
+      `SELECT
+        (SELECT COUNT(*) FROM universities) AS institutions,
+        (SELECT COUNT(*) FROM users WHERE active = 1) AS activeUsers,
+        (SELECT COUNT(*) FROM users WHERE active = 1 AND role = 'student') AS students,
+        (SELECT COUNT(*) FROM users WHERE active = 1 AND role = 'lecturer') AS lecturers,
+        (SELECT COUNT(*) FROM courses) AS courses,
+        (SELECT COUNT(*) FROM attendance_sessions WHERE starts_at >= ?) AS sessions24h,
+        (SELECT COUNT(*) FROM attendance_records WHERE checked_in_at >= ?) AS checkins24h,
+        (SELECT COUNT(*) FROM attendance_records WHERE checked_in_at >= ? AND status = 'rejected') AS rejected24h,
+        (SELECT COUNT(*) FROM issues WHERE status <> 'resolved') AS openIssues`,
+      since, since, since,
+    );
+    const openIssues = all(
+      "SELECT subject, category, created_at AS createdAt FROM issues WHERE status <> 'resolved' ORDER BY created_at DESC LIMIT 5",
+    );
+    const flagged = all(
+      "SELECT COUNT(*) AS count FROM attendance_records WHERE checked_in_at >= ? AND status = 'flagged'",
+      since,
+    );
+    const emailTo = String(env.HEALTH_REPORT_EMAIL || "sedkim370@gmail.com");
+    const html = `<div style="font-family:Arial,sans-serif;color:#111a33;line-height:1.6">
+      <h2 style="margin:0 0 8px">Acadience daily health report</h2>
+      <p style="margin:0 0 18px;color:#667085">${new Date().toUTCString()}</p>
+      <table cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px">
+        <tr><td>Institutions</td><td style="text-align:right"><b>${stats.institutions}</b></td></tr>
+        <tr><td>Active users</td><td style="text-align:right"><b>${stats.activeUsers}</b></td></tr>
+        <tr><td>Students / lecturers</td><td style="text-align:right"><b>${stats.students} / ${stats.lecturers}</b></td></tr>
+        <tr><td>Courses</td><td style="text-align:right"><b>${stats.courses}</b></td></tr>
+        <tr><td>Sessions in last 24h</td><td style="text-align:right"><b>${stats.sessions24h}</b></td></tr>
+        <tr><td>Check-ins in last 24h</td><td style="text-align:right"><b>${stats.checkins24h}</b></td></tr>
+        <tr><td>Rejected in last 24h</td><td style="text-align:right"><b>${stats.rejected24h}</b></td></tr>
+        <tr><td>Flagged in last 24h</td><td style="text-align:right"><b>${flagged[0]?.count || 0}</b></td></tr>
+        <tr><td>Open support issues</td><td style="text-align:right"><b>${stats.openIssues}</b></td></tr>
+      </table>
+      ${openIssues.length ? `<h3 style="margin:24px 0 8px">Open incidents</h3><ul>${openIssues.map((issue) => `<li>${issue.category}: ${issue.subject}</li>`).join("")}</ul>` : "<p style='margin-top:24px;color:#16845f'>No open support incidents.</p>"}
+    </div>`;
+    const result = await sendEmail({
+      to: emailTo,
+      subject: `Acadience health report · ${new Date().toISOString().slice(0, 10)}`,
+      html,
+      text: `Acadience daily health: ${stats.activeUsers} active users, ${stats.sessions24h} sessions, ${stats.checkins24h} check-ins, ${stats.rejected24h} rejected, ${stats.openIssues} open issues.`,
+    }).catch((error) => ({ ok: false, error: error.message }));
+    logger.info("maintenance.daily_report", { stats, email: result });
+    return res.json({ ok: true, stats, email: { ok: Boolean(result?.ok), skipped: Boolean(result?.skipped) }, openIssues: openIssues.length });
+  });
 
   app.use("/api", publicRouter);
   app.use("/api", authRouter);

@@ -12,7 +12,8 @@
   "vars": {
     "PUBLIC_URL": "https://acadience.sedegahkimathi.workers.dev",
     "SASUSYNC_SENDER_ID": "Acadience",
-    "SASUSYNC_BASE_URL": "https://sms.sasusync.com"
+    "SASUSYNC_BASE_URL": "https://sms.sasusync.com",
+    "HEALTH_REPORT_EMAIL": "sedkim370@gmail.com"
   },
   "durable_objects": {
     "bindings": [

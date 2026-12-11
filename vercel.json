@@ -3,8 +3,22 @@
   "installCommand": "pnpm install",
   "outputDirectory": "dist",
   "routes": [
-    { "src": "/api/(.*)", "dest": "https://acadience.sedegahkimathi.workers.dev/api/$1" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    {
+      "src": "/api/(.*)",
+      "dest": "https://acadience.sedegahkimathi.workers.dev/api/$1"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/maintenance/daily-report",
+      "schedule": "0 7 * * *"
+    }
   ]
 }
