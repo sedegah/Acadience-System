@@ -55,8 +55,8 @@ export function ensureGhanaUniversities() {
           location,
           shardKeyForSlug(slug),
           slug === "methodist-university" ? null : `/logos/${slug}.png`,
-          slug === "ug" ? "numeric" : "text",
-          slug === "ug" ? 8 : 20,
+          slug === "university-of-ghana" || slug === "ug" ? "numeric" : "text",
+          slug === "university-of-ghana" || slug === "ug" ? 8 : 20,
         );
         university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
       } catch {
@@ -66,7 +66,7 @@ export function ensureGhanaUniversities() {
     if (!university) continue;
     if (!university.shard_key) run("UPDATE universities SET shard_key = ? WHERE id = ?", shardKeyForSlug(slug), university.id);
     if (!university.logo_url && slug !== "methodist-university") run("UPDATE universities SET logo_url = ? WHERE id = ?", `/logos/${slug}.png`, university.id);
-    if (slug === "ug" && (university.student_id_rule !== "numeric" || Number(university.student_id_length) !== 8)) {
+    if ((slug === "university-of-ghana" || slug === "ug") && (university.student_id_rule !== "numeric" || Number(university.student_id_length) !== 8)) {
       run("UPDATE universities SET student_id_rule = 'numeric', student_id_length = 8 WHERE id = ?", university.id);
     }
     const departmentCount = one("SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", university.id).count;
