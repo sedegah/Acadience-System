@@ -412,3 +412,13 @@
   background: #ffffff !important;
   border-color: #d6e2ec !important;
 }
+
+/* Unread counts: white text on blue in whiteboard mode */
+[data-theme="whiteboard"] .student-bell > span,
+[data-theme="whiteboard"] .student-bell .badge,
+[data-theme="whiteboard"] .bottom-nav__item .nav-badge {
+  background: #1f56c9 !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+  font-weight: 800 !important;
+}
