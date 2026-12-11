@@ -22,5 +22,6 @@
   "Search": "<circle cx=\"11\" cy=\"11\" r=\"7\"></circle><path d=\"m20 20-4-4\"></path>",
   "Home": "<path d=\"M4 11l8-7 8 7v9H4zM10 20v-5h4v5\"></path>",
   "Device": "<rect x=\"7\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"></rect><path d=\"M11 18.5h2\"></path>",
-  "Selfie": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"></path><circle cx=\"12\" cy=\"13\" r=\"3.5\"></circle>"
+  "Selfie": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"></path><circle cx=\"12\" cy=\"13\" r=\"3.5\"></circle>",
+  "Plus": "<path d=\"M12 5v14M5 12h14\"></path>"
 }

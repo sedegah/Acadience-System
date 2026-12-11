@@ -71,8 +71,8 @@ export function StudentHistoryPage() {
   }
 
   const selectedCourse = data.courses.find((course) => String(course.id) === courseFilter);
-  const selectedAttended = selectedCourse?.attended ?? data.courses.reduce((sum, course) => sum + course.attended, 0);
-  const selectedSessions = selectedCourse?.sessions ?? data.courses.reduce((sum, course) => sum + course.sessions, 0);
+  const selectedAttended = selectedCourse?.attended ?? data.courses.reduce((sum, course) => sum + (course.attended ?? 0), 0);
+  const selectedSessions = selectedCourse?.sessions ?? data.courses.reduce((sum, course) => sum + (course.sessions ?? 0), 0);
   const selectedRate = selectedCourse?.rate ?? (selectedSessions ? Math.round((selectedAttended / selectedSessions) * 100) : 0);
 
   return (

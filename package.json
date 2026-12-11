@@ -6,6 +6,7 @@
   "description": "Acadience - QR-based smart attendance management with location verification",
   "scripts": {
     "dev": "node scripts/dev.js",
+    "typecheck": "tsc --noEmit",
     "build": "vite build",
     "start": "node server/index.js",
     "seed:demo": "node server/seed.js --force"

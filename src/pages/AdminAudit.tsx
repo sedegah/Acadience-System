@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { Badge, Button, Empty, LoadingBlock, PageHeader } from "../components/ui";
-import { Icon } from "../components/Icon";
+import { Icon, type IconName } from "../components/Icon";
 import { downloadBlob, formatDateTime, timeAgo } from "../lib/utils";
 
 interface AuditEntry {

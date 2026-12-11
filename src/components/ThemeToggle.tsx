@@ -1,4 +1,4 @@
-import { useTheme } from "../lib/theme";
+import { useTheme } from "../lib/theme.tsx";
 
 export function ThemeToggle({ compact = true }: { compact?: boolean }) {
   const { theme, toggle } = useTheme();

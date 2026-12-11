@@ -25,8 +25,9 @@ export function formatDateTime(value: string | Date | null | undefined) {
 }
 
 export function formatDay(value: string | Date | null | undefined) {
-  if (!value) return "—";
+  if (!value) return { day: "—", month: "", weekday: "—", time: "—" };
   const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return { day: "—", month: "", weekday: "—", time: "—" };
   return {
     day: new Intl.DateTimeFormat("en-GB", { day: "2-digit" }).format(date),
     month: new Intl.DateTimeFormat("en-GB", { month: "short" }).format(date),
