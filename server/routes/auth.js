@@ -24,6 +24,24 @@ function smsFailure(res, error) {
   return res.status(status).json({ error: error.message || "Could not send the verification code.", code: error.code || "SMS_SEND_FAILED" });
 }
 
+function activeSmsRequest(email, purpose) {
+  return one(
+    "SELECT * FROM sms_auth_requests WHERE email = ? AND purpose = ? AND consumed_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1",
+    email,
+    purpose,
+    new Date().toISOString(),
+  );
+}
+
+function existingSmsResponse(existing, message) {
+  return {
+    requestId: existing.id,
+    phone: localGhanaPhone(existing.phone),
+    expiresAt: existing.expires_at,
+    message: message || `A code was already sent by SMS to ${localGhanaPhone(existing.phone)}.`,
+  };
+}
+
 function otpFailure(res, result) {
   const messages = {
     wrong_code: "That code is not right. Check the SMS and try again.",
@@ -232,12 +250,14 @@ authRouter.post("/auth/request-otp", async (req, res) => {
   if (!user || !user.phone || (expectedRole && user.role !== expectedRole)) {
     return res.json({ requestId, phone: null, message: genericMessage });
   }
+  const existingLogin = activeSmsRequest(email, "login");
+  if (existingLogin) return res.json({ ...existingSmsResponse(existingLogin, "A sign-in code was already sent. Use it or wait for it to expire."), phone: localGhanaPhone(existingLogin.phone) });
   if (!smsConfigured()) {
     return res.status(503).json({ error: "SMS sign-in is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
   }
   try {
     const result = await sendPhoneOtp(user.phone);
-    const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+    const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     run(
       "INSERT INTO sms_auth_requests (id, purpose, email, phone, otp_id, code_hash, payload, expires_at) VALUES (?, 'login', ?, ?, ?, ?, ?, ?)",
       requestId,
@@ -263,7 +283,7 @@ authRouter.post("/auth/verify-otp", async (req, res) => {
   const requestId = String(req.body?.requestId || "");
   const code = String(req.body?.code || "").trim();
   const deviceId = requestDeviceId(req);
-  if (!/^[A-Za-z0-9]{6,10}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
   if (!deviceId) return res.status(400).json({ error: "Device identification is required to sign in.", code: "DEVICE_REQUIRED" });
   const request = one("SELECT * FROM sms_auth_requests WHERE id = ? AND purpose = 'login'", requestId);
   if (!request) return res.status(400).json({ error: "That sign-in code is no longer valid. Request a new one." });
@@ -351,9 +371,11 @@ authRouter.post("/auth/forgot-password", async (req, res) => {
   if (!user || !user.phone) {
     return res.json({ requestId, message: genericMessage });
   }
+  const existingReset = activeSmsRequest(email, "password_reset");
+  if (existingReset) return res.json({ ...existingSmsResponse(existingReset, "A reset code was already sent. Use it or wait for it to expire."), phone: localGhanaPhone(existingReset.phone) });
   try {
     const result = await sendPhoneOtp(user.phone);
-    const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+    const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     run(
       "INSERT INTO sms_auth_requests (id, purpose, email, phone, otp_id, code_hash, payload, expires_at) VALUES (?, 'password_reset', ?, ?, ?, ?, ?, ?)",
       requestId,
@@ -388,7 +410,7 @@ authRouter.post("/auth/reset-password", async (req, res) => {
   const requestId = String(req.body?.requestId || "");
   const code = String(req.body?.code || "").trim();
   const password = String(req.body?.password || "");
-  if (!/^[A-Za-z0-9]{6,10}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
   if (password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
   const request = one("SELECT * FROM sms_auth_requests WHERE id = ? AND purpose = 'password_reset'", requestId);
   if (!request) return res.status(400).json({ error: "This reset request is no longer valid. Request a new code." });
@@ -467,6 +489,10 @@ authRouter.post("/auth/register", async (req, res) => {
   if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", email)) {
     return res.status(409).json({ error: "An account already exists for this email. Sign in instead." });
   }
+  const existingRegistration = activeSmsRequest(email, "registration");
+  if (existingRegistration) {
+    return res.json({ ...existingSmsResponse(existingRegistration, "A verification code was already sent. Use it or wait for it to expire."), email, universityName: university.name });
+  }
   if (!smsConfigured()) {
     return res.status(503).json({ error: "SMS verification is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
   }
@@ -484,7 +510,7 @@ authRouter.post("/auth/register", async (req, res) => {
   const requestId = crypto.randomUUID();
   try {
     const result = await sendPhoneOtp(phone);
-    const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+    const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     run(
       "INSERT INTO sms_auth_requests (id, purpose, email, phone, otp_id, code_hash, payload, expires_at) VALUES (?, 'registration', ?, ?, ?, ?, ?, ?)",
       requestId,
@@ -501,7 +527,7 @@ authRouter.post("/auth/register", async (req, res) => {
       phone: localGhanaPhone(result.phone),
       universityName: university.name,
       expiresAt,
-      message: "An eight-character verification code was sent to your phone by SMS.",
+      message: "A six-digit verification code was sent to your phone by SMS.",
     });
   } catch (error) {
     return smsFailure(res, error);
@@ -516,7 +542,7 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
     run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
     return res.status(410).json({ error: "That code has expired. Start the account creation again." });
   }
-  if (!/^[A-Za-z0-9]{6,10}$/.test(String(code || "").trim())) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!/^\d{6}$/.test(String(code || "").trim())) return res.status(400).json({ error: "Enter the code from the SMS." });
   const deviceId = normalizeDeviceId(requestDeviceId(req));
   if (!deviceId) {
     return res.status(400).json({ error: "Device identification is required to create an account.", code: "DEVICE_REQUIRED" });

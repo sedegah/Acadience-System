@@ -289,7 +289,7 @@ export function SignInPage() {
           ) : otpStep === "code" ? (
             <div className="field">
               <div className="inline--between">
-                <label htmlFor="signin-otp">Eight-character code</label>
+                <label htmlFor="signin-otp">Six-digit code</label>
                 <button
                   type="button"
                   className="eyebrow"
@@ -304,7 +304,7 @@ export function SignInPage() {
                 className="input otp-input"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={8}
+                maxLength={6}
                 placeholder="000000"
                 value={otpCode}
                 onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -388,11 +388,11 @@ export function SignInPage() {
         ) : (
           <form id="reset-form" className="auth-form" onSubmit={completeReset}>
             <div className="verification-banner">
-              Enter the eight-character code sent by SMS to the phone on this account.
+              Enter the six-digit code sent by SMS to the phone on this account.
             </div>
             <div className="field">
-              <label htmlFor="reset-code">Eight-character reset code</label>
-              <input id="reset-code" className="input otp-input" inputMode="numeric" maxLength={8} value={resetCode} onChange={(event) => setResetCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+              <label htmlFor="reset-code">Six-digit reset code</label>
+              <input id="reset-code" className="input otp-input" inputMode="numeric" maxLength={6} value={resetCode} onChange={(event) => setResetCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
             </div>
             <div className="field">
               <label htmlFor="reset-password">New password</label>
@@ -486,12 +486,12 @@ export function AdminSignInPage() {
           ) : otpStep === "code" ? (
             <div className="field">
               <div className="inline--between">
-                <label htmlFor="admin-otp">Eight-character code</label>
+                <label htmlFor="admin-otp">Six-digit code</label>
                 <button type="button" className="eyebrow" style={{ border: 0, background: "transparent", color: "var(--muted)" }} onClick={() => { setOtpStep("request"); setOtpCode(""); setOtpRequestId(""); }}>
                   Change email
                 </button>
               </div>
-              <input id="admin-otp" className="input otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="000000" value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8))} required />
+              <input id="admin-otp" className="input otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
               <span className="field__hint">
                 {otpPhone ? `Code sent by SMS to ${otpPhone}.` : "If the account exists, a code was sent to its verified phone."}
                 {" "}If it hasn’t arrived, dial <b>*928*01#</b> on that phone to read it.
@@ -712,7 +712,7 @@ export function RegisterPage() {
     if (!otpInfo) return;
     setError(null);
     if (!/^\d{6}$/.test(otp)) {
-      setError("Enter the eight-character code.");
+      setError("Enter the six-digit code.");
       return;
     }
     setLoading(true);
@@ -746,7 +746,7 @@ export function RegisterPage() {
           <p>
             {step === 1
               ? "Use your email. Every account is verified, then you choose your university and department."
-              : `Enter the eight-character code sent by SMS to ${otpInfo?.phone}.`}
+              : `Enter the six-digit code sent by SMS to ${otpInfo?.phone}.`}
           </p>
         </div>
 
@@ -814,7 +814,7 @@ export function RegisterPage() {
                 onChange={(event) => update("phone", event.target.value)}
                 required
               />
-              <span className="field__hint">We’ll text a eight-character code to verify this number.</span>
+              <span className="field__hint">We’ll text a six-digit code to verify this number.</span>
             </div>
             <div className="form-grid">
               <div className="field">
@@ -852,16 +852,16 @@ export function RegisterPage() {
         ) : (
           <form className="auth-form" onSubmit={verify}>
             <div className="verification-banner">
-              A eight-character code was sent by SMS to {otpInfo?.phone}. It expires in 5 minutes.
+              A six-digit code was sent by SMS to {otpInfo?.phone}. It expires in 10 minutes.
             </div>
             <div className="field">
-              <label htmlFor="otp-code">Eight-character code</label>
+              <label htmlFor="otp-code">Six-digit code</label>
               <input
                 id="otp-code"
                 className="input otp-input"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={8}
+                maxLength={6}
                 placeholder="000000"
                 value={otp}
                 onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}

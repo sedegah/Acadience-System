@@ -502,6 +502,8 @@ ensureColumn("sms_auth_requests", "code_hash", "TEXT");
 ensureColumn("sms_auth_requests", "attempts", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("phone_verifications", "code_hash", "TEXT");
 ensureColumn("phone_verifications", "attempts", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("sms_auth_requests", "consumed_at", "TEXT");
+ensureColumn("phone_verifications", "consumed_at", "TEXT");
 ensureColumn("users", "token_version", "INTEGER NOT NULL DEFAULT 1");
 ensureColumn("attendance_records", "qr_step", "INTEGER");
 db.exec(`
@@ -542,5 +544,13 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_sms_auth_expires ON sms_auth_requests(expires_at);
   CREATE INDEX IF NOT EXISTS ix_otps_expires ON otps(expires_at);
 `);
+
+const hasActiveSmsIndex = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'ux_sms_auth_active'").get();
+if (!hasActiveSmsIndex) {
+  db.exec(`
+    UPDATE sms_auth_requests SET consumed_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE consumed_at IS NULL;
+    CREATE UNIQUE INDEX ux_sms_auth_active ON sms_auth_requests(purpose, email) WHERE consumed_at IS NULL;
+  `);
+}
 
 export const dbFile = doSql ? "durable-object" : dbPath;

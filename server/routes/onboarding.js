@@ -152,7 +152,7 @@ onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("st
   try {
     const result = await sendPhoneOtp(phone);
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 5 * 60_000).toISOString();
+    const expiresAt = new Date(now.getTime() + 10 * 60_000).toISOString();
     run(
       `INSERT INTO phone_verifications (user_id, phone, otp_id, code_hash, sent_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?)
@@ -183,7 +183,7 @@ onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("st
 
 onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("student", "lecturer", "admin"), async (req, res) => {
   const code = String(req.body?.code || "").trim();
-  if (!/^[A-Za-z0-9]{6,10}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
   const pending = one("SELECT * FROM phone_verifications WHERE user_id = ?", req.user.id);
   if (!pending) return res.status(400).json({ error: "Request a verification code first.", code: "NO_PENDING_CODE" });
   if (new Date(pending.expires_at).getTime() < Date.now()) {

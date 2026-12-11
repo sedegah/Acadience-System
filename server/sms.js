@@ -72,14 +72,24 @@ export function hashOtp(code, requestId) {
 export function verifyOtpRow({ table, id, codeHash, attempts, code }) {
   const allowed = ["sms_auth_requests", "phone_verifications"];
   if (!allowed.includes(table)) throw new Error("Invalid OTP table.");
+  const idColumn = table === "sms_auth_requests" ? "id" : "user_id";
   const used = Number(attempts || 0);
   if (used >= 5) return { verified: false, reason: "too_many_attempts", attemptsRemaining: 0 };
   const actual = hashOtp(code, id);
   const expected = String(codeHash || "");
   const valid = expected.length === actual.length && crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
   if (!valid) {
-    run(`UPDATE ${table} SET attempts = attempts + 1 WHERE ${table === "sms_auth_requests" ? "id" : "user_id"} = ?`, id);
+    run(`UPDATE ${table} SET attempts = attempts + 1 WHERE ${idColumn} = ? AND consumed_at IS NULL AND attempts < 5`, id);
     return { verified: false, reason: "wrong_code", attemptsRemaining: Math.max(0, 4 - used) };
+  }
+  const claimed = run(
+    `UPDATE ${table} SET consumed_at = ? WHERE ${idColumn} = ? AND code_hash = ? AND consumed_at IS NULL AND attempts < 5`,
+    new Date().toISOString(),
+    id,
+    actual,
+  );
+  if (Number(claimed.changes) !== 1) {
+    return { verified: false, reason: "already_verified", attemptsRemaining: 0 };
   }
   return { verified: true, reason: "verified", attemptsRemaining: Math.max(0, 4 - used) };
 }
@@ -91,13 +101,11 @@ export async function sendPhoneOtp(phone) {
     error.code = "INVALID_PHONE";
     throw error;
   }
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.randomBytes(8);
-  const code = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  const code = String(crypto.randomInt(100000, 1000000));
   const data = await call("/api/v1/send", {
     sender: env().SASUSYNC_SENDER_ID || "Acadience",
     recipients: [number],
-    message: `Your Acadience verification code is ${code}. It expires in 5 minutes. Do not share it.`,
+    message: `Your Acadience verification code is ${code}. It expires in 10 minutes. Do not share it.`,
     route: "local",
   });
   if (!data?.success) {
