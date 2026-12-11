@@ -449,8 +449,9 @@ input[type="range"] {
 .student-profile-layout .profile-hero {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 4px 0 6px;
+  gap: 16px;
+  padding: 20px 22px;
+  margin-bottom: 0;
 }
 
 .student-profile-layout .profile-hero h2 {
@@ -599,7 +600,8 @@ input[type="range"] {
     font-size: 8px;
   }
   .student-profile-layout .profile-hero {
-    gap: 12px;
+    gap: 13px;
+    padding: 16px;
   }
   .student-profile-layout .profile-hero h2 {
     font-size: 20px;
