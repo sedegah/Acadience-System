@@ -291,13 +291,13 @@ export function AdminInstitutionsPage() {
         </div>
 
         <div className="inst-toolbar__right">
-          <div className="segmented" role="tablist" aria-label="Filter institutions">
+          <div className="inst-segmented" role="tablist" aria-label="Filter institutions">
             {([
-              ["all", `All (${tenants.length})`],
-              ["university", `Universities (${summary.universities})`],
-              ...(summary.individuals ? [["individual", `Independent (${summary.individuals})`]] : []),
-              ...(summary.openIssues ? [["issues", "With issues"]] : []),
-            ] as [TenantFilter, string][]).map(([key, label]) => (
+              ["all", "All", tenants.length],
+              ["university", "Universities", summary.universities],
+              ...(summary.individuals ? [["individual", "Independent", summary.individuals]] : []),
+              ...(summary.openIssues ? [["issues", "Issues", summary.openIssues]] : []),
+            ] as [TenantFilter, string, number][]).map(([key, label, count]) => (
               <button
                 key={key}
                 type="button"
@@ -306,12 +306,13 @@ export function AdminInstitutionsPage() {
                 className={filter === key ? "is-active" : ""}
                 onClick={() => setFilter(key)}
               >
-                {label}
+                <span>{label}</span>
+                <span className="inst-segmented__count">{count}</span>
               </button>
             ))}
           </div>
 
-          <div className="segmented inst-view-toggle" role="group" aria-label="Layout view">
+          <div className="inst-segmented inst-view-toggle" role="group" aria-label="Layout view">
             <button
               type="button"
               className={view === "cards" ? "is-active" : ""}
