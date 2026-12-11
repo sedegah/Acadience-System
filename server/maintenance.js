@@ -15,7 +15,7 @@ export function runMaintenance(nowMs = Date.now()) {
     new Date(nowMs - 24 * 60 * 60_000).toISOString(),
   );
   const expiredOtps = run(
-    "DELETE FROM otps WHERE expires_at < ? OR used = 1",
+    "DELETE FROM otps WHERE expires_at < ? OR consumed_at IS NOT NULL",
     nowIso,
   );
   const expiredPhone = run(
