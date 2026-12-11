@@ -18,6 +18,11 @@ import { Icon } from "../components/Icon";
 import { Sparkline } from "../components/Charts";
 import { formatDate, formatDateTime, formatTime, pct } from "../lib/utils";
 
+function inferLevelFromCode(code: string): string | null {
+  const match = code.match(/(?:^|[\sA-Za-z_-])([1-5])\d{2}(?!\d)/);
+  return match ? `${match[1]}00` : null;
+}
+
 export function LecturerCourses() {
   const navigate = useNavigate();
   const { push } = useToast();
@@ -167,9 +172,17 @@ export function LecturerCourses() {
               <input
                 id="course-code"
                 className="input"
-                placeholder="CS 301"
+                placeholder="DCIT 407"
                 value={form.code}
-                onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))}
+                onChange={(event) => {
+                  const code = event.target.value;
+                  const inferred = inferLevelFromCode(code);
+                  setForm((current) => ({
+                    ...current,
+                    code,
+                    level: inferred ?? current.level,
+                  }));
+                }}
                 required
               />
             </div>
