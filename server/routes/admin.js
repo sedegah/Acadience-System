@@ -57,7 +57,7 @@ function mapAudit(row) {
 function platformTenants(universityId = null) {
   const now = new Date().toISOString();
   return all(
-    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.tenant_type AS tenantType, un.owner_user_id AS ownerUserId, un.logo_url AS logoUrl, un.shard_key AS shardKey, un.created_at AS createdAt,
+    `SELECT un.id, un.name, un.short_name AS shortName, un.slug, un.domain, un.tenant_type AS tenantType, un.owner_user_id AS ownerUserId, un.logo_url AS logoUrl, un.shard_key AS shardKey, un.created_at AS createdAt,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'student' AND u.active = 1) AS students,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'lecturer' AND u.active = 1) AS lecturers,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS admins,
