@@ -44,30 +44,35 @@ export function createApp() {
     });
   });
 
-  app.use("/api", rateLimit({ name: "apiGlobal", limit: 600, windowMs: 60_000 }));
-  app.use("/api/auth/login", rateLimit({ name: "loginIp", limit: 20, windowMs: 60_000 }));
+  app.use("/api", rateLimit({ name: "apiGlobal", limit: 5000, windowMs: 60_000 }));
+  app.use("/api/auth/login", rateLimit({ name: "loginIp", limit: 120, windowMs: 60_000 }));
   app.use(
     "/api/auth/login",
     rateLimit({
       name: "loginAccount",
-      limit: 6,
+      limit: 10,
       windowMs: 5 * 60_000,
-      key: (req) => `${requestIp(req)}:${String(req.body?.email || "").trim().toLowerCase()}`,
+      key: (req) => String(req.body?.email || "").trim().toLowerCase(),
     }),
   );
-  app.use("/api/auth/request-otp", rateLimit({ name: "loginRequestOtp", limit: 10, windowMs: 10 * 60_000 }));
-  app.use("/api/auth/verify-otp", rateLimit({ name: "loginVerifyOtp", limit: 15, windowMs: 10 * 60_000 }));
-  app.use("/api/auth/refresh", rateLimit({ name: "refresh", limit: 120, windowMs: 60_000 }));
-  app.use("/api/auth/forgot-password", rateLimit({ name: "forgot", limit: 5, windowMs: 15 * 60_000 }));
-  app.use("/api/auth/reset-password", rateLimit({ name: "reset", limit: 10, windowMs: 15 * 60_000 }));
-  app.use("/api/auth/register", rateLimit({ name: "register", limit: 5, windowMs: 60 * 60_000 }));
-  app.use("/api/auth/verify-registration", rateLimit({ name: "verifyRegistration", limit: 10, windowMs: 15 * 60_000 }));
-  app.use("/api/setup", rateLimit({ name: "setup", limit: 10, windowMs: 60 * 60_000 }));
-  app.use("/api/public/check-in", rateLimit({ name: "publicCheckIn", limit: 30, windowMs: 60_000 }));
-  app.use("/api/issues", rateLimit({ name: "issues", limit: 10, windowMs: 60 * 60_000 }));
-  app.use("/api/student/check-in", rateLimit({ name: "studentCheckIn", limit: 30, windowMs: 60_000 }));
-  app.use("/api/onboarding/phone", rateLimit({ name: "phoneOtp", limit: 10, windowMs: 10 * 60_000 }));
-  app.use("/api/onboarding", rateLimit({ name: "onboarding", limit: 60, windowMs: 60_000 }));
+  app.use("/api/auth/request-otp", rateLimit({ name: "loginRequestOtp", limit: 5, windowMs: 10 * 60_000, key: (req) => String(req.body?.email || "").trim().toLowerCase() }));
+  app.use("/api/auth/request-otp", rateLimit({ name: "loginRequestOtpIp", limit: 300, windowMs: 10 * 60_000 }));
+  app.use("/api/auth/verify-otp", rateLimit({ name: "loginVerifyOtp", limit: 60, windowMs: 10 * 60_000 }));
+  app.use("/api/auth/refresh", rateLimit({ name: "refresh", limit: 1200, windowMs: 60_000 }));
+  app.use("/api/auth/forgot-password", rateLimit({ name: "forgot", limit: 5, windowMs: 15 * 60_000, key: (req) => String(req.body?.email || "").trim().toLowerCase() }));
+  app.use("/api/auth/forgot-password", rateLimit({ name: "forgotIp", limit: 300, windowMs: 15 * 60_000 }));
+  app.use("/api/auth/reset-password", rateLimit({ name: "reset", limit: 30, windowMs: 15 * 60_000 }));
+  app.use("/api/auth/register", rateLimit({ name: "register", limit: 5, windowMs: 60 * 60_000, key: (req) => String(req.body?.email || "").trim().toLowerCase() }));
+  app.use("/api/auth/register", rateLimit({ name: "registerIp", limit: 200, windowMs: 60 * 60_000 }));
+  app.use("/api/auth/verify-registration", rateLimit({ name: "verifyRegistration", limit: 30, windowMs: 15 * 60_000 }));
+  app.use("/api/setup", rateLimit({ name: "setup", limit: 30, windowMs: 60 * 60_000 }));
+  app.use("/api/public/check-in", rateLimit({ name: "publicCheckInDevice", limit: 30, windowMs: 60_000, key: (req) => String(req.body?.deviceId || req.headers["x-device-id"] || requestIp(req)).slice(0, 120) }));
+  app.use("/api/public/check-in", rateLimit({ name: "publicCheckInIp", limit: 600, windowMs: 60_000 }));
+  app.use("/api/issues", rateLimit({ name: "issues", limit: 10, windowMs: 60 * 60_000, key: (req) => String(req.headers["x-device-id"] || requestIp(req)).slice(0, 120) }));
+  app.use("/api/student/check-in", rateLimit({ name: "studentCheckIn", limit: 30, windowMs: 60_000, key: (req) => String(req.body?.deviceId || req.headers["x-device-id"] || requestIp(req)).slice(0, 120) }));
+  app.use("/api/onboarding/phone", rateLimit({ name: "phoneOtp", limit: 5, windowMs: 10 * 60_000, key: (req) => String(req.body?.phone || req.headers["x-device-id"] || requestIp(req)).slice(0, 120) }));
+  app.use("/api/onboarding/phone", rateLimit({ name: "phoneOtpIp", limit: 300, windowMs: 10 * 60_000 }));
+  app.use("/api/onboarding", rateLimit({ name: "onboarding", limit: 300, windowMs: 60_000 }));
   app.use("/api/reports", rateLimit({ name: "reports", limit: 60, windowMs: 60_000 }));
 
   app.use("/api", publicRouter);

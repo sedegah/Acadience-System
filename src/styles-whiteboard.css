@@ -379,3 +379,36 @@
 [data-theme="whiteboard"] .sidebar__institution span:not(.uni-mark) {
   color: #5e7183 !important;
 }
+
+/* Student topbar in whiteboard mode */
+[data-theme="whiteboard"] .student-topbar {
+  background: #ffffff !important;
+  border-color: #d6e2ec !important;
+  color: #14263a !important;
+  box-shadow: 0 1px 0 rgba(29, 52, 77, .04) !important;
+}
+[data-theme="whiteboard"] .student-topbar__crumbs,
+[data-theme="whiteboard"] .student-topbar__crumbs span {
+  color: #5e7183 !important;
+}
+[data-theme="whiteboard"] .student-topbar__crumbs .current {
+  color: #1747ad !important;
+}
+[data-theme="whiteboard"] .student-topbar .topbar__chip {
+  background: #f2f7fb !important;
+  border-color: #d6e2ec !important;
+  color: #526678 !important;
+}
+[data-theme="whiteboard"] .student-bell {
+  background: #f2f7fb !important;
+  border-color: #d6e2ec !important;
+  color: #526678 !important;
+}
+[data-theme="whiteboard"] .student-bell:hover {
+  background: #eaf2fb !important;
+  color: #1747ad !important;
+}
+[data-theme="whiteboard"] .student-mobilebar {
+  background: #ffffff !important;
+  border-color: #d6e2ec !important;
+}
