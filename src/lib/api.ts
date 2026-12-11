@@ -57,11 +57,14 @@ function emit(name: string, detail?: unknown) {
 export async function refreshAccessToken(): Promise<AuthPayload | null> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10_000);
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
         headers: { Accept: "application/json", "X-Device-Id": getDeviceInfo().deviceId },
+        signal: controller.signal,
       });
       if (!res.ok) {
         accessToken = null;
@@ -75,6 +78,7 @@ export async function refreshAccessToken(): Promise<AuthPayload | null> {
       accessToken = null;
       return null;
     } finally {
+      window.clearTimeout(timer);
       refreshPromise = null;
     }
   })();
@@ -106,18 +110,25 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   }
 
   let res: Response;
+  const timeoutController = signal ? null : new AbortController();
+  const timeoutId = timeoutController ? window.setTimeout(() => timeoutController.abort(), 20_000) : null;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: "include",
       headers: requestHeaders,
       body: payload,
-      signal,
+      signal: signal || timeoutController?.signal,
     });
   } catch (error) {
-    if ((error as Error)?.name === "AbortError") throw error;
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    if ((error as Error)?.name === "AbortError") {
+      if (signal?.aborted) throw error;
+      throw new ApiError("The request timed out. Check your connection and try again.", 0, "TIMEOUT");
+    }
     throw new ApiError("Could not reach the Acadience server. Check your connection and try again.", 0);
   }
+  if (timeoutId !== null) window.clearTimeout(timeoutId);
 
   if (res.status === 401 && retry && !path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
     const refreshed = await refreshAccessToken();

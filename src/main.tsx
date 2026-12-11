@@ -13,6 +13,20 @@ import "./styles-reverted.css";
 import "./styles-chalkboard.css";
 import "./styles-whiteboard.css";
 
+// Automatically recover once if a stale lazy-loaded chunk fails after a new deploy.
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  const key = `acadience.chunkReload:${window.location.pathname}`;
+  try {
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
