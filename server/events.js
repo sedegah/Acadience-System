@@ -1,4 +1,5 @@
 const channels = new Map();
+const cleanups = new WeakMap();
 
 export function addStream(sessionId, res) {
   if (!channels.has(sessionId)) channels.set(sessionId, new Set());
@@ -10,14 +11,16 @@ export function addStream(sessionId, res) {
     try {
       res.write(`event: heartbeat\ndata: ${JSON.stringify({ at: Date.now() })}\n\n`);
     } catch {
-      clearInterval(heartbeat);
+      cleanup();
     }
   }, 20_000);
   const cleanup = () => {
     clearInterval(heartbeat);
+    cleanups.delete(res);
     set.delete(res);
     if (!set.size) channels.delete(sessionId);
   };
+  cleanups.set(res, cleanup);
   res.on("close", cleanup);
   res.on("error", cleanup);
   return cleanup;
@@ -31,7 +34,12 @@ export function broadcast(sessionId, event, data) {
     try {
       res.write(payload);
     } catch {
-      set.delete(res);
+      const cleanup = cleanups.get(res);
+      if (cleanup) cleanup();
+      else {
+        set.delete(res);
+        if (!set.size) channels.delete(sessionId);
+      }
     }
   }
 }

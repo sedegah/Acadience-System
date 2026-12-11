@@ -5,10 +5,16 @@ import { one, DATA_DIR } from "./db.js";
 import { permissionsFor } from "./access.js";
 
 const secretFile = path.join(DATA_DIR, ".jwt-secret");
+function runtimeEnv() {
+  return globalThis.__ACADIENCE_ENV || process.env || {};
+}
 function loadSecret() {
   const workerEnv = globalThis.__ACADIENCE_ENV;
   if (workerEnv?.ACADIENCE_JWT_SECRET) return workerEnv.ACADIENCE_JWT_SECRET;
   if (process.env.ACADIENCE_JWT_SECRET) return process.env.ACADIENCE_JWT_SECRET;
+  if (globalThis.__ACADIENCE_DO_SQL) {
+    throw new Error("ACADIENCE_JWT_SECRET must be configured as a Worker secret in Cloudflare.");
+  }
   if (fs.existsSync(secretFile)) return fs.readFileSync(secretFile, "utf8").trim();
   const secret = crypto.randomBytes(64).toString("base64url");
   fs.writeFileSync(secretFile, secret, { mode: 0o600 });
@@ -17,8 +23,8 @@ function loadSecret() {
 const JWT_SECRET = loadSecret();
 const ACCESS_COOKIE = "acadience_access";
 const REFRESH_COOKIE = "acadience_refresh";
-const ACCESS_TTL_SECONDS = Number(process.env.ACADIENCE_ACCESS_TTL || 60 * 60);
-const REFRESH_TTL_SECONDS = Number(process.env.ACADIENCE_REFRESH_TTL || 60 * 60 * 24 * 7);
+const ACCESS_TTL_SECONDS = Number(runtimeEnv().ACADIENCE_ACCESS_TTL || 60 * 60);
+const REFRESH_TTL_SECONDS = Number(runtimeEnv().ACADIENCE_REFRESH_TTL || 60 * 60 * 24 * 7);
 const ISSUER = "acadience";
 const AUDIENCE = "acadience-web";
 
@@ -131,6 +137,7 @@ export function signAccessToken(user, deviceId) {
       email: user.email,
       universityId: user.university_id,
       did: deviceId || null,
+      tv: Number(user.token_version || 1),
     },
     "access",
     ACCESS_TTL_SECONDS,
@@ -145,6 +152,7 @@ export function signImpersonationToken(user, actorId) {
       email: user.email,
       universityId: user.university_id,
       imp: String(actorId),
+      tv: Number(user.token_version || 1),
     },
     "access",
     15 * 60,
@@ -157,6 +165,7 @@ export function signRefreshToken(user, deviceId) {
       sub: String(user.id),
       universityId: user.university_id,
       did: deviceId || null,
+      tv: Number(user.token_version || 1),
     },
     "refresh",
     REFRESH_TTL_SECONDS,
@@ -164,16 +173,21 @@ export function signRefreshToken(user, deviceId) {
 }
 
 export function parseCookies(header = "") {
-  return Object.fromEntries(
-    header
-      .split(";")
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .map((part) => {
-        const idx = part.indexOf("=");
-        return [part.slice(0, idx), decodeURIComponent(part.slice(idx + 1))];
-      }),
-  );
+  const result = {};
+  for (const rawPart of String(header || "").split(";")) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const rawVal = part.slice(idx + 1);
+    try {
+      result[key] = decodeURIComponent(rawVal);
+    } catch {
+      result[key] = rawVal;
+    }
+  }
+  return result;
 }
 
 function cookieString(name, token, maxAge, pathname = "/") {
@@ -181,10 +195,20 @@ function cookieString(name, token, maxAge, pathname = "/") {
   return `${name}=${encodeURIComponent(token)}; Path=${pathname}; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
+function appendCookies(res, cookies) {
+  if (typeof res.append === "function") {
+    for (const cookie of cookies) res.append("Set-Cookie", cookie);
+  } else {
+    const existing = res.getHeader?.("Set-Cookie");
+    const list = Array.isArray(existing) ? existing : existing ? [String(existing)] : [];
+    res.setHeader("Set-Cookie", [...list, ...cookies]);
+  }
+}
+
 export function setAuthCookies(res, user, deviceId) {
   const accessToken = signAccessToken(user, deviceId);
   const refreshToken = signRefreshToken(user, deviceId);
-  res.setHeader("Set-Cookie", [
+  appendCookies(res, [
     cookieString(ACCESS_COOKIE, accessToken, ACCESS_TTL_SECONDS, "/"),
     cookieString(REFRESH_COOKIE, refreshToken, REFRESH_TTL_SECONDS, "/api/auth"),
   ]);
@@ -197,7 +221,7 @@ export function setAuthCookies(res, user, deviceId) {
 }
 
 export function clearSessionCookie(res) {
-  res.setHeader("Set-Cookie", [
+  appendCookies(res, [
     cookieString(ACCESS_COOKIE, "", 0, "/"),
     cookieString(REFRESH_COOKIE, "", 0, "/api/auth"),
   ]);
@@ -232,13 +256,20 @@ export function userFromRequest(req) {
   const payload = verifyJwt(token, "access");
   if (!payload) return null;
   if (payload.imp) {
+    const actor = findUserById(payload.imp);
+    if (!actor || !actor.is_platform_admin) return null;
     const impersonated = findUserById(payload.sub);
-    if (impersonated) impersonated.impersonated_by = Number(payload.imp);
+    if (!impersonated) return null;
+    if (payload.tv != null && Number(impersonated.token_version || 1) !== Number(payload.tv)) return null;
+    impersonated.impersonated_by = Number(payload.imp);
     return impersonated;
   }
   const deviceId = requestDeviceId(req);
   if (!payload.did || !deviceId || payload.did !== deviceId) return null;
-  return findUserById(payload.sub);
+  const user = findUserById(payload.sub);
+  if (!user) return null;
+  if (payload.tv != null && Number(user.token_version || 1) !== Number(payload.tv)) return null;
+  return user;
 }
 
 export function userFromRefreshToken(req) {
@@ -246,7 +277,10 @@ export function userFromRefreshToken(req) {
   if (!payload) return null;
   const deviceId = requestDeviceId(req);
   if (!payload.did || !deviceId || payload.did !== deviceId) return null;
-  return findUserById(payload.sub);
+  const user = findUserById(payload.sub);
+  if (!user) return null;
+  if (payload.tv != null && Number(user.token_version || 1) !== Number(payload.tv)) return null;
+  return user;
 }
 
 export function publicUser(row) {
@@ -279,7 +313,7 @@ export function publicUser(row) {
     universityDomain: row.university_domain,
     departmentName: row.department_name,
     departmentCode: row.department_code,
-    initials: row.full_name
+    initials: String(row.full_name || "")
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
@@ -312,15 +346,18 @@ export function requireRole(...roles) {
 }
 
 export function clientIp(req) {
-  const cf = req.headers?.["cf-connecting-ip"];
-  const forwarded = req.headers?.["x-forwarded-for"];
-  return String(cf || forwarded || req.socket?.remoteAddress || "")
-    .split(",")[0]
-    .trim()
-    .slice(0, 80);
+  const trustProxy = Boolean(globalThis.__ACADIENCE_DO_SQL) || runtimeEnv().ACADIENCE_TRUST_PROXY === "1";
+  if (trustProxy) {
+    const cf = req.headers?.["cf-connecting-ip"];
+    const forwarded = req.headers?.["x-forwarded-for"];
+    if (cf || forwarded) {
+      return String(cf || forwarded).split(",")[0].trim().slice(0, 80);
+    }
+  }
+  return String(req.socket?.remoteAddress || "").split(",")[0].trim().slice(0, 80);
 }
 
 export function generateOtp() {
-  return String(crypto.randomInt(100000, 999999));
+  return String(crypto.randomInt(100000, 1000000));
 }
 

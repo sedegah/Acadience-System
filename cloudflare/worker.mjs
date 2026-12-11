@@ -2,19 +2,29 @@ import { DurableObject } from "cloudflare:workers";
 import { createServer } from "node:http";
 import { handleAsNodeRequest } from "cloudflare:node";
 
-let appPromise = null;
+let serverPromise = null;
 
-async function getApp(sql, env) {
-  globalThis.__ACADIENCE_DO_SQL = sql;
+async function getServerPort(storage, env) {
+  globalThis.__ACADIENCE_DO_SQL = storage.sql;
+  globalThis.__ACADIENCE_DO_STORAGE = storage;
   globalThis.__ACADIENCE_ENV = env;
   globalThis.__ACADIENCE_SECURE_COOKIES = true;
-  if (!appPromise) {
-    appPromise = (async () => {
+  if (!serverPromise) {
+    serverPromise = (async () => {
       const { createApp } = await import("../server/app.js");
-      return createApp();
-    })();
+      const app = createApp();
+      const server = createServer(app);
+      await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(0, "127.0.0.1", resolve);
+      });
+      return server.address().port;
+    })().catch((err) => {
+      serverPromise = null;
+      throw err;
+    });
   }
-  return appPromise;
+  return serverPromise;
 }
 
 export class AcadienceProd extends DurableObject {
@@ -23,18 +33,8 @@ export class AcadienceProd extends DurableObject {
   }
 
   async fetch(request) {
-    const app = await getApp(this.ctx.storage.sql, this.env);
-    const server = createServer(app);
-    await new Promise((resolve, reject) => {
-      server.once("error", reject);
-      server.listen(0, "127.0.0.1", resolve);
-    });
-    const port = server.address().port;
-    try {
-      return await handleAsNodeRequest(port, request);
-    } finally {
-      server.close();
-    }
+    const port = await getServerPort(this.ctx.storage, this.env);
+    return handleAsNodeRequest(port, request);
   }
 }
 

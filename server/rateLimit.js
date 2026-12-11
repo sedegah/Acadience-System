@@ -1,12 +1,19 @@
 import { one, run } from "./db.js";
 
+function trustProxy() {
+  const env = globalThis.__ACADIENCE_ENV || process.env || {};
+  return Boolean(globalThis.__ACADIENCE_DO_SQL) || env.ACADIENCE_TRUST_PROXY === "1";
+}
+
 export function requestIp(req) {
-  const cf = req.headers?.["cf-connecting-ip"];
-  const forwarded = req.headers?.["x-forwarded-for"];
-  return String(cf || forwarded || req.socket?.remoteAddress || "unknown")
-    .split(",")[0]
-    .trim()
-    .slice(0, 80);
+  if (trustProxy()) {
+    const cf = req.headers?.["cf-connecting-ip"];
+    const forwarded = req.headers?.["x-forwarded-for"];
+    if (cf || forwarded) {
+      return String(cf || forwarded).split(",")[0].trim().slice(0, 80);
+    }
+  }
+  return String(req.socket?.remoteAddress || "unknown").split(",")[0].trim().slice(0, 80);
 }
 
 export function rateLimit({ name, limit, windowMs, key }) {
@@ -16,14 +23,14 @@ export function rateLimit({ name, limit, windowMs, key }) {
       const windowStart = Math.floor(now / windowMs) * windowMs;
       const identity = String(key ? key(req) : requestIp(req)).slice(0, 180);
       const bucket = `${name}:${identity}:${windowStart}`;
-      run(
+      const row = one(
         `INSERT INTO rate_limit_hits (bucket, window_start, hits)
          VALUES (?, ?, 1)
-         ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1`,
+         ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1
+         RETURNING hits`,
         bucket,
         windowStart,
       );
-      const row = one("SELECT hits FROM rate_limit_hits WHERE bucket = ?", bucket);
       const hits = Number(row?.hits || 1);
       const remaining = Math.max(0, limit - hits);
       res.setHeader("RateLimit-Limit", String(limit));

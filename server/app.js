@@ -22,7 +22,7 @@ export function createApp() {
 
   const app = express();
   app.disable("x-powered-by");
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "16mb" }));
   app.use(sanitizeRequest);
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -95,8 +95,6 @@ export function createApp() {
     });
   });
 
-  // Fail early if the auth module cannot load a signing secret.
-  userFromRequest({ headers: {} });
   return app;
 }
 

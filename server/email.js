@@ -26,7 +26,8 @@ function dateLabel(value) {
 }
 
 function shell({ eyebrow, title, intro, content, footerNote }) {
-  const brandUrl = globalThis.__ACADIENCE_ENV?.PUBLIC_URL || "https://acadience-system.vercel.app";
+  const env = globalThis.__ACADIENCE_ENV || process.env || {};
+  const brandUrl = String(env.PUBLIC_URL || "https://acadience-system.vercel.app").replace(/\/+$/, "");
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:${NAVY};">
@@ -34,7 +35,7 @@ function shell({ eyebrow, title, intro, content, footerNote }) {
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(17,26,51,0.12);">
 <tr><td style="background:${NAVY};padding:26px 30px 22px;">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;"><img src="${brandUrl}/brand/acadience-mark-white.png" width="34" height="34" alt="Acadience" style="display:block;border:0;" /></td><td><div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:${ORANGE};font-weight:700;">Acadience</div><div style="font-size:11px;color:#c7d2e8;margin-top:5px;">Attendance, intelligently verified.</div></td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;"><img src="${escape(brandUrl)}/brand/acadience-mark-white.png" width="34" height="34" alt="Acadience" style="display:block;border:0;" /></td><td><div style="font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:${ORANGE};font-weight:700;">Acadience</div><div style="font-size:11px;color:#c7d2e8;margin-top:5px;">Attendance, intelligently verified.</div></td></tr></table>
 </td></tr>
 <tr><td style="height:5px;background:${ORANGE};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:30px 30px 8px;">
@@ -66,11 +67,14 @@ export async function sendEmail({ to, subject, html, text }) {
     return { ok: false, skipped: true };
   }
   const from = env.RESEND_FROM || "Acadience <onboarding@resend.dev>";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from, to: [to], subject, html, text }),
+      signal: controller.signal,
     });
     if (!response.ok) {
       console.error("Resend email failed", response.status, await response.text());
@@ -80,6 +84,8 @@ export async function sendEmail({ to, subject, html, text }) {
   } catch (error) {
     console.error("Resend email error", error?.message || error);
     return { ok: false };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

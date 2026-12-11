@@ -21,6 +21,7 @@ if (fs.existsSync(indexPath)) {
   app.use(express.static(dist, { maxAge: "1h", index: false }));
   app.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (/\.[a-z0-9]{1,8}$/i.test(req.path)) return res.status(404).end();
     res.sendFile(indexPath);
   });
 } else {

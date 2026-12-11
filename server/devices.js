@@ -1,4 +1,4 @@
-import { one, run } from "./db.js";
+import { one, run, transaction } from "./db.js";
 
 export function readDeviceCookie(req) {
   const raw = String(req.headers?.cookie || "");
@@ -37,38 +37,40 @@ export function resolveStudentDevice({ userId, deviceId, label, deviceBinding = 
   if (!cleanId) {
     return { ok: false, code: "DEVICE_REQUIRED", message: "Device identification is required to continue." };
   }
-  const owner = one("SELECT * FROM devices WHERE device_id = ?", cleanId);
-  if (owner && owner.user_id !== userId) {
-    return {
-      ok: false,
-      code: "DEVICE_IN_USE",
-      message:
-        "This device is already linked to another student account. One device cannot be used for two Acadience logins.",
-    };
-  }
-  const existing = one(
-    "SELECT * FROM devices WHERE user_id = ? ORDER BY created_at ASC LIMIT 1",
-    userId,
-  );
-  if (deviceBinding && existing && existing.device_id !== cleanId) {
-    return {
-      ok: false,
-      code: "ACCOUNT_DEVICE_LOCKED",
-      message:
-        "This student account is already bound to a different device. Ask your administrator to reset the registered device.",
-    };
-  }
-  if (owner) {
-    run("UPDATE devices SET last_seen_at = ?, label = ? WHERE id = ?", new Date().toISOString(), deviceLabel(label), owner.id);
-    return { ok: true, deviceId: cleanId, label: deviceLabel(label), existing: true };
-  }
-  run(
-    "INSERT INTO devices (user_id, device_id, label) VALUES (?, ?, ?)",
-    userId,
-    cleanId,
-    deviceLabel(label),
-  );
-  return { ok: true, deviceId: cleanId, label: deviceLabel(label), existing: false };
+  return transaction(() => {
+    const owner = one("SELECT * FROM devices WHERE device_id = ?", cleanId);
+    if (owner && owner.user_id !== userId) {
+      return {
+        ok: false,
+        code: "DEVICE_IN_USE",
+        message:
+          "This device is already linked to another student account. One device cannot be used for two Acadience logins.",
+      };
+    }
+    const existing = one(
+      "SELECT * FROM devices WHERE user_id = ? ORDER BY created_at ASC LIMIT 1",
+      userId,
+    );
+    if (deviceBinding && existing && existing.device_id !== cleanId) {
+      return {
+        ok: false,
+        code: "ACCOUNT_DEVICE_LOCKED",
+        message:
+          "This student account is already bound to a different device. Ask your administrator to reset the registered device.",
+      };
+    }
+    if (owner) {
+      run("UPDATE devices SET last_seen_at = ?, label = ? WHERE id = ?", new Date().toISOString(), deviceLabel(label), owner.id);
+      return { ok: true, deviceId: cleanId, label: deviceLabel(label), existing: true };
+    }
+    run(
+      "INSERT INTO devices (user_id, device_id, label) VALUES (?, ?, ?)",
+      userId,
+      cleanId,
+      deviceLabel(label),
+    );
+    return { ok: true, deviceId: cleanId, label: deviceLabel(label), existing: false };
+  });
 }
 
 export function studentDeviceIsValid(userId, deviceId) {

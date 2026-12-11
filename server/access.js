@@ -79,8 +79,15 @@ export function requirePermission(permission) {
  * makes the intent explicit at the API boundary.
  */
 export function assertTenant(user, row, label = "record") {
+  if (!user) {
+    const error = new Error("Not signed in.");
+    error.status = 401;
+    error.code = "UNAUTHENTICATED";
+    throw error;
+  }
   if (!row) return null;
-  if (row.university_id !== user?.university_id) {
+  if (user.is_platform_admin) return row;
+  if (Number(row.university_id) !== Number(user.university_id)) {
     const error = new Error(`That ${label} belongs to another institution.`);
     error.status = 404;
     error.code = "TENANT_MISMATCH";

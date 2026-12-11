@@ -274,6 +274,10 @@ export const one = (sql, ...params) => db.prepare(safeSql(sql)).get(...params);
 export const run = (sql, ...params) => db.prepare(safeSql(sql)).run(...params);
 
 export function transaction(fn) {
+  const doStorage = globalThis.__ACADIENCE_DO_STORAGE;
+  if (doStorage && typeof doStorage.transactionSync === "function") {
+    return doStorage.transactionSync(fn);
+  }
   db.exec("BEGIN");
   try {
     const result = fn();
@@ -453,8 +457,22 @@ db.exec(`
   )
   BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: issue'); END;
 
+  CREATE TRIGGER IF NOT EXISTS trg_issues_tenant_update
+  BEFORE UPDATE OF university_id, user_id ON issues
+  WHEN NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.user_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: issue'); END;
+
   CREATE TRIGGER IF NOT EXISTS trg_audit_tenant_insert
   BEFORE INSERT ON audit_logs
+  WHEN NEW.actor_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = NEW.actor_id AND u.university_id = NEW.university_id
+  )
+  BEGIN SELECT RAISE(ABORT, 'TENANT_VIOLATION: audit actor'); END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_audit_tenant_update
+  BEFORE UPDATE OF university_id, actor_id ON audit_logs
   WHEN NEW.actor_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM users u WHERE u.id = NEW.actor_id AND u.university_id = NEW.university_id
   )
@@ -480,6 +498,7 @@ ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");
 ensureColumn("users", "phone_verified", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("users", "token_version", "INTEGER NOT NULL DEFAULT 1");
 ensureColumn("attendance_records", "qr_step", "INTEGER");
 db.exec(`
   CREATE TABLE IF NOT EXISTS sms_auth_requests (
@@ -512,9 +531,12 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_rate_limit_window ON rate_limit_hits(window_start);
 `);
 db.exec(`
+  DROP INDEX IF EXISTS ux_attendance_qr_device;
   CREATE UNIQUE INDEX IF NOT EXISTS ux_attendance_qr_device
     ON attendance_records(session_id, qr_step, device_id)
     WHERE qr_step IS NOT NULL AND device_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS ix_sms_auth_expires ON sms_auth_requests(expires_at);
+  CREATE INDEX IF NOT EXISTS ix_otps_expires ON otps(expires_at);
 `);
 
 export const dbFile = doSql ? "durable-object" : dbPath;
