@@ -1,5 +1,5 @@
 import express from "express";
-import { all, one, run, audit, getPolicies } from "../db.js";
+import { all, one, run, audit, getPolicies, transaction } from "../db.js";
 import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImpersonationToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { seedDepartments } from "../departments.js";
@@ -421,6 +421,55 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     ...(password ? [hashPassword(password)] : []),
     user.id,
   );
+  if (targetUniversityId !== user.university_id) {
+    transaction(() => {
+      if (nextRole === "lecturer") {
+        const courses = all("SELECT * FROM courses WHERE lecturer_id = ?", user.id);
+        for (const course of courses) {
+          const oldDepartment = course.department_id
+            ? one("SELECT code FROM departments WHERE id = ?", course.department_id)
+            : null;
+          const targetDepartment = oldDepartment
+            ? one("SELECT id FROM departments WHERE university_id = ? AND code = ?", targetUniversityId, oldDepartment.code)
+            : null;
+          run(
+            "DELETE FROM enrollments WHERE course_id = ? AND student_id NOT IN (SELECT id FROM users WHERE university_id = ?)",
+            course.id,
+            targetUniversityId,
+          );
+          run(
+            "DELETE FROM attendance_records WHERE session_id IN (SELECT id FROM attendance_sessions WHERE course_id = ?) AND student_id NOT IN (SELECT id FROM users WHERE university_id = ?)",
+            course.id,
+            targetUniversityId,
+          );
+          run("UPDATE attendance_sessions SET university_id = ? WHERE course_id = ?", targetUniversityId, course.id);
+          run(
+            "UPDATE attendance_records SET university_id = ? WHERE session_id IN (SELECT id FROM attendance_sessions WHERE course_id = ?)",
+            targetUniversityId,
+            course.id,
+          );
+          run(
+            "UPDATE courses SET university_id = ?, department_id = ? WHERE id = ?",
+            targetUniversityId,
+            targetDepartment?.id || null,
+            course.id,
+          );
+        }
+      } else if (nextRole === "student") {
+        run(
+          "DELETE FROM enrollments WHERE student_id = ? AND course_id NOT IN (SELECT id FROM courses WHERE university_id = ?)",
+          user.id,
+          targetUniversityId,
+        );
+        run(
+          "DELETE FROM attendance_records WHERE student_id = ? AND session_id IN (SELECT s.id FROM attendance_sessions s JOIN courses c ON c.id = s.course_id WHERE c.university_id <> ?)",
+          user.id,
+          targetUniversityId,
+        );
+      }
+    });
+  }
+
   audit({
     universityId: targetUniversityId,
     actorId: platform && req.user.university_id !== targetUniversityId ? null : req.user.id,

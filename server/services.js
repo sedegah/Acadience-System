@@ -142,6 +142,7 @@ export function courseStudents(courseId) {
             MAX(r.checked_in_at) AS last_check_in
        FROM enrollments e
        JOIN users u ON u.id = e.student_id
+       JOIN courses c ON c.id = e.course_id AND c.university_id = u.university_id
        LEFT JOIN attendance_sessions s
          ON s.course_id = e.course_id
         AND (s.status = 'ended' OR (s.status = 'active' AND s.ends_at <= ?))
@@ -370,6 +371,7 @@ export function sessionRecords(sessionId) {
     `SELECT r.*, u.full_name, u.student_id AS student_id_number, u.avatar_color, rev.full_name AS reviewer_name
        FROM attendance_records r
        JOIN users u ON u.id = r.student_id
+       JOIN attendance_sessions s ON s.id = r.session_id AND s.university_id = u.university_id
        LEFT JOIN users rev ON rev.id = r.reviewed_by
       WHERE r.session_id = ?
       ORDER BY r.checked_in_at DESC, r.id DESC`,
@@ -380,7 +382,9 @@ export function sessionRecords(sessionId) {
 export function sessionStudents(sessionId, courseId) {
   return all(
     `SELECT u.id, u.full_name, u.student_id, u.email, u.avatar_color
-       FROM enrollments e JOIN users u ON u.id = e.student_id
+       FROM enrollments e
+       JOIN users u ON u.id = e.student_id
+       JOIN courses c ON c.id = e.course_id AND c.university_id = u.university_id
       WHERE e.course_id = ?
         AND NOT EXISTS (
           SELECT 1 FROM attendance_records r
