@@ -45,8 +45,8 @@ export function ensureGhanaUniversities() {
     if (!university) {
       try {
         const inserted = run(
-          `INSERT INTO universities (name, short_name, slug, domain, institution_type, location, shard_key, logo_url, onboarding_completed)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+          `INSERT INTO universities (name, short_name, slug, domain, institution_type, location, shard_key, logo_url, student_id_rule, student_id_length, onboarding_completed)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
           name,
           shortName,
           slug,
@@ -55,6 +55,8 @@ export function ensureGhanaUniversities() {
           location,
           shardKeyForSlug(slug),
           slug === "methodist-university" ? null : `/logos/${slug}.png`,
+          slug === "ug" ? "numeric" : "text",
+          slug === "ug" ? 8 : 20,
         );
         university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
       } catch {
@@ -64,7 +66,32 @@ export function ensureGhanaUniversities() {
     if (!university) continue;
     if (!university.shard_key) run("UPDATE universities SET shard_key = ? WHERE id = ?", shardKeyForSlug(slug), university.id);
     if (!university.logo_url && slug !== "methodist-university") run("UPDATE universities SET logo_url = ? WHERE id = ?", `/logos/${slug}.png`, university.id);
+    if (slug === "ug" && (university.student_id_rule !== "numeric" || Number(university.student_id_length) !== 8)) {
+      run("UPDATE universities SET student_id_rule = 'numeric', student_id_length = 8 WHERE id = ?", university.id);
+    }
     const departmentCount = one("SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", university.id).count;
     if (!Number(departmentCount)) seedDepartments(university.id, run);
   }
+}
+
+
+export function studentIdRule(university) {
+  if (university?.student_id_rule === "numeric" && Number(university.student_id_length) > 0) {
+    const length = Number(university.student_id_length);
+    return {
+      pattern: `^\\d{${length}}$`,
+      maxLength: length,
+      hint: `${length} digits, numbers only`,
+    };
+  }
+  return {
+    pattern: "^[A-Za-z0-9-]{3,20}$",
+    maxLength: 20,
+    hint: "Your institution student ID",
+  };
+}
+
+export function isValidStudentId(university, studentId) {
+  const rule = studentIdRule(university);
+  return new RegExp(rule.pattern).test(String(studentId || "").trim());
 }

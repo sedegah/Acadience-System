@@ -731,6 +731,9 @@ export function RegisterPage() {
 
   if (user) return <Navigate to={homePathForRole(user.role)} replace />;
 
+  const selectedInstitution = config?.institutions?.find((institution) => String(institution.id) === form.universityId);
+  const studentIdNumeric = selectedInstitution?.studentIdRule === "numeric";
+  const studentIdLength = Number(selectedInstitution?.studentIdLength || 8);
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
   const changeInstitution = async (universityId: string) => {
@@ -888,11 +891,14 @@ export function RegisterPage() {
                   <input
                     id="register-id"
                     className="input"
-                    placeholder="e.g. 22237205"
+                    placeholder={studentIdNumeric ? `e.g. ${"1".repeat(studentIdLength)}` : "Your student ID"}
                     value={form.studentId}
-                    onChange={(event) => update("studentId", event.target.value)}
+                    onChange={(event) => update("studentId", studentIdNumeric ? event.target.value.replace(/\D/g, "").slice(0, studentIdLength) : event.target.value)}
+                    inputMode={studentIdNumeric ? "numeric" : "text"}
+                    maxLength={studentIdNumeric ? studentIdLength : 20}
                     required
                   />
+                  {studentIdNumeric && <span className="field__hint">{studentIdLength} digits, numbers only.</span>}
                 </div>
               )}
             </div>

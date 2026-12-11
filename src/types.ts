@@ -194,8 +194,8 @@ export interface Venue {
 }
 
 export interface PublicConfig {
-  institutions: { id: number; name: string; shortName: string; domain: string; slug: string; shardKey?: string | null; logoUrl?: string | null }[];
-  university: { id: number; name: string; shortName: string; domain: string; shardKey?: string | null };
+  institutions: { id: number; name: string; shortName: string; domain: string; slug: string; shardKey?: string | null; logoUrl?: string | null; studentIdRule?: string | null; studentIdLength?: number | null }[];
+  university: { id: number; name: string; shortName: string; domain: string; shardKey?: string | null; studentIdRule?: string | null; studentIdLength?: number | null };
   departments: { id: number; name: string; code: string }[];
 }
 

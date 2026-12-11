@@ -16,6 +16,7 @@ import {
 import { normalizeDeviceId } from "../devices.js";
 import { seedDepartments } from "../departments.js";
 import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
+import { isValidStudentId, studentIdRule } from "../institutions.js";
 
 export const authRouter = express.Router();
 
@@ -99,6 +100,7 @@ authRouter.get("/public/institutions", (req, res) => {
   const institutions = all(
     `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.slug,
             un.institution_type AS type, un.location, un.shard_key AS shardKey, un.logo_url AS logoUrl,
+            un.student_id_rule AS studentIdRule, un.student_id_length AS studentIdLength,
             EXISTS(SELECT 1 FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS hasAdmin,
             (SELECT COUNT(*) FROM departments d WHERE d.university_id = un.id) AS departmentCount
        FROM universities un
@@ -109,7 +111,7 @@ authRouter.get("/public/institutions", (req, res) => {
 
 authRouter.get("/public/config", (req, res) => {
   const requestedId = Number(req.query.universityId) || 0;
-  const universities = all("SELECT id, name, short_name AS shortName, domain, slug, shard_key AS shardKey, logo_url AS logoUrl FROM universities ORDER BY name");
+  const universities = all("SELECT id, name, short_name AS shortName, domain, slug, shard_key AS shardKey, logo_url AS logoUrl, student_id_rule AS studentIdRule, student_id_length AS studentIdLength FROM universities ORDER BY name");
   const university = requestedId
     ? one("SELECT * FROM universities WHERE id = ?", requestedId)
     : one("SELECT * FROM universities ORDER BY id LIMIT 1");
@@ -127,13 +129,15 @@ authRouter.get("/public/config", (req, res) => {
       domain: university.domain,
       shardKey: university.shard_key || null,
       logoUrl: university.logo_url || null,
+      studentIdRule: university.student_id_rule || "text",
+      studentIdLength: university.student_id_length || null,
     },
     departments,
   });
 });
 
 authRouter.get("/public/institutions/:id/departments", (req, res) => {
-  const university = one("SELECT id, name, short_name AS shortName, domain FROM universities WHERE id = ?", Number(req.params.id));
+  const university = one("SELECT id, name, short_name AS shortName, domain, student_id_rule AS studentIdRule, student_id_length AS studentIdLength FROM universities WHERE id = ?", Number(req.params.id));
   if (!university) return res.status(404).json({ error: "Institution not found." });
   const departments = all("SELECT id, name, code FROM departments WHERE university_id = ? ORDER BY name", university.id);
   res.json({ university, departments });
@@ -496,7 +500,7 @@ authRouter.post("/auth/register", async (req, res) => {
   if (!["student", "lecturer"].includes(role)) {
     return res.status(400).json({ error: "Choose a student or lecturer account." });
   }
-  if (!cleanStudentId && role === "student") {
+  if (role === "student" && !cleanStudentId) {
     return res.status(400).json({ error: "Enter your student identification number." });
   }
   const requestedUniversity = Number(rawUniversityId);
@@ -506,6 +510,9 @@ authRouter.post("/auth/register", async (req, res) => {
   const gmailAccount = email.endsWith("@gmail.com");
   const university = one("SELECT * FROM universities WHERE id = ?", requestedUniversity);
   if (!university) return res.status(400).json({ error: "Choose a valid institution." });
+  if (role === "student" && !isValidStudentId(university, cleanStudentId)) {
+    return res.status(400).json({ error: `Enter a valid ${university.name} student ID (${studentIdRule(university).hint}).` });
+  }
   if (!gmailAccount && university.domain && !email.endsWith(`@${university.domain}`)) {
     return res.status(400).json({ error: `Use an @${university.domain} email for ${university.name}, or a Gmail address.` });
   }

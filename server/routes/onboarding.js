@@ -3,6 +3,7 @@ import { all, one, run, audit } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { DEPARTMENT_CATALOG } from "../departments.js";
 import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
+import { isValidStudentId, studentIdRule } from "../institutions.js";
 
 export const onboardingRouter = express.Router();
 
@@ -24,6 +25,8 @@ onboardingRouter.get("/onboarding/status", requireAuth, (req, res) => {
       location: university.location,
       academicYear: university.academic_year,
       logoUrl: university.logo_url || null,
+      studentIdRule: university.student_id_rule || "text",
+      studentIdLength: university.student_id_length || null,
     },
     departments,
     universities: all(
@@ -279,6 +282,9 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
       university.id,
     );
     if (!department) return res.status(400).json({ error: "Choose a department from your institution." });
+  }
+  if (req.user.role === "student" && !isValidStudentId(university, studentId)) {
+    return res.status(400).json({ error: `Enter a valid ${university.name} student ID (${studentIdRule(university).hint}).` });
   }
   run(
     `UPDATE users SET university_id = ?, shard_key = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1

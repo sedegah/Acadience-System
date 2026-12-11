@@ -495,6 +495,8 @@ ensureColumn("universities", "tenant_type", "TEXT NOT NULL DEFAULT 'institution'
 ensureColumn("universities", "owner_user_id", "INTEGER");
 ensureColumn("universities", "shard_key", "TEXT");
 ensureColumn("universities", "logo_url", "TEXT");
+ensureColumn("universities", "student_id_rule", "TEXT NOT NULL DEFAULT 'text'");
+ensureColumn("universities", "student_id_length", "INTEGER");
 ensureColumn("users", "shard_key", "TEXT");
 ensureColumn("users", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");

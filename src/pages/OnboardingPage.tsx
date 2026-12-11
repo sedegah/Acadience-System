@@ -26,7 +26,7 @@ interface OnboardingStatus {
     academicYear: string | null;
   };
   departments: Department[];
-  universities: { id: number; name: string; shortName: string; domain: string; logoUrl: string | null; shardKey: string | null }[];
+  universities: { id: number; name: string; shortName: string; domain: string; logoUrl: string | null; shardKey: string | null; studentIdRule?: string | null; studentIdLength?: number | null }[];
   catalog: { name: string; code: string }[];
   profile: {
     fullName: string;
@@ -284,6 +284,9 @@ export function OnboardingPage() {
     setError(null);
   };
 
+  const selectedUniversity = universities.find((university) => String(university.id) === profile.universityId);
+  const studentIdNumeric = selectedUniversity?.studentIdRule === "numeric";
+  const studentIdLength = Number(selectedUniversity?.studentIdLength || 8);
   const departmentName = departments.find((department) => String(department.id) === profile.departmentId)?.name;
 
   return (
@@ -550,7 +553,15 @@ export function OnboardingPage() {
                   <>
                     <div className="field">
                       <label htmlFor="ob-student-id">Student ID</label>
-                      <input id="ob-student-id" className="input" value={profile.studentId} onChange={(event) => setProfile((current) => ({ ...current, studentId: event.target.value }))} />
+                      <input
+                        id="ob-student-id"
+                        className="input"
+                        value={profile.studentId}
+                        onChange={(event) => setProfile((current) => ({ ...current, studentId: studentIdNumeric ? event.target.value.replace(/\D/g, "").slice(0, studentIdLength) : event.target.value }))}
+                        inputMode={studentIdNumeric ? "numeric" : "text"}
+                        maxLength={studentIdNumeric ? studentIdLength : 20}
+                      />
+                      {studentIdNumeric && <small className="field__hint">{studentIdLength} digits, numbers only.</small>}
                     </div>
                     <div className="field">
                       <label htmlFor="ob-level">Level</label>
