@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import {
+  Avatar,
   Badge,
   Button,
   Empty,
@@ -109,7 +107,7 @@ export function ReportsPage() {
   const exportCsv = () => {
     if (!data) return;
     setExporting("csv");
-    const lines: string[][] = [
+    const lines: (string | number | undefined)[][] = [
       ["Acadience attendance report"],
       ["Generated", data.generatedAt],
       ["Scope", data.scope],
@@ -136,10 +134,11 @@ export function ReportsPage() {
     setExporting(null);
   };
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
     if (!data) return;
     setExporting("excel");
     try {
+      const XLSX = await import("xlsx");
       const workbook = XLSX.utils.book_new();
       const summary = XLSX.utils.aoa_to_sheet([
         ["Acadience attendance report"],
@@ -203,10 +202,14 @@ export function ReportsPage() {
     }
   };
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
     if (!data) return;
     setExporting("pdf");
     try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
       const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
       const width = doc.internal.pageSize.getWidth();
       doc.setFillColor(58, 61, 64);

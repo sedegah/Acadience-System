@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("acadience:session-expired", onExpired);
     return () => {
       alive = false;
+      if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
       window.removeEventListener("acadience:auth-refreshed", onRefreshed);
       window.removeEventListener("acadience:session-expired", onExpired);
     };

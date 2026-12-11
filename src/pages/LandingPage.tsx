@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import { Icon } from "../components/Icon";
+import { Icon, type IconName } from "../components/Icon";
 
 const problems = [
   ["Proxy attendance", "Friends sign for absent friends.", "Login, live QR and location on every check-in."],
@@ -13,7 +13,7 @@ const problems = [
   ["Admin overhead", "Hard to monitor across courses.", "Department and institution dashboards."],
 ];
 
-const features = [
+const features: [IconName, string, string, string][] = [
   ["Scan QR", "Dynamic QR codes", "Short-lived codes. One valid check-in per student per session.", "nl-span-4"],
   ["Geofence", "Geofence verification", "Check-ins outside the chosen radius are rejected, with the reason shown.", "nl-span-2"],
   ["Integrity", "Integrity score", "Verified, Flagged or Rejected. Uncertain location is flagged, never silently absent.", "nl-span-2"],
@@ -40,6 +40,11 @@ export function LandingPage() {
       margin: 1,
       color: { dark: "#0E1B2E", light: "#FFFFFF" },
     }).then(setQrSvg).catch(() => setQrSvg(""));
+    return () => {
+      if (clickReset.current) window.clearTimeout(clickReset.current);
+      if (navReset.current) window.clearTimeout(navReset.current);
+      eggTimers.current.forEach((timer) => window.clearTimeout(timer));
+    };
   }, []);
 
   const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {

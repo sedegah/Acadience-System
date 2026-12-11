@@ -111,13 +111,13 @@ export function AppShell({ role }: { role: Role }) {
           {role !== "admin" && (
             <>
               <div className="side-nav__section">Live status</div>
-              <NavLink to="/lecturer/sessions" className="side-nav__item">
+              <div className="side-nav__item" style={{ cursor: "default" }}>
                 <Icon name="Verified" size={18} />
                 <span>Verification engine</span>
                 <span className="side-nav__badge" style={{ background: "#0E8C7F", color: "#05081f" }}>
                   <span className="status-dot" style={{ width: 5, height: 5, background: "#05081f" }} />
                 </span>
-              </NavLink>
+              </div>
               <div className="sidebar__status">
                 <div className="sidebar__status-head">
                   <span className="status-dot" />

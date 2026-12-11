@@ -1,43 +1,47 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, homePathForRole, useAuth } from "./lib/auth";
 import { Badge, PageLoader, ToastProvider } from "./components/ui";
 import { SecretThemeController } from "./components/SecretTheme";
 import { AppShell } from "./components/AppShell";
 import { StudentShell } from "./components/StudentShell";
-import { SignInPage, RegisterPage, AdminSignInPage } from "./pages/AuthPages";
-import { LandingPage } from "./pages/LandingPage";
-import { AboutPage } from "./pages/AboutPage";
-import { LecturerDashboard } from "./pages/LecturerDashboard";
-import { LecturerCourses, CourseDetail } from "./pages/LecturerCourses";
-import { SessionsPage } from "./pages/SessionsPage";
-import { StartSessionPage } from "./pages/StartSessionPage";
-import { LiveSessionPage } from "./pages/LiveSessionPage";
-import { SessionReviewPage } from "./pages/SessionReviewPage";
-import { ReportsPage } from "./pages/ReportsPage";
-import { StudentHome } from "./pages/StudentHome";
-import { StudentScanPage } from "./pages/StudentScanPage";
-import { StudentHistoryPage } from "./pages/StudentHistoryPage";
-import { StudentAlertsPage } from "./pages/StudentAlertsPage";
-import { StudentProfilePage } from "./pages/StudentProfilePage";
-import { AdminOverview } from "./pages/AdminOverview";
-import { AdminClassesPage } from "./pages/AdminClasses";
-import { AdminIssuesPage } from "./pages/AdminIssues";
-import { AdminReportsPage } from "./pages/AdminReports";
-import { AdminInstitutionsPage } from "./pages/AdminInstitutions";
-import { StaffProfilePage } from "./pages/StaffProfilePage";
-import { AdminUsersPage } from "./pages/AdminUsers";
-import { AdminUserDetailPage } from "./pages/AdminUserDetail";
-import { AdminVenuesPage } from "./pages/AdminVenues";
-import { AdminPoliciesPage } from "./pages/AdminPolicies";
-import { AdminAuditPage } from "./pages/AdminAudit";
-import { WebCheckinPage } from "./pages/WebCheckinPage";
-import { DeviceScanPage } from "./pages/DeviceScanPage";
-import { AttendanceReportPage } from "./pages/AttendanceReportPage";
-import { SetupPage } from "./pages/SetupPage";
-import { OnboardingPage } from "./pages/OnboardingPage";
 import { Logo } from "./components/Brand";
 import type { Role } from "./types";
+
+const SignInPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.SignInPage })));
+const RegisterPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })));
+const AdminSignInPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.AdminSignInPage })));
+const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const LecturerDashboard = lazy(() => import("./pages/LecturerDashboard").then((m) => ({ default: m.LecturerDashboard })));
+const LecturerCourses = lazy(() => import("./pages/LecturerCourses").then((m) => ({ default: m.LecturerCourses })));
+const CourseDetail = lazy(() => import("./pages/LecturerCourses").then((m) => ({ default: m.CourseDetail })));
+const SessionsPage = lazy(() => import("./pages/SessionsPage").then((m) => ({ default: m.SessionsPage })));
+const StartSessionPage = lazy(() => import("./pages/StartSessionPage").then((m) => ({ default: m.StartSessionPage })));
+const LiveSessionPage = lazy(() => import("./pages/LiveSessionPage").then((m) => ({ default: m.LiveSessionPage })));
+const SessionReviewPage = lazy(() => import("./pages/SessionReviewPage").then((m) => ({ default: m.SessionReviewPage })));
+const ReportsPage = lazy(() => import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const StudentHome = lazy(() => import("./pages/StudentHome").then((m) => ({ default: m.StudentHome })));
+const StudentScanPage = lazy(() => import("./pages/StudentScanPage").then((m) => ({ default: m.StudentScanPage })));
+const StudentHistoryPage = lazy(() => import("./pages/StudentHistoryPage").then((m) => ({ default: m.StudentHistoryPage })));
+const StudentAlertsPage = lazy(() => import("./pages/StudentAlertsPage").then((m) => ({ default: m.StudentAlertsPage })));
+const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage })));
+const AdminOverview = lazy(() => import("./pages/AdminOverview").then((m) => ({ default: m.AdminOverview })));
+const AdminClassesPage = lazy(() => import("./pages/AdminClasses").then((m) => ({ default: m.AdminClassesPage })));
+const AdminIssuesPage = lazy(() => import("./pages/AdminIssues").then((m) => ({ default: m.AdminIssuesPage })));
+const AdminReportsPage = lazy(() => import("./pages/AdminReports").then((m) => ({ default: m.AdminReportsPage })));
+const AdminInstitutionsPage = lazy(() => import("./pages/AdminInstitutions").then((m) => ({ default: m.AdminInstitutionsPage })));
+const StaffProfilePage = lazy(() => import("./pages/StaffProfilePage").then((m) => ({ default: m.StaffProfilePage })));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsers").then((m) => ({ default: m.AdminUsersPage })));
+const AdminUserDetailPage = lazy(() => import("./pages/AdminUserDetail").then((m) => ({ default: m.AdminUserDetailPage })));
+const AdminVenuesPage = lazy(() => import("./pages/AdminVenues").then((m) => ({ default: m.AdminVenuesPage })));
+const AdminPoliciesPage = lazy(() => import("./pages/AdminPolicies").then((m) => ({ default: m.AdminPoliciesPage })));
+const AdminAuditPage = lazy(() => import("./pages/AdminAudit").then((m) => ({ default: m.AdminAuditPage })));
+const WebCheckinPage = lazy(() => import("./pages/WebCheckinPage").then((m) => ({ default: m.WebCheckinPage })));
+const DeviceScanPage = lazy(() => import("./pages/DeviceScanPage").then((m) => ({ default: m.DeviceScanPage })));
+const AttendanceReportPage = lazy(() => import("./pages/AttendanceReportPage").then((m) => ({ default: m.AttendanceReportPage })));
+const SetupPage = lazy(() => import("./pages/SetupPage").then((m) => ({ default: m.SetupPage })));
+const OnboardingPage = lazy(() => import("./pages/OnboardingPage").then((m) => ({ default: m.OnboardingPage })));
 
 function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -66,8 +70,8 @@ function ImpersonationBar() {
       <span><b>Developer mode</b> · viewing Acadience as {user.fullName} ({user.role})</span>
       <button
         type="button"
-        onClick={() => {
-          stopImpersonation();
+        onClick={async () => {
+          await stopImpersonation();
           window.location.assign("/admin");
         }}
       >
@@ -119,6 +123,7 @@ export default function App() {
           <AppTransition />
           <ImpersonationBar />
           <ScrollToTop />
+          <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<SignInPage />} />
@@ -185,6 +190,7 @@ export default function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

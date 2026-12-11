@@ -5827,3 +5827,17 @@ html.landing-scroll body::-webkit-scrollbar {
   .phone-verify__head { flex-direction: column; gap: 8px; }
   .phone-verify__code { width: 100%; }
 }
+
+.auth-link-button {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.auth-link-button:hover { text-decoration: underline; }

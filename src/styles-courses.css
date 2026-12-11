@@ -14,7 +14,7 @@
 .course-tile:hover {
   transform: translateY(-3px);
   border-color: var(--ink);
-  background: #5a5d61;
+  background: var(--panel-2);
 }
 
 .course-tile__top {

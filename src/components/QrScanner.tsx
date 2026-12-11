@@ -16,6 +16,7 @@ export function QrScanner({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   const lastTokenRef = useRef<{ token: string; at: number } | null>(null);
   const [state, setState] = useState<ScannerState>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -28,14 +29,13 @@ export function QrScanner({
     if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
-  useEffect(() => stopCamera, [stopCamera]);
-
   useEffect(() => {
-    if (paused) {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-  }, [paused]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const scanFrame = useCallback(() => {
     const video = videoRef.current;
@@ -83,6 +83,17 @@ export function QrScanner({
     rafRef.current = requestAnimationFrame(scanFrame);
   }, [onToken, paused]);
 
+  useEffect(() => {
+    if (paused) {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+      return;
+    }
+    if (state === "active" && !rafRef.current) {
+      rafRef.current = requestAnimationFrame(scanFrame);
+    }
+  }, [paused, state, scanFrame]);
+
   const startCamera = async () => {
     setError(null);
     setState("starting");
@@ -94,10 +105,18 @@ export function QrScanner({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
+      }
+      if (!mountedRef.current) {
+        stopCamera();
+        return;
       }
       setState("active");
       rafRef.current = requestAnimationFrame(scanFrame);

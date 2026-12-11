@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import type { AttendanceRecord, Session } from "../types";
 import { Badge, Button, LoadingBlock, Modal, PageHeader, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
-import { countdown, formatTime, timeAgo } from "../lib/utils";
+import { formatTime, timeAgo } from "../lib/utils";
 import { getDeviceInfo } from "../lib/device";
 
 interface DetailData {
@@ -33,6 +33,7 @@ export function LiveSessionPage() {
   const [statusBusy, setStatusBusy] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const fetchingQr = useRef(false);
+  const qrRetryAfter = useRef(0);
   const lastFeedId = useRef<number | null>(null);
   const qrCardRef = useRef<HTMLElement | null>(null);
   const [qrFullscreen, setQrFullscreen] = useState(false);
@@ -73,13 +74,15 @@ export function LiveSessionPage() {
   );
 
   const loadQr = useCallback(async () => {
-    if (fetchingQr.current) return;
+    if (fetchingQr.current || Date.now() < qrRetryAfter.current) return;
     fetchingQr.current = true;
     try {
       const next = await api<QrPayload>(`/lecturer/sessions/${sessionId}/qr`);
+      qrRetryAfter.current = 0;
       setQr(next);
       setSecondsLeft(Math.max(0, Math.ceil((new Date(next.expiresAt).getTime() - Date.now()) / 1000)));
     } catch (err) {
+      qrRetryAfter.current = Date.now() + 5000;
       const message = (err as Error).message;
       if (!/not active|ended/i.test(message)) setError(message);
     } finally {
@@ -133,9 +136,12 @@ export function LiveSessionPage() {
         return;
       }
       setData((current) => (current ? { ...current, session: result.session } : current));
-      if (action === "resume") loadQr();
-      else setQr(null);
-      setQr(null);
+      if (action === "resume") {
+        qrRetryAfter.current = 0;
+        loadQr();
+      } else {
+        setQr(null);
+      }
       push({ title: action === "pause" ? "Session paused" : "Session resumed", message: action === "pause" ? "Check-in is temporarily closed." : "Students can check in again.", tone: "info" });
       loadDetail(true);
     } catch (err) {

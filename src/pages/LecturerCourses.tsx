@@ -154,7 +154,7 @@ export function LecturerCourses() {
         footer={
           <>
             <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={saving} onClick={() => document.getElementById("create-course-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={saving} onClick={() => (document.getElementById("create-course-form") as HTMLFormElement | null)?.requestSubmit()}>
               Create course
             </Button>
           </>
@@ -613,7 +613,7 @@ export function CourseDetail() {
         footer={
           <>
             <Button onClick={() => setAddOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={busy} onClick={() => document.getElementById("add-student-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={busy} onClick={() => (document.getElementById("add-student-form") as HTMLFormElement | null)?.requestSubmit()}>
               Add to roster
             </Button>
           </>
@@ -644,7 +644,7 @@ export function CourseDetail() {
         footer={
           <>
             <Button onClick={() => setImportOpen(false)}>Close</Button>
-            <Button variant="primary" loading={busy} onClick={() => document.getElementById("import-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={busy} onClick={() => (document.getElementById("import-form") as HTMLFormElement | null)?.requestSubmit()}>
               Import students
             </Button>
           </>

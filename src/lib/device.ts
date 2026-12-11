@@ -25,18 +25,37 @@ export interface DeviceInfo {
   label: string;
 }
 
+let memoryDeviceId: string | null = null;
+
 export function getDeviceInfo(): DeviceInfo {
-  let deviceId = localStorage.getItem(DEVICE_KEY);
+  let deviceId: string | null = memoryDeviceId;
+  try {
+    deviceId = localStorage.getItem(DEVICE_KEY) || deviceId;
+  } catch {
+    // Storage unavailable (private mode or blocked third-party storage)
+  }
   if (!deviceId) {
     deviceId =
       typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `device-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    localStorage.setItem(DEVICE_KEY, deviceId);
+    memoryDeviceId = deviceId;
+    try {
+      localStorage.setItem(DEVICE_KEY, deviceId);
+    } catch {
+      // Fall back to in-memory device id for this tab
+    }
+  } else {
+    memoryDeviceId = deviceId;
   }
   return { deviceId, label: `${browserName()} on ${platformName()}` };
 }
 
 export function resetDevice() {
-  localStorage.removeItem(DEVICE_KEY);
+  memoryDeviceId = null;
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }

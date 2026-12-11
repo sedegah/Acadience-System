@@ -84,11 +84,14 @@ function AuthFrame({ children }: { children: ReactNode }) {
 }
 
 export function SignInPage() {
-  const { user, requestLoginOtp, verifyLoginOtp } = useAuth();
+  const { user, login, requestLoginOtp, verifyLoginOtp } = useAuth();
   const navigate = useNavigate();
   const { push } = useToast();
   const [role, setRole] = useState<Role>("student");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [method, setMethod] = useState<"password" | "otp">("password");
   const [otpStep, setOtpStep] = useState<"request" | "code">("request");
   const [otpRequestId, setOtpRequestId] = useState("");
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
@@ -132,8 +135,18 @@ export function SignInPage() {
       setError("Enter your university email.");
       return;
     }
+    if (method === "password" && !password) {
+      setError("Enter your password.");
+      return;
+    }
     setLoading(true);
     try {
+      if (method === "password") {
+        const account = await login(email.trim(), password, role);
+        push({ title: "Signed in", message: `Welcome back, ${account.fullName.split(" ")[0]}.`, tone: "success" });
+        navigate(homePathForRole(account.role), { replace: true });
+        return;
+      }
       if (otpStep === "request") {
         const data = await requestLoginOtp(email.trim(), role);
         setOtpRequestId(data.requestId);
@@ -188,7 +201,8 @@ export function SignInPage() {
       });
       setForgotOpen(false);
       setEmail(resetEmail);
-      setPassword("");
+      setOtpStep("request");
+      setOtpCode("");
       setResetCode("");
       setResetPassword("");
       setResetRequestId("");
@@ -219,7 +233,7 @@ export function SignInPage() {
               role="tab"
               aria-selected={role === option}
               className={role === option ? "is-active" : ""}
-              onClick={() => { setRole(option); setOtpStep("request"); setOtpRequestId(""); setOtpCode(""); }}
+              onClick={() => { setRole(option); setMethod("password"); setOtpStep("request"); setOtpRequestId(""); setOtpCode(""); }}
             >
               {option[0].toUpperCase() + option.slice(1)}
             </button>
@@ -240,7 +254,39 @@ export function SignInPage() {
               disabled={loading}
             />
           </div>
-          {otpStep === "code" && (
+          {method === "password" ? (
+            <div className="field">
+              <div className="inline--between">
+                <label htmlFor="signin-password">Password</label>
+                <button
+                  type="button"
+                  className="eyebrow"
+                  style={{ border: 0, background: "transparent", color: "var(--muted)" }}
+                  onClick={() => setVisible((value) => !value)}
+                >
+                  {visible ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input
+                id="signin-password"
+                className="input"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={loading}
+                required
+              />
+              <button
+                type="button"
+                className="auth-link-button"
+                onClick={() => { setMethod("otp"); setOtpStep("request"); setError(null); }}
+              >
+                Try another way
+              </button>
+            </div>
+          ) : otpStep === "code" ? (
             <div className="field">
               <div className="inline--between">
                 <label htmlFor="signin-otp">Six-digit code</label>
@@ -268,13 +314,20 @@ export function SignInPage() {
               <span className="field__hint">
                 {otpPhone ? `Code sent by SMS to ${otpPhone}.` : "If the account exists, a code was sent to its verified phone."}
               </span>
+              <button type="button" className="auth-link-button" onClick={() => setMethod("password")}>
+                Use password instead
+              </button>
+            </div>
+          ) : (
+            <div className="notice">
+              <span>We’ll send a one-time code by SMS to the verified phone on this account.</span>
             </div>
           )}
 
           {error && <div className="notice notice--error">{error}</div>}
 
           <Button type="submit" variant="primary" size="big" loading={loading}>
-            {otpStep === "request" ? "Send sign-in code" : "Verify code & sign in"}
+            {method === "password" ? "Sign in" : otpStep === "request" ? "Send sign-in code" : "Verify code & sign in"}
           </Button>
 
           <div className="auth-meta">
@@ -306,14 +359,14 @@ export function SignInPage() {
           resetStep === "request" ? (
             <>
               <Button onClick={() => setForgotOpen(false)}>Cancel</Button>
-              <Button variant="primary" loading={resetBusy} onClick={() => document.getElementById("forgot-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+              <Button variant="primary" loading={resetBusy} onClick={() => (document.getElementById("forgot-form") as HTMLFormElement | null)?.requestSubmit()}>
                 Continue
               </Button>
             </>
           ) : (
             <>
               <Button onClick={() => setResetStep("request")}>Back</Button>
-              <Button variant="primary" loading={resetBusy} onClick={() => document.getElementById("reset-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+              <Button variant="primary" loading={resetBusy} onClick={() => (document.getElementById("reset-form") as HTMLFormElement | null)?.requestSubmit()}>
                 Update password
               </Button>
             </>
@@ -353,10 +406,13 @@ export function SignInPage() {
 }
 
 export function AdminSignInPage() {
-  const { user, requestLoginOtp, verifyLoginOtp } = useAuth();
+  const { user, login, requestLoginOtp, verifyLoginOtp } = useAuth();
   const navigate = useNavigate();
   const { push } = useToast();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [method, setMethod] = useState<"password" | "otp">("password");
   const [otpStep, setOtpStep] = useState<"request" | "code">("request");
   const [otpRequestId, setOtpRequestId] = useState("");
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
@@ -369,8 +425,17 @@ export function AdminSignInPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (!email.trim()) return setError("Enter the administrator email.");
+    if (method === "password" && !password) return setError("Enter the administrator password.");
     setLoading(true);
     try {
+      if (method === "password") {
+        const account = await login(email.trim(), password, "admin");
+        if (account.role !== "admin") return setError("This account is not an administrator.");
+        push({ title: "Administrator signed in", message: "Welcome to the administration workspace.", tone: "success" });
+        navigate("/admin", { replace: true });
+        return;
+      }
       if (otpStep === "request") {
         const data = await requestLoginOtp(email.trim(), "admin");
         setOtpRequestId(data.requestId);
@@ -380,10 +445,7 @@ export function AdminSignInPage() {
         push({ title: "Administrator code sent", message: data.message, tone: "info" });
       } else {
         const account = await verifyLoginOtp(otpRequestId, otpCode);
-        if (account.role !== "admin") {
-          setError("This account is not an administrator.");
-          return;
-        }
+        if (account.role !== "admin") return setError("This account is not an administrator.");
         push({ title: "Administrator signed in", message: "Welcome to the administration workspace.", tone: "success" });
         navigate("/admin", { replace: true });
       }
@@ -407,7 +469,20 @@ export function AdminSignInPage() {
             <label htmlFor="admin-email">Administrator email</label>
             <input id="admin-email" className="input" type="email" autoComplete="username" placeholder="admin@institution.edu" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </div>
-          {otpStep === "code" && (
+          {method === "password" ? (
+            <div className="field">
+              <div className="inline--between">
+                <label htmlFor="admin-password">Password</label>
+                <button type="button" className="eyebrow" style={{ border: 0, background: "transparent", color: "var(--muted)" }} onClick={() => setVisible((value) => !value)}>
+                  {visible ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input id="admin-password" className="input" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button type="button" className="auth-link-button" onClick={() => { setMethod("otp"); setOtpStep("request"); setError(null); }}>
+                Try another way
+              </button>
+            </div>
+          ) : otpStep === "code" ? (
             <div className="field">
               <div className="inline--between">
                 <label htmlFor="admin-otp">Six-digit code</label>
@@ -419,11 +494,16 @@ export function AdminSignInPage() {
               <span className="field__hint">
                 {otpPhone ? `Code sent by SMS to ${otpPhone}.` : "If the account exists, a code was sent to its verified phone."}
               </span>
+              <button type="button" className="auth-link-button" onClick={() => setMethod("password")}>
+                Use password instead
+              </button>
             </div>
+          ) : (
+            <div className="notice"><span>We’ll send a one-time code by SMS to the administrator’s verified phone.</span></div>
           )}
           {error && <div className="notice notice--error">{error}</div>}
           <Button type="submit" variant="primary" size="big" loading={loading}>
-            {otpStep === "request" ? "Send administrator code" : "Verify code & open administration"}
+            {method === "password" ? "Open administration" : otpStep === "request" ? "Send administrator code" : "Verify code & open administration"}
           </Button>
           <div className="auth-meta">
             <span />

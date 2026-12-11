@@ -40,7 +40,7 @@ export function ReportIssueButton({ compact = false }: { compact?: boolean }) {
         footer={
           <>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={busy} onClick={() => document.getElementById("issue-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={busy} onClick={() => (document.getElementById("issue-form") as HTMLFormElement | null)?.requestSubmit()}>
               Send issue
             </Button>
           </>

@@ -51,10 +51,15 @@
       }
     </script>
     <script>
-      const savedTheme = window.localStorage.getItem("acadience.theme");
-      const theme = savedTheme === "chalkboard" || savedTheme === "whiteboard" ? savedTheme : "light";
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme === "chalkboard" ? "dark" : "light";
+      try {
+        const savedTheme = window.localStorage.getItem("acadience.theme");
+        const theme = savedTheme === "chalkboard" || savedTheme === "whiteboard" ? savedTheme : "light";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme === "chalkboard" ? "dark" : "light";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.style.colorScheme = "light";
+      }
     </script>
     <title>Acadience — Verified university attendance</title>
   </head>

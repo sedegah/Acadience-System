@@ -231,7 +231,7 @@ export function StudentHome() {
         footer={
           <>
             <Button onClick={() => setJoinOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={joining} onClick={() => document.getElementById("join-course-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={joining} onClick={() => (document.getElementById("join-course-form") as HTMLFormElement | null)?.requestSubmit()}>
               Join course
             </Button>
           </>

@@ -103,7 +103,7 @@
 }
 [data-theme="chalkboard"] .card,
 [data-theme="chalkboard"] .stat,
-[data-theme="chalkboard"] .modal__panel,
+[data-theme="chalkboard"] .modal,
 [data-theme="chalkboard"] .webcheck-card,
 [data-theme="chalkboard"] .attendance-report-sheet,
 [data-theme="chalkboard"] .attendance-report-page,
@@ -261,7 +261,7 @@
 }
 [data-theme="chalkboard"] .card,
 [data-theme="chalkboard"] .stat,
-[data-theme="chalkboard"] .modal__panel,
+[data-theme="chalkboard"] .modal,
 [data-theme="chalkboard"] .webcheck-card,
 [data-theme="chalkboard"] .settings-card {
   background: #22332a !important;

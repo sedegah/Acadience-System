@@ -531,7 +531,7 @@ export function AdminUsersPage() {
         footer={
           <>
             <Button onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="primary" loading={editBusy} onClick={() => document.getElementById("edit-user-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={editBusy} onClick={() => (document.getElementById("edit-user-form") as HTMLFormElement | null)?.requestSubmit()}>
               Save changes
             </Button>
           </>
@@ -599,7 +599,7 @@ export function AdminUsersPage() {
           ) : (
             <>
               <Button onClick={() => setAddOpen(false)}>Cancel</Button>
-              <Button variant="primary" loading={saving} onClick={() => document.getElementById("add-user-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+              <Button variant="primary" loading={saving} onClick={() => (document.getElementById("add-user-form") as HTMLFormElement | null)?.requestSubmit()}>
                 Create user
               </Button>
             </>

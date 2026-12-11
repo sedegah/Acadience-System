@@ -177,7 +177,7 @@ export function AdminVenuesPage() {
         footer={
           <>
             <Button onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={busy} onClick={() => document.getElementById("venue-form")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }))}>
+            <Button variant="primary" loading={busy} onClick={() => (document.getElementById("venue-form") as HTMLFormElement | null)?.requestSubmit()}>
               {editing ? "Save changes" : "Register venue"}
             </Button>
           </>

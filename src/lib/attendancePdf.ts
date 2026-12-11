@@ -1,5 +1,3 @@
-import jsPDF from "jspdf";
-
 type ReportRecord = {
   studentName?: string;
   studentNumber?: string;
@@ -216,6 +214,7 @@ export async function downloadAttendancePdf(data: ReportData) {
 
   const rowsPerPage = 22;
   const total = Math.max(1, Math.ceil(rows.length / rowsPerPage));
+  const { default: jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   for (let page = 0; page < total; page += 1) {
     const canvas = document.createElement("canvas");

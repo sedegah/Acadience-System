@@ -42,7 +42,7 @@ Thumbs.db
 playwright-report/
 test-results/
 *.log
-.env.example
 
 .vercel-deploy/
+.vercel-deploy2/
 cloudflare/.wrangler/

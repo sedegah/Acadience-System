@@ -29,6 +29,7 @@ interface DashboardData {
   }[];
   activeSession: Session | null;
   recentSessions: Session[];
+  policy?: { minAttendance: number };
   schedule: {
     courseId: number;
     code: string;
