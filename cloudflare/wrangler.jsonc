@@ -11,7 +11,7 @@
   },
   "vars": {
     "PUBLIC_URL": "https://acadience-system.vercel.app",
-    "SASUSYNC_SENDER_ID": "0209253226",
+    "SASUSYNC_SENDER_ID": "Acadience",
     "SASUSYNC_BASE_URL": "https://sms.sasusync.com"
   },
   "durable_objects": {

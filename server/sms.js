@@ -70,7 +70,7 @@ export async function sendPhoneOtp(phone) {
   }
   const data = await call("/otp/generate", {
     number,
-    sender_id: env().SASUSYNC_SENDER_ID || "0209253226",
+    sender_id: env().SASUSYNC_SENDER_ID || "Acadience",
     message: "Your Acadience verification code is %otp_code%. It expires in 5 minutes.",
     medium: "sms",
     otp_type: "numeric",
