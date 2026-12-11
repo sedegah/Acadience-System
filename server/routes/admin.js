@@ -3,8 +3,8 @@ import { all, one, run, audit, getPolicies, transaction } from "../db.js";
 import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImpersonationToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { seedDepartments } from "../departments.js";
-import { normalizeGhanaPhone, localGhanaPhone } from "../sms.js";
 import { exportDatabaseSnapshot } from "../backup.js";
+import { normalizeGhanaPhone, localGhanaPhone } from "../sms.js";
 import { runMaintenance } from "../maintenance.js";
 import {
   courseMetrics,
@@ -890,6 +890,41 @@ adminRouter.get("/admin/courses", (req, res) => {
     schedule: row.schedule,
   }));
   res.json({ courses, universityId });
+});
+
+adminRouter.get("/admin/maintenance/backup", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can export the database." });
+  res.json(exportDatabaseSnapshot({ includeSecrets: true }));
+});
+
+adminRouter.post("/admin/maintenance/clear-academics", (req, res) => {
+  if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can clear academic data." });
+  if (String(req.body?.confirm || "") !== "CLEAR ACADEMIC DATA") {
+    return res.status(400).json({ error: 'Send confirm: "CLEAR ACADEMIC DATA" to proceed.' });
+  }
+  const before = {
+    attendance_records: Number(one("SELECT COUNT(*) AS count FROM attendance_records").count || 0),
+    attendance_sessions: Number(one("SELECT COUNT(*) AS count FROM attendance_sessions").count || 0),
+    enrollments: Number(one("SELECT COUNT(*) AS count FROM enrollments").count || 0),
+    courses: Number(one("SELECT COUNT(*) AS count FROM courses").count || 0),
+  };
+  transaction(() => {
+    run("DELETE FROM attendance_records");
+    run("DELETE FROM attendance_sessions");
+    run("DELETE FROM enrollments");
+    run("DELETE FROM courses");
+  });
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "maintenance.academics_cleared",
+    entityType: "platform",
+    entityId: null,
+    details: before,
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, cleared: before });
 });
 
 adminRouter.get("/admin/platform", (req, res) => {

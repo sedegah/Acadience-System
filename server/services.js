@@ -72,19 +72,17 @@ export function getSession(sessionId) {
   return sessionSummary(getSessionRow(sessionId));
 }
 
-export function recentSessionsForLecturer(lecturerId, limit = 20) {
+export function recentSessionsForLecturer(lecturerId, limit = 20, universityId = null) {
   return all(
-    `${SESSION_SELECT} WHERE s.lecturer_id = ? ORDER BY s.starts_at DESC LIMIT ?`,
-    lecturerId,
-    limit,
+    `${SESSION_SELECT} WHERE s.lecturer_id = ? ${universityId ? "AND s.university_id = ?" : ""} ORDER BY s.starts_at DESC LIMIT ?`,
+    ...(universityId ? [lecturerId, universityId, limit] : [lecturerId, limit]),
   ).map((row) => sessionSummary(row));
 }
 
-export function activeSessionForLecturer(lecturerId) {
+export function activeSessionForLecturer(lecturerId, universityId = null) {
   const row = one(
-    `${SESSION_SELECT} WHERE s.lecturer_id = ? AND s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC LIMIT 1`,
-    lecturerId,
-    new Date().toISOString(),
+    `${SESSION_SELECT} WHERE s.lecturer_id = ? ${universityId ? "AND s.university_id = ?" : ""} AND s.status = 'active' AND s.ends_at > ? ORDER BY s.starts_at DESC LIMIT 1`,
+    ...(universityId ? [lecturerId, universityId, new Date().toISOString()] : [lecturerId, new Date().toISOString()]),
   );
   return row ? sessionSummary(row) : null;
 }
@@ -407,7 +405,7 @@ export function sessionStudents(sessionId, courseId) {
 export function lecturerDashboard(lecturerId, universityId, minAttendance) {
   const courses = lecturerCourses(lecturerId, minAttendance, universityId);
   const courseIds = courses.map((course) => course.id);
-  const sessions = recentSessionsForLecturer(lecturerId, 50);
+  const sessions = recentSessionsForLecturer(lecturerId, 50, universityId);
   const ended = sessions.filter((session) => session.status === "ended");
   const accepted = ended.reduce((sum, session) => sum + session.accepted, 0);
   const slots = ended.reduce((sum, session) => sum + session.enrolled, 0);
@@ -425,7 +423,7 @@ export function lecturerDashboard(lecturerId, universityId, minAttendance) {
       totalStudents: new Set(courses.flatMap((course) => course.students.map((s) => s.id))).size,
     },
     courses: courses.map(({ students, ...course }) => course),
-    activeSession: activeSessionForLecturer(lecturerId),
+    activeSession: activeSessionForLecturer(lecturerId, universityId),
     recentSessions: sessions.slice(0, 6),
     schedule: todaySchedule(courses),
     trend: recent.map((session) => ({
