@@ -148,6 +148,7 @@ const DeviceScanPage = lazyWithRetry(() => import("./pages/DeviceScanPage").then
 const AttendanceReportPage = lazyWithRetry(() => import("./pages/AttendanceReportPage").then((m) => ({ default: m.AttendanceReportPage })));
 const SetupPage = lazyWithRetry(() => import("./pages/SetupPage").then((m) => ({ default: m.SetupPage })));
 const OnboardingPage = lazyWithRetry(() => import("./pages/OnboardingPage").then((m) => ({ default: m.OnboardingPage })));
+const CourseSettingsPage = lazyWithRetry(() => import("./pages/CourseSettingsPage").then((m) => ({ default: m.CourseSettingsPage })));
 
 function Protected({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -258,6 +259,7 @@ export default function App() {
               <Route path="/lecturer/sessions/:sessionId/live" element={<LiveSessionPage />} />
               <Route path="/lecturer/sessions/:sessionId/review" element={<SessionReviewPage />} />
               <Route path="/lecturer/reports" element={<ReportsPage />} />
+              <Route path="/lecturer/settings" element={<CourseSettingsPage scope="lecturer" />} />
               <Route path="/lecturer/profile" element={<StaffProfilePage />} />
             </Route>
 
@@ -292,6 +294,7 @@ export default function App() {
               <Route path="/admin/venues" element={<AdminVenuesPage />} />
               <Route path="/admin/policies" element={<AdminPoliciesPage />} />
               <Route path="/admin/audit" element={<AdminAuditPage />} />
+              <Route path="/admin/settings" element={<CourseSettingsPage scope="admin" />} />
               <Route path="/admin/profile" element={<StaffProfilePage />} />
             </Route>
 

@@ -874,7 +874,8 @@ adminRouter.get("/admin/courses", (req, res) => {
   const universityId = scopedUniversityId(req, { allowAll: true });
   const courses = all(
     `SELECT c.*, d.name AS department_name, u.full_name AS lecturer_name, un.short_name AS university_short,
-            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled,
+            (SELECT COUNT(*) FROM attendance_sessions s WHERE s.course_id = c.id) AS sessions
        FROM courses c
        JOIN universities un ON un.id = c.university_id
        LEFT JOIN departments d ON d.id = c.department_id
@@ -891,9 +892,51 @@ adminRouter.get("/admin/courses", (req, res) => {
     departmentName: row.department_name,
     lecturerName: row.lecturer_name,
     enrolled: Number(row.enrolled || 0),
+    sessions: Number(row.sessions || 0),
     schedule: row.schedule,
   }));
   res.json({ courses, universityId });
+});
+
+adminRouter.delete("/admin/courses/:courseId", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
+  const course = one(
+    `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const confirmCode = String(req.body?.confirmCode || "").trim().toUpperCase();
+  if (confirmCode !== String(course.code || "").trim().toUpperCase()) {
+    return res.status(400).json({ error: `Type ${course.code} to confirm deleting this course.` });
+  }
+  const activeSession = one(
+    "SELECT id FROM attendance_sessions WHERE course_id = ? AND status IN ('active', 'paused') AND ends_at > ?",
+    course.id,
+    new Date().toISOString(),
+  );
+  if (activeSession) {
+    return res.status(409).json({ error: "End the active attendance session for this course before deleting it." });
+  }
+  const summary = transaction(() => {
+    const enrolled = Number(one("SELECT COUNT(*) AS count FROM enrollments WHERE course_id = ?", course.id)?.count || 0);
+    const sessions = Number(one("SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ?", course.id)?.count || 0);
+    run("DELETE FROM attendance_records WHERE session_id IN (SELECT id FROM attendance_sessions WHERE course_id = ?)", course.id);
+    run("DELETE FROM attendance_sessions WHERE course_id = ?", course.id);
+    run("DELETE FROM enrollments WHERE course_id = ?", course.id);
+    run("DELETE FROM courses WHERE id = ?", course.id);
+    audit({
+      universityId: course.university_id,
+      actorId: platform && req.user.university_id !== course.university_id ? null : req.user.id,
+      actorName: req.user.full_name,
+      action: "course.deleted",
+      entityType: "course",
+      entityId: course.id,
+      details: { code: course.code, name: course.name, enrolled, sessions },
+      ip: clientIp(req),
+    });
+    return { id: course.id, code: course.code, name: course.name, enrolled, sessions };
+  });
+  res.json({ ok: true, deleted: summary });
 });
 
 adminRouter.get("/admin/maintenance/backup", (req, res) => {

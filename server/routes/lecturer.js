@@ -1,6 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
-import { all, one, run, audit, getPolicies, notify } from "../db.js";
+import { all, one, run, audit, getPolicies, notify, transaction } from "../db.js";
 import { requireAuth, requireRole, clientIp, signReportToken } from "../auth.js";
 import { requirePermission } from "../access.js";
 import { createQrToken, qrDataUrl } from "../qr.js";
@@ -152,6 +152,43 @@ lecturerRouter.get("/lecturer/courses/:courseId", (req, res) => {
     policy: { minAttendance: policy.min_attendance },
     schedule: todaySchedule([metrics]),
   });
+});
+
+lecturerRouter.delete("/lecturer/courses/:courseId", (req, res) => {
+  const course = ensureCourse(req, res);
+  if (!course) return;
+  const confirmCode = String(req.body?.confirmCode || "").trim().toUpperCase();
+  if (confirmCode !== String(course.code || "").trim().toUpperCase()) {
+    return res.status(400).json({ error: `Type ${course.code} to confirm deleting this course.` });
+  }
+  const activeSession = one(
+    "SELECT id FROM attendance_sessions WHERE course_id = ? AND status IN ('active', 'paused') AND ends_at > ?",
+    course.id,
+    new Date().toISOString(),
+  );
+  if (activeSession) {
+    return res.status(409).json({ error: "End the active attendance session for this course before deleting it." });
+  }
+  const summary = transaction(() => {
+    const enrolled = Number(one("SELECT COUNT(*) AS count FROM enrollments WHERE course_id = ?", course.id)?.count || 0);
+    const sessions = Number(one("SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ?", course.id)?.count || 0);
+    run("DELETE FROM attendance_records WHERE session_id IN (SELECT id FROM attendance_sessions WHERE course_id = ?)", course.id);
+    run("DELETE FROM attendance_sessions WHERE course_id = ?", course.id);
+    run("DELETE FROM enrollments WHERE course_id = ?", course.id);
+    run("DELETE FROM courses WHERE id = ?", course.id);
+    audit({
+      universityId: course.university_id,
+      actorId: req.user.id,
+      actorName: req.user.full_name,
+      action: "course.deleted",
+      entityType: "course",
+      entityId: course.id,
+      details: { code: course.code, name: course.name, enrolled, sessions },
+      ip: clientIp(req),
+    });
+    return { id: course.id, code: course.code, name: course.name, enrolled, sessions };
+  });
+  res.json({ ok: true, deleted: summary });
 });
 
 lecturerRouter.post("/lecturer/courses/:courseId/students", (req, res) => {
