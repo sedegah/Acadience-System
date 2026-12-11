@@ -432,7 +432,7 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     ...(password ? [hashPassword(password)] : []),
     user.id,
   );
-  if (targetUniversityId !== user.university_id) {
+  if (targetUniversityId !== user.university_id || body.repairTenant === true) {
     transaction(() => {
       if (nextRole === "lecturer") {
         const courses = all("SELECT * FROM courses WHERE lecturer_id = ?", user.id);

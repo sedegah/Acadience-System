@@ -204,10 +204,12 @@ export function courseMetrics(courseId, minAttendance = 75) {
   };
 }
 
-export function lecturerCourses(lecturerId, minAttendance = 75) {
+export function lecturerCourses(lecturerId, minAttendance = 75, universityId = null) {
   return all(
-    "SELECT id FROM courses WHERE lecturer_id = ? ORDER BY code",
-    lecturerId,
+    universityId
+      ? "SELECT id FROM courses WHERE lecturer_id = ? AND university_id = ? ORDER BY code"
+      : "SELECT id FROM courses WHERE lecturer_id = ? ORDER BY code",
+    ...(universityId ? [lecturerId, universityId] : [lecturerId]),
   ).map((row) => courseMetrics(row.id, minAttendance));
 }
 
@@ -403,7 +405,7 @@ export function sessionStudents(sessionId, courseId) {
 }
 
 export function lecturerDashboard(lecturerId, universityId, minAttendance) {
-  const courses = lecturerCourses(lecturerId, minAttendance);
+  const courses = lecturerCourses(lecturerId, minAttendance, universityId);
   const courseIds = courses.map((course) => course.id);
   const sessions = recentSessionsForLecturer(lecturerId, 50);
   const ended = sessions.filter((session) => session.status === "ended");

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { homePathForRole, useAuth } from "../lib/auth";
 import { api, publicConfig } from "../lib/api";
 import { Button, Modal, useToast } from "../components/ui";
@@ -80,6 +80,45 @@ function AuthFrame({ children }: { children: ReactNode }) {
         </div>
       </main>
     </div>
+  );
+}
+
+export function InstitutionEntryPage() {
+  const { slug } = useParams();
+  const [institution, setInstitution] = useState<{ id: number; name: string; shortName: string; slug: string; domain: string; logoUrl?: string | null; shardKey?: string | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<{ institutions: any[] }>("/public/institutions", { retry: false })
+      .then((data) => {
+        const found = data.institutions.find((entry) => entry.slug === slug);
+        if (!found) setError("That institution is not on Acadience yet.");
+        else setInstitution(found);
+      })
+      .catch((err) => setError((err as Error).message));
+  }, [slug]);
+
+  return (
+    <AuthFrame>
+      <div className="auth-card institution-entry">
+        {error ? (
+          <div className="notice notice--error">{error}</div>
+        ) : institution ? (
+          <>
+            <div className="institution-entry__logo">
+              {institution.logoUrl ? <img src={institution.logoUrl} alt="" /> : <span>{institution.shortName}</span>}
+            </div>
+            <div className="eyebrow">Institution workspace</div>
+            <h2>{institution.name}</h2>
+            <p>Sign in or create an account linked to this institution.</p>
+            <div className="institution-entry__actions">
+              <Link to={`/login?institution=${encodeURIComponent(institution.slug)}`} className="btn btn--primary">Sign in</Link>
+              <Link to={`/register?institution=${encodeURIComponent(institution.slug)}`} className="btn">Create account</Link>
+            </div>
+          </>
+        ) : <div className="loader" />}
+      </div>
+    </AuthFrame>
   );
 }
 
@@ -638,6 +677,7 @@ export function AdminRegisterPage() {
 
 export function RegisterPage() {
   const { user, startRegistration, verifyRegistration } = useAuth();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { push } = useToast();
   const [config, setConfig] = useState<PublicConfig | null>(null);
@@ -662,8 +702,23 @@ export function RegisterPage() {
 
   useEffect(() => {
     publicConfig()
-      .then((data) => {
+      .then(async (data) => {
         setConfig(data);
+        const slug = searchParams.get("institution");
+        const selected = (data.institutions || []).find((entry) => entry.slug === slug);
+        if (selected && selected.id !== data.university.id) {
+          const selectedDepartments = await api<{ departments: { id: number; name: string; code: string }[] }>(
+            `/public/institutions/${selected.id}/departments`,
+            { retry: false },
+          );
+          setDepartments(selectedDepartments.departments);
+          setForm((current) => ({
+            ...current,
+            universityId: String(selected.id),
+            departmentId: String(selectedDepartments.departments[0]?.id || ""),
+          }));
+          return;
+        }
         setDepartments(data.departments);
         setForm((current) => ({
           ...current,
@@ -672,7 +727,7 @@ export function RegisterPage() {
         }));
       })
       .catch(() => setConfig(null));
-  }, []);
+  }, [searchParams]);
 
   if (user) return <Navigate to={homePathForRole(user.role)} replace />;
 

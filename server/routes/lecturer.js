@@ -89,7 +89,7 @@ lecturerRouter.get("/lecturer/dashboard", (req, res) => {
 
 lecturerRouter.get("/lecturer/courses", (req, res) => {
   const policy = getPolicies(req.user.university_id);
-  const courses = lecturerCourses(req.user.id, policy.min_attendance).map(
+  const courses = lecturerCourses(req.user.id, policy.min_attendance, req.user.university_id).map(
     ({ students, ...course }) => course,
   );
   res.json({ courses });
