@@ -7,13 +7,20 @@ build/
 coverage/
 *.tsbuildinfo
 
-# local runtime data: database, generated secrets, tokens and logs
+# local runtime data: database, generated secrets, tokens, backups and logs
 data/
+backups/
+acadience-backup-*.json
+*.bak
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
 *.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
 .jwt-secret
 .session-secret
 last-token.txt
@@ -23,11 +30,17 @@ last-session.txt
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 .npmrc
 *.pem
 *.key
 *.p12
 *.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
 secrets/
 credentials*
 
@@ -43,6 +56,9 @@ playwright-report/
 test-results/
 *.log
 
+# deploy caches and local project links
+.vercel/
 .vercel-deploy/
 .vercel-deploy2/
+.wrangler/
 cloudflare/.wrangler/
