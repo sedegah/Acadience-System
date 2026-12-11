@@ -5841,3 +5841,11 @@ html.landing-scroll body::-webkit-scrollbar {
   text-align: left;
 }
 .auth-link-button:hover { text-decoration: underline; }
+
+/* More breathing room above the auth role tabs */
+.auth-role {
+  margin-bottom: 18px;
+}
+.auth-role + .auth-form {
+  margin-top: 6px;
+}
