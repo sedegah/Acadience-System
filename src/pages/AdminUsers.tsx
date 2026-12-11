@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import type { CourseMetrics } from "../types";
 import {
   Avatar,
@@ -56,9 +57,13 @@ interface EnrollmentData {
 }
 
 export function AdminUsersPage() {
+  const { user: signedInUser } = useAuth();
+  const platform = Boolean(signedInUser?.platformAdmin);
   const { push } = useToast();
   const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [institutions, setInstitutions] = useState<{ id: number; name: string; shortName: string; logoUrl?: string | null }[]>([]);
+  const [universityId, setUniversityId] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
   const [enrollment, setEnrollment] = useState<EnrollmentData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,10 +103,15 @@ export function AdminUsersPage() {
     password: "Acadience123!",
   });
 
-  const load = () => {
+  const load = (targetUniversityId = universityId) => {
     setError(null);
+    if (platform && !targetUniversityId) {
+      setUsers([]);
+      return;
+    }
+    const scopedQuery = targetUniversityId ? `?universityId=${encodeURIComponent(targetUniversityId)}` : "";
     Promise.all([
-      api<{ users: AdminUser[] }>("/admin/users"),
+      api<{ users: AdminUser[] }>(`/admin/users${scopedQuery}`),
       api<{ departments: Department[] }>("/admin/departments"),
       api<EnrollmentData>("/admin/enrollments"),
     ])
@@ -116,7 +126,25 @@ export function AdminUsersPage() {
       .catch((err) => setError((err as Error).message));
   };
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!platform) return;
+    api<{ tenants: { id: number; name: string; shortName: string; logoUrl?: string | null }[] }>("/admin/platform")
+      .then((data) => {
+        setInstitutions(data.tenants || []);
+        const requested = Number(searchParams.get("universityId"));
+        if (requested) setUniversityId(String(requested));
+        else if (data.tenants?.length === 1) setUniversityId(String(data.tenants[0].id));
+        else if (!universityId) setUsers([]);
+      })
+      .catch((err) => setError((err as Error).message));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platform]);
+
+  useEffect(() => {
+    if (!platform || universityId) load(universityId);
+    else setUsers([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platform, universityId]);
 
   const filtered = useMemo(() => {
     if (!users) return [];
@@ -324,15 +352,47 @@ export function AdminUsersPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Platform directory"
+        eyebrow={platform ? "Institution directory" : "Institution directory"}
         title="Users & enrolment"
-        subtitle="All students, lecturers and administrators across Acadience. Developer access is platform-wide."
-        actions={
+        subtitle={platform ? "Choose an institution, then search its lecturers and enter their workspaces." : "Students, lecturers and administrators in your institution."}
+        actions={!platform ? (
           <Button variant="primary" icon="Students" onClick={() => { setAddOpen(true); setCreated(null); }}>
             Add user
           </Button>
-        }
+        ) : undefined}
       />
+
+      {platform && (
+        <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+          <div className="inline" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="field" style={{ flex: "1 1 320px", margin: 0 }}>
+              <label htmlFor="admin-institution-filter">Institution</label>
+              <select
+                id="admin-institution-filter"
+                className="select"
+                value={universityId}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setUniversityId(next);
+                  setRoleFilter("all");
+                  setQuery("");
+                  if (next) load(next);
+                }}
+              >
+                <option value="">Choose an institution…</option>
+                {institutions.map((institution) => (
+                  <option key={institution.id} value={institution.id}>{institution.name}</option>
+                ))}
+              </select>
+            </div>
+            {universityId && (
+              <div className="tiny muted">
+                Showing users only at {institutions.find((institution) => String(institution.id) === universityId)?.name}.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="stat-grid">
         <div className="stat"><div className="stat__top"><span className="stat__label">Total users</span><span className="stat__icon"><Icon name="Students" size={14} /></span></div><div><div className="stat__value">{counts.all}</div><div className="stat__meta">Across all roles</div></div></div>
@@ -408,6 +468,7 @@ export function AdminUsersPage() {
                         <td>
                           <div className="table-actions">
                             <Button size="small" onClick={() => navigate(`/admin/users/${user.id}`)}>Manage</Button>
+                            {user.role !== "admin" && <Button size="small" variant="primary" onClick={() => navigate(`/admin/users/${user.id}`)}>Open workspace</Button>}
                             {user.role === "student" && user.deviceLabel && (
                               <Button size="small" onClick={() => resetDevice(user)} title="Allow this student to link a new device">
                                 Reset device

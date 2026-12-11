@@ -29,6 +29,7 @@ interface TenantSummary {
   name: string;
   shortName: string;
   domain: string;
+  logoUrl?: string | null;
   activeUsers: number;
   students: number;
   lecturers: number;
@@ -162,7 +163,7 @@ export function AdminOverview() {
             <tbody>
               {data.tenants.length ? data.tenants.map((tenant) => (
                 <tr key={tenant.id}>
-                  <td><div className="inline" style={{ gap: 9 }}><span className="tenant-mark">{tenant.shortName || tenant.name.slice(0, 2).toUpperCase()}</span><div><b>{tenant.name}</b><div className="tiny muted">{tenant.domain}</div></div></div></td>
+                  <td><div className="inline" style={{ gap: 9 }}><span className="tenant-mark">{tenant.logoUrl ? <img src={tenant.logoUrl} alt="" /> : tenant.shortName || tenant.name.slice(0, 2).toUpperCase()}</span><div><b>{tenant.name}</b><div className="tiny muted">{tenant.domain}</div></div></div></td>
                   <td><b>{tenant.activeUsers}</b><div className="tiny muted">{tenant.students} students · {tenant.lecturers} lecturers</div></td>
                   <td><b>{tenant.classes}</b></td>
                   <td><b>{tenant.sessions}</b>{tenant.activeSessions > 0 && <div className="tiny muted">{tenant.activeSessions} live now</div>}</td>

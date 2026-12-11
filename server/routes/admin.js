@@ -201,8 +201,10 @@ adminRouter.get("/admin/users", (req, res) => {
   const role = ["student", "lecturer", "admin"].includes(req.query.role) ? req.query.role : null;
   const q = String(req.query.q || "").trim();
   const platform = Boolean(req.user.is_platform_admin);
-  const params = platform ? [] : [req.user.university_id];
-  let where = platform ? "1 = 1" : "u.university_id = ?";
+  const requestedUniversityId = Number(req.query.universityId);
+  const scopedUniversityId = platform && requestedUniversityId ? requestedUniversityId : req.user.university_id;
+  const params = [scopedUniversityId];
+  let where = "u.university_id = ?";
   if (role) {
     where += " AND u.role = ?";
     params.push(role);

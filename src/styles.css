@@ -5871,3 +5871,12 @@ html.landing-scroll body::-webkit-scrollbar {
 }
 .institution-entry__logo img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
 .institution-entry__actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+
+.tenant-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fff;
+}
