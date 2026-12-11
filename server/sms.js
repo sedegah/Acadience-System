@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { run } from "./db.js";
+import { logger } from "./logger.js";
 
 const DEFAULT_BASE_URL = "https://sms.sasusync.com";
 
@@ -11,19 +12,26 @@ export function smsConfigured() {
   return Boolean(env().SASUSYNC_API_KEY);
 }
 
-export function normalizeGhanaPhone(value) {
+export function normalizePhone(value) {
   const raw = String(value || "").trim();
   const digits = raw.replace(/[^\d]/g, "");
   if (!digits) return null;
   if (digits.startsWith("233") && digits.length === 12) return digits;
   if (digits.startsWith("0") && digits.length === 10) return `233${digits.slice(1)}`;
   if (digits.length === 9 && /^[2-5]/.test(digits)) return `233${digits}`;
+  if (raw.startsWith("+") && digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0")) {
+    return digits;
+  }
   return null;
 }
 
+export const normalizeGhanaPhone = normalizePhone;
+
 export function localGhanaPhone(value) {
-  const normalized = normalizeGhanaPhone(value);
-  return normalized ? `0${normalized.slice(3)}` : null;
+  const normalized = normalizePhone(value);
+  if (!normalized) return null;
+  if (normalized.startsWith("233") && normalized.length === 12) return `0${normalized.slice(3)}`;
+  return `+${normalized}`;
 }
 
 async function call(path, body) {
@@ -46,6 +54,7 @@ async function call(path, body) {
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       const message = String(data?.detail || data?.message || data?.error || "The SMS provider rejected the request.");
+      logger.error("sms.provider_error", { path, status: response.status, message });
       const error = new Error(message);
       error.status = response.status;
       error.code = "SMS_PROVIDER_ERROR";
@@ -54,6 +63,7 @@ async function call(path, body) {
     return data || {};
   } catch (error) {
     if (error.name === "AbortError") {
+      logger.error("sms.timeout", { path });
       const timeoutError = new Error("The SMS provider did not respond in time. Please try again.");
       timeoutError.code = "SMS_TIMEOUT";
       throw timeoutError;
@@ -95,9 +105,9 @@ export function verifyOtpRow({ table, id, codeHash, attempts, code }) {
 }
 
 export async function sendPhoneOtp(phone) {
-  const number = normalizeGhanaPhone(phone);
+  const number = normalizePhone(phone);
   if (!number) {
-    const error = new Error("Enter a valid Ghana phone number, for example 0551307929.");
+    const error = new Error("Enter a valid phone number, for example 0551307929 or +447700900123.");
     error.code = "INVALID_PHONE";
     throw error;
   }
@@ -106,7 +116,7 @@ export async function sendPhoneOtp(phone) {
     sender: env().SASUSYNC_SENDER_ID || "Acadience",
     recipients: [number],
     message: `Your Acadience verification code is ${code}. It expires in 10 minutes. Do not share it.`,
-    route: "local",
+    route: number.startsWith("233") ? "local" : "international",
   });
   if (!data?.success) {
     const error = new Error("The SMS provider did not accept the verification message.");

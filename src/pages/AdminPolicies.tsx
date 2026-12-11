@@ -136,10 +136,10 @@ export function AdminPoliciesPage() {
               </div>
               <div className="toggle-row">
                 <div>
-                  <b>Selfie verification <span className="badge badge--quiet" style={{ marginLeft: 4 }}>Optional</span></b>
-                  <p>Students can opt in. Use only with clear privacy safeguards and a lawful basis.</p>
+                  <b>Selfie verification <span className="badge badge--quiet" style={{ marginLeft: 4 }}>Coming soon</span></b>
+                  <p>Photo capture and liveness storage are not enabled on this deployment yet.</p>
                 </div>
-                <Switch checked={form.selfieVerification} onChange={(value) => update("selfieVerification", value)} label="Selfie verification" />
+                <Switch checked={false} onChange={() => {}} label="Selfie verification (coming soon)" disabled />
               </div>
             </div>
           </div>

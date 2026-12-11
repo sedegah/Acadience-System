@@ -547,6 +547,8 @@ db.exec(`
     WHERE qr_step IS NOT NULL AND device_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS ix_sms_auth_expires ON sms_auth_requests(expires_at);
   CREATE INDEX IF NOT EXISTS ix_otps_expires ON otps(expires_at);
+  CREATE INDEX IF NOT EXISTS ix_users_roster_lookup ON users(university_id, student_id COLLATE NOCASE);
+  CREATE INDEX IF NOT EXISTS ix_enrollments_roster_lookup ON enrollments(course_id, student_id);
 `);
 
 db.exec(`

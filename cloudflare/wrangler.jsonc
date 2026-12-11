@@ -21,8 +21,5 @@
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["AcadienceProd"] }
-  ],
-  "triggers": {
-    "crons": ["0 * * * *"]
-  }
+  ]
 }

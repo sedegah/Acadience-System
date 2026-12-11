@@ -98,13 +98,32 @@ export function LiveSessionPage() {
     const source = new EventSource(
       `/api/lecturer/sessions/${sessionId}/stream?deviceId=${encodeURIComponent(getDeviceInfo().deviceId)}`,
     );
+    let fallbackTimer: number | null = null;
+    const stopFallback = () => {
+      if (fallbackTimer !== null) {
+        window.clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
+    const startFallback = () => {
+      if (fallbackTimer !== null) return;
+      fallbackTimer = window.setInterval(() => {
+        if (!document.hidden) loadDetail(true);
+      }, 8000);
+    };
     const refresh = () => loadDetail();
+    source.onopen = stopFallback;
+    source.onerror = startFallback;
+    source.addEventListener("connected", stopFallback);
     source.addEventListener("attendance.checked_in", refresh);
     source.addEventListener("attendance.rejected", refresh);
     source.addEventListener("attendance.reviewed", refresh);
     source.addEventListener("session.status", refresh);
     source.addEventListener("session.finalised", refresh);
-    return () => source.close();
+    return () => {
+      stopFallback();
+      source.close();
+    };
   }, [sessionId, loadDetail]);
 
   useEffect(() => {
