@@ -168,6 +168,7 @@ export function OnboardingPage() {
   };
 
   const finishAdmin = async () => {
+    if (!phoneVerified) return setError("Verify the administrator phone number before finishing setup.");
     setBusy(true);
     setError(null);
     try {
@@ -399,6 +400,45 @@ export function OnboardingPage() {
               <div className="notice">
                 <Icon name="Geofence" size={15} />
                 <span>Default attendance policy: 250 m geofence, 10-minute code rotation, 75% attendance threshold. You can change these later.</span>
+              </div>
+              <div className="field span-2">
+                <label htmlFor="ob-admin-phone">Administrator phone number</label>
+                <input
+                  id="ob-admin-phone"
+                  className="input"
+                  inputMode="tel"
+                  placeholder="0209253226"
+                  value={profile.phone}
+                  onChange={(event) => {
+                    setProfile((current) => ({ ...current, phone: event.target.value }));
+                    setPhoneVerified(false);
+                    setPhoneStage("idle");
+                    setPhoneCode("");
+                    setPhoneNotice(null);
+                  }}
+                />
+                <small className="field__hint">Used for SMS sign-in codes and account recovery.</small>
+              </div>
+              <div className="phone-verify span-2">
+                <div className="phone-verify__head">
+                  <div>
+                    <b>{phoneVerified ? "Administrator phone verified" : "Verify the administrator phone"}</b>
+                    <small>{phoneVerified ? "This number can receive sign-in and recovery codes." : "We’ll text a 6-digit code to this number."}</small>
+                  </div>
+                  <span className={`badge ${phoneVerified ? "badge--verified" : "badge--neutral"}`}>{phoneVerified ? "Verified" : "Not verified"}</span>
+                </div>
+                {!phoneVerified && (
+                  <div className="phone-verify__actions">
+                    <Button size="small" loading={phoneBusy} disabled={!profile.phone.trim()} onClick={sendPhoneCode}>Send code</Button>
+                    {phoneStage === "sent" && (
+                      <>
+                        <input className="input phone-verify__code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={phoneCode} onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+                        <Button size="small" variant="primary" loading={phoneBusy} onClick={verifyPhoneCode}>Verify</Button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {phoneNotice && <div className="phone-verify__notice">{phoneNotice}</div>}
               </div>
               <div className="onboarding-actions">
                 <Button onClick={() => setStep(1)}>Back</Button>

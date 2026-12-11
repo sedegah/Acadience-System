@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { one, run, audit } from "./db.js";
+import { one, run, audit, transaction } from "./db.js";
 import { hashPassword } from "./auth.js";
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -229,15 +229,17 @@ export function importRoster({ course, university, records, actor, ip }) {
       );
     }
     if (!student && email) {
-      student = one(
-        "SELECT * FROM users WHERE university_id = ? AND role = 'student' AND email = ? COLLATE NOCASE",
-        university.id,
+      const byEmail = one(
+        "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
         email,
       );
-    }
-    if (student && student.role !== "student") {
-      skipped.push({ ...record, reason: "Email belongs to a non-student account" });
-      continue;
+      if (byEmail) {
+        if (byEmail.role !== "student" || byEmail.university_id !== university.id) {
+          skipped.push({ ...record, reason: "Email belongs to another account" });
+          continue;
+        }
+        student = byEmail;
+      }
     }
     let createdAccount = false;
     if (!student) {

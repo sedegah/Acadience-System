@@ -55,6 +55,8 @@ export function createApp() {
       key: (req) => `${requestIp(req)}:${String(req.body?.email || "").trim().toLowerCase()}`,
     }),
   );
+  app.use("/api/auth/request-otp", rateLimit({ name: "loginRequestOtp", limit: 10, windowMs: 10 * 60_000 }));
+  app.use("/api/auth/verify-otp", rateLimit({ name: "loginVerifyOtp", limit: 15, windowMs: 10 * 60_000 }));
   app.use("/api/auth/refresh", rateLimit({ name: "refresh", limit: 120, windowMs: 60_000 }));
   app.use("/api/auth/forgot-password", rateLimit({ name: "forgot", limit: 5, windowMs: 15 * 60_000 }));
   app.use("/api/auth/reset-password", rateLimit({ name: "reset", limit: 10, windowMs: 15 * 60_000 }));

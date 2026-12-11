@@ -122,26 +122,42 @@ adminRouter.get("/admin/overview", (req, res) => {
       : "SELECT * FROM audit_logs WHERE university_id = ? ORDER BY created_at DESC LIMIT 5",
     ...(platform ? [] : [universityId]),
   ).map(mapAudit);
-  counts.verified = Number(one("SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 1").count);
-  counts.unverified = Number(one("SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 0").count);
-  counts.inactive = Number(one("SELECT COUNT(*) AS count FROM users WHERE active = 0").count);
-  counts.deviceBound = Number(one("SELECT COUNT(DISTINCT user_id) AS count FROM devices").count);
-  counts.enrollments = Number(one("SELECT COUNT(*) AS count FROM enrollments").count);
-  counts.openIssues = Number(one("SELECT COUNT(*) AS count FROM issues WHERE status <> 'resolved'").count);
+  counts.verified = count(platform ? "SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 1" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role <> 'admin' AND verified = 1", ...(platform ? [] : [universityId]));
+  counts.unverified = count(platform ? "SELECT COUNT(*) AS count FROM users WHERE role <> 'admin' AND verified = 0" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND role <> 'admin' AND verified = 0", ...(platform ? [] : [universityId]));
+  counts.inactive = count(platform ? "SELECT COUNT(*) AS count FROM users WHERE active = 0" : "SELECT COUNT(*) AS count FROM users WHERE university_id = ? AND active = 0", ...(platform ? [] : [universityId]));
+  counts.deviceBound = count(platform ? "SELECT COUNT(DISTINCT user_id) AS count FROM devices" : "SELECT COUNT(DISTINCT d.user_id) AS count FROM devices d JOIN users u ON u.id = d.user_id WHERE u.university_id = ?", ...(platform ? [] : [universityId]));
+  counts.enrollments = count(platform ? "SELECT COUNT(*) AS count FROM enrollments" : "SELECT COUNT(*) AS count FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE c.university_id = ?", ...(platform ? [] : [universityId]));
+  counts.openIssues = count(platform ? "SELECT COUNT(*) AS count FROM issues WHERE status <> 'resolved'" : "SELECT COUNT(*) AS count FROM issues WHERE university_id = ? AND status <> 'resolved'", ...(platform ? [] : [universityId]));
   const recentUsers = all(
-    `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified, u.created_at AS createdAt
-       FROM users u ORDER BY u.created_at DESC LIMIT 6`,
+    platform
+      ? `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified, u.created_at AS createdAt
+           FROM users u ORDER BY u.created_at DESC LIMIT 6`
+      : `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified, u.created_at AS createdAt
+           FROM users u WHERE u.university_id = ? ORDER BY u.created_at DESC LIMIT 6`,
+    ...(platform ? [] : [universityId]),
   );
   const attentionUsers = all(
-    `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified
-       FROM users u WHERE u.role <> 'admin' AND (u.active = 0 OR u.verified = 0)
-      ORDER BY u.created_at DESC LIMIT 6`,
+    platform
+      ? `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified
+           FROM users u WHERE u.role <> 'admin' AND (u.active = 0 OR u.verified = 0)
+          ORDER BY u.created_at DESC LIMIT 6`
+      : `SELECT u.id, u.full_name AS fullName, u.email, u.role, u.active, u.verified
+           FROM users u WHERE u.university_id = ? AND u.role <> 'admin' AND (u.active = 0 OR u.verified = 0)
+          ORDER BY u.created_at DESC LIMIT 6`,
+    ...(platform ? [] : [universityId]),
   );
   const managementCourses = all(
-    `SELECT c.id, c.code, c.name, c.level, u.full_name AS lecturerName,
-            (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
-       FROM courses c LEFT JOIN users u ON u.id = c.lecturer_id
-      ORDER BY c.code`,
+    platform
+      ? `SELECT c.id, c.code, c.name, c.level, u.full_name AS lecturerName,
+                (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+           FROM courses c LEFT JOIN users u ON u.id = c.lecturer_id
+          ORDER BY c.code`
+      : `SELECT c.id, c.code, c.name, c.level, u.full_name AS lecturerName,
+                (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
+           FROM courses c LEFT JOIN users u ON u.id = c.lecturer_id
+          WHERE c.university_id = ?
+          ORDER BY c.code`,
+    ...(platform ? [] : [universityId]),
   );
   res.json({
     counts,
@@ -264,15 +280,15 @@ adminRouter.post("/admin/users", (req, res) => {
 });
 
 adminRouter.get("/admin/users/:id", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const row = one(
     `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id
        LEFT JOIN departments d ON d.id = u.department_id
-      WHERE u.id = ? AND u.university_id = ?`,
-    Number(req.params.id),
-    req.user.university_id,
+      WHERE u.id = ? ${platform ? "" : "AND u.university_id = ?"}`,
+    ...(platform ? [Number(req.params.id)] : [Number(req.params.id), req.user.university_id]),
   );
   if (!row) return res.status(404).json({ error: "User not found." });
   const devices = all("SELECT device_id, label, created_at FROM devices WHERE user_id = ? ORDER BY created_at DESC", row.id);
@@ -342,15 +358,22 @@ adminRouter.post("/admin/users/:id/impersonate", (req, res) => {
 });
 
 adminRouter.patch("/admin/users/:id", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const user = one(
-    "SELECT * FROM users WHERE id = ? AND university_id = ?",
-    Number(req.params.id),
-    req.user.university_id,
+    `SELECT * FROM users WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.id)] : [Number(req.params.id), req.user.university_id]),
   );
   if (!user) return res.status(404).json({ error: "User not found." });
+  if (user.is_platform_admin && !platform) {
+    return res.status(403).json({ error: "You cannot modify a platform administrator account." });
+  }
   const body = req.body || {};
   const nextRole = ["student", "lecturer", "admin"].includes(body.role) ? body.role : user.role;
-  if (user.id === req.user.id && (body.active === false || (body.role && body.role !== "admin"))) {
+  if (nextRole === "admin" && user.role !== "admin" && !platform) {
+    return res.status(403).json({ error: "Only the platform administrator can grant admin roles." });
+  }
+  const active = body.active === undefined ? user.active : body.active ? 1 : 0;
+  if (user.id === req.user.id && (!active || nextRole !== "admin")) {
     return res.status(400).json({ error: "You cannot remove access from your own platform account." });
   }
   const fullName = String(body.fullName ?? user.full_name).trim();
@@ -362,14 +385,13 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   }
   let departmentId = nextRole === "admin" ? null : body.departmentId === undefined ? user.department_id : Number(body.departmentId) || null;
   if (departmentId) {
-    const department = one("SELECT id FROM departments WHERE id = ? AND university_id = ?", departmentId, req.user.university_id);
+    const department = one("SELECT id FROM departments WHERE id = ? AND university_id = ?", departmentId, user.university_id);
     if (!department) return res.status(400).json({ error: "Choose a valid department." });
     departmentId = department.id;
   }
   const studentId = nextRole === "student" ? String(body.studentId ?? user.student_id ?? "").trim() || null : null;
   const title = nextRole === "lecturer" ? String(body.title ?? user.title ?? "").trim() || null : null;
   const verified = body.verified === undefined ? user.verified : body.verified ? 1 : 0;
-  const active = body.active === undefined ? user.active : body.active ? 1 : 0;
   const requestedPhone = body.phone === undefined ? user.phone : normalizeGhanaPhone(body.phone);
   if (body.phone !== undefined && !requestedPhone) return res.status(400).json({ error: "Enter a valid Ghana phone number." });
   const phone = localGhanaPhone(requestedPhone) || user.phone;
@@ -377,7 +399,7 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   const password = body.password === undefined || body.password === "" ? null : String(body.password);
   if (password && password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
   run(
-    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?, phone = ?, phone_verified = ?${password ? ", password_hash = ?" : ""}
+    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?, phone = ?, phone_verified = ?${password ? ", password_hash = ?, token_version = COALESCE(token_version, 1) + 1" : ""}
       WHERE id = ?`,
     fullName,
     email,
@@ -393,8 +415,8 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     user.id,
   );
   audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
+    universityId: user.university_id,
+    actorId: platform && req.user.university_id !== user.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: password ? "user.password_reset_by_admin" : "user.updated",
     entityType: "user",
@@ -403,24 +425,28 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     ip: clientIp(req),
   });
   const updated = one(
-    `SELECT u.*, d.name AS department_name, d.code AS department_code
-       FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = ?`,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            d.name AS department_name, d.code AS department_code
+       FROM users u
+       JOIN universities un ON un.id = u.university_id
+       LEFT JOIN departments d ON d.id = u.department_id
+      WHERE u.id = ?`,
     user.id,
   );
   res.json({ ok: true, user: publicUser(updated), temporaryPassword: password || undefined });
 });
 
 adminRouter.delete("/admin/users/:id/device", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const user = one(
-    "SELECT * FROM users WHERE id = ? AND university_id = ?",
-    Number(req.params.id),
-    req.user.university_id,
+    `SELECT * FROM users WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.id)] : [Number(req.params.id), req.user.university_id]),
   );
   if (!user) return res.status(404).json({ error: "User not found." });
   const removed = run("DELETE FROM devices WHERE user_id = ?", user.id);
   audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
+    universityId: user.university_id,
+    actorId: platform && req.user.university_id !== user.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "device.reset",
     entityType: "user",
@@ -594,13 +620,14 @@ adminRouter.get("/admin/venues", (req, res) => {
 
 function venuePayload(body) {
   const name = String(body?.name || "").trim();
-  const latitude = Number(body?.latitude);
-  const longitude = Number(body?.longitude);
-  const radius = Number(body?.defaultRadius) || 250;
+  const latitude = body?.latitude === "" || body?.latitude == null ? NaN : Number(body.latitude);
+  const longitude = body?.longitude === "" || body?.longitude == null ? NaN : Number(body.longitude);
+  const rawRadius = body?.defaultRadius;
+  const radius = rawRadius === undefined || rawRadius === null || rawRadius === "" ? 250 : Number(rawRadius);
   if (name.length < 2) return { error: "Enter a venue name." };
   if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) return { error: "Enter a valid latitude." };
   if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) return { error: "Enter a valid longitude." };
-  if (radius < 15 || radius > 300) return { error: "Choose a geofence radius between 15 and 300 metres." };
+  if (!Number.isFinite(radius) || radius < 15 || radius > 300) return { error: "Choose a geofence radius between 15 and 300 metres." };
   return {
     name,
     building: String(body?.building || "").trim() || null,
@@ -686,11 +713,14 @@ adminRouter.get("/admin/policies", (req, res) => {
 
 adminRouter.put("/admin/policies", (req, res) => {
   const body = req.body || {};
-  const minAttendance = Math.min(100, Math.max(0, Number(body.minAttendance) || 75));
-  const lateWindow = Math.min(60, Math.max(0, Number(body.lateWindowMin) || 10));
-  const qrRefresh = Math.min(120, Math.max(10, Number(body.qrRefreshSeconds) || 20));
-  const radius = Math.min(300, Math.max(15, Number(body.defaultRadiusM) || 50));
-  const accuracy = Math.min(150, Math.max(5, Number(body.minGpsAccuracyM) || 30));
+  const current = getPolicies(req.user.university_id);
+  const num = (val, fallback) => (val === undefined || val === null || val === "" || !Number.isFinite(Number(val)) ? fallback : Number(val));
+  const bool = (val, fallback) => (val === undefined ? (fallback ? 1 : 0) : val ? 1 : 0);
+  const minAttendance = Math.min(100, Math.max(0, num(body.minAttendance, current.min_attendance ?? 75)));
+  const lateWindow = Math.min(60, Math.max(0, num(body.lateWindowMin, current.late_window_min ?? 10)));
+  const qrRefresh = Math.min(3600, Math.max(10, num(body.qrRefreshSeconds, current.qr_refresh_seconds ?? 600)));
+  const radius = Math.min(300, Math.max(15, num(body.defaultRadiusM, current.default_radius_m ?? 250)));
+  const accuracy = Math.min(150, Math.max(5, num(body.minGpsAccuracyM, current.min_gps_accuracy_m ?? 30)));
   run(
     `UPDATE policies SET min_attendance = ?, late_window_min = ?, qr_refresh_seconds = ?, default_radius_m = ?,
         min_gps_accuracy_m = ?, flag_uncertain_gps = ?, device_binding = ?, selfie_verification = ?,
@@ -701,11 +731,11 @@ adminRouter.put("/admin/policies", (req, res) => {
     Math.round(qrRefresh),
     Math.round(radius),
     Math.round(accuracy),
-    body.flagUncertainGps ? 1 : 0,
-    body.deviceBinding ? 1 : 0,
-    body.selfieVerification ? 1 : 0,
-    body.notifyBelowThreshold ? 1 : 0,
-    body.notifySessionEvents ? 1 : 0,
+    bool(body.flagUncertainGps, current.flag_uncertain_gps),
+    bool(body.deviceBinding, current.device_binding),
+    bool(body.selfieVerification, current.selfie_verification),
+    bool(body.notifyBelowThreshold, current.notify_below_threshold),
+    bool(body.notifySessionEvents, current.notify_session_events),
     req.user.university_id,
   );
   audit({

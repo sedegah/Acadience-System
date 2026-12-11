@@ -1,6 +1,7 @@
 import express from "express";
 import { all, one, run, audit } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
+import { assertTenant } from "../access.js";
 import { promptInjectionReason } from "../security.js";
 
 export const issuesRouter = express.Router();
@@ -82,10 +83,24 @@ issuesRouter.get("/admin/issues", requireAuth, requireRole("admin"), (req, res) 
      ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, i.created_at DESC LIMIT 200`,
     ...params,
   ).map(mapIssue);
+  const countRow = one(
+    platform
+      ? `SELECT
+           SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open_count,
+           SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_count,
+           SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS resolved_count
+         FROM issues`
+      : `SELECT
+           SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open_count,
+           SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_count,
+           SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS resolved_count
+         FROM issues WHERE university_id = ?`,
+    ...(platform ? [] : [req.user.university_id]),
+  );
   const counts = {
-    open: Number(one(platform ? "SELECT COUNT(*) AS count FROM issues WHERE status = 'open'" : "SELECT COUNT(*) AS count FROM issues WHERE university_id = ? AND status = 'open'", ...(platform ? [] : [req.user.university_id])).count || 0),
-    inProgress: Number(one(platform ? "SELECT COUNT(*) AS count FROM issues WHERE status = 'in_progress'" : "SELECT COUNT(*) AS count FROM issues WHERE university_id = ? AND status = 'in_progress'", ...(platform ? [] : [req.user.university_id])).count || 0),
-    resolved: Number(one(platform ? "SELECT COUNT(*) AS count FROM issues WHERE status = 'resolved'" : "SELECT COUNT(*) AS count FROM issues WHERE university_id = ? AND status = 'resolved'", ...(platform ? [] : [req.user.university_id])).count || 0),
+    open: Number(countRow?.open_count || 0),
+    inProgress: Number(countRow?.in_progress_count || 0),
+    resolved: Number(countRow?.resolved_count || 0),
   };
   res.json({ issues: rows, counts });
 });
@@ -93,6 +108,7 @@ issuesRouter.get("/admin/issues", requireAuth, requireRole("admin"), (req, res) 
 issuesRouter.patch("/admin/issues/:id", requireAuth, requireRole("admin"), (req, res) => {
   const issue = one("SELECT * FROM issues WHERE id = ?", Number(req.params.id));
   if (!issue) return res.status(404).json({ error: "Issue not found." });
+  assertTenant(req.user, issue, "issue");
   const status = STATUSES.includes(req.body?.status) ? req.body.status : issue.status;
   const note = String(req.body?.adminNote ?? issue.admin_note ?? "").trim().slice(0, 2000);
   const noteRisk = promptInjectionReason(note);
@@ -100,7 +116,7 @@ issuesRouter.patch("/admin/issues/:id", requireAuth, requireRole("admin"), (req,
   run("UPDATE issues SET status = ?, admin_note = ?, updated_at = ? WHERE id = ?", status, note || null, new Date().toISOString(), issue.id);
   audit({
     universityId: issue.university_id,
-    actorId: req.user.id,
+    actorId: req.user.is_platform_admin && req.user.university_id !== issue.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "issue.updated",
     entityType: "issue",
@@ -119,10 +135,11 @@ issuesRouter.patch("/admin/issues/:id", requireAuth, requireRole("admin"), (req,
 issuesRouter.delete("/admin/issues/:id", requireAuth, requireRole("admin"), (req, res) => {
   const issue = one("SELECT * FROM issues WHERE id = ?", Number(req.params.id));
   if (!issue) return res.status(404).json({ error: "Issue not found." });
+  assertTenant(req.user, issue, "issue");
   run("DELETE FROM issues WHERE id = ?", issue.id);
   audit({
     universityId: issue.university_id,
-    actorId: req.user.id,
+    actorId: req.user.is_platform_admin && req.user.university_id !== issue.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "issue.deleted",
     entityType: "issue",

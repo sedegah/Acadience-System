@@ -118,37 +118,43 @@ export function getCourse(courseId, universityId = null) {
 }
 
 export function courseSessions(courseId, { includeActive = true } = {}) {
+  const nowIso = new Date().toISOString();
   const rows = all(
-    `${SESSION_SELECT} WHERE s.course_id = ? ${includeActive ? "" : "AND s.status = 'ended'"} ORDER BY s.starts_at DESC`,
-    courseId,
+    `${SESSION_SELECT} WHERE s.course_id = ? ${includeActive ? "" : "AND (s.status = 'ended' OR (s.status = 'active' AND s.ends_at <= ?))"} ORDER BY s.starts_at DESC`,
+    ...(includeActive ? [courseId] : [courseId, nowIso]),
   );
   return rows.map((row) => sessionSummary(row));
 }
 
 export function courseStudents(courseId) {
-  const students = all(
-    `SELECT u.id, u.full_name, u.student_id, u.email, u.avatar_color, e.enrolled_at
-       FROM enrollments e JOIN users u ON u.id = e.student_id
-      WHERE e.course_id = ? ORDER BY u.full_name`,
+  const nowIso = new Date().toISOString();
+  const totalSessions = Number(
+    one(
+      "SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ? AND (status = 'ended' OR (status = 'active' AND ends_at <= ?))",
+      courseId,
+      nowIso,
+    ).count || 0,
+  );
+  const rows = all(
+    `SELECT u.id, u.full_name, u.student_id, u.email, u.avatar_color, e.enrolled_at,
+            SUM(CASE WHEN r.status IN ${ACCEPTED} THEN 1 ELSE 0 END) AS attended,
+            SUM(CASE WHEN r.status = 'flagged' THEN 1 ELSE 0 END) AS flagged,
+            MAX(r.checked_in_at) AS last_check_in
+       FROM enrollments e
+       JOIN users u ON u.id = e.student_id
+       LEFT JOIN attendance_sessions s
+         ON s.course_id = e.course_id
+        AND (s.status = 'ended' OR (s.status = 'active' AND s.ends_at <= ?))
+       LEFT JOIN attendance_records r
+         ON r.session_id = s.id AND r.student_id = u.id
+      WHERE e.course_id = ?
+      GROUP BY u.id, u.full_name, u.student_id, u.email, u.avatar_color, e.enrolled_at
+      ORDER BY u.full_name`,
+    nowIso,
     courseId,
   );
-  const totalSessions = one(
-    "SELECT COUNT(*) AS count FROM attendance_sessions WHERE course_id = ? AND status = 'ended'",
-    courseId,
-  ).count;
-  return students.map((student) => {
-    const counts = one(
-      `SELECT
-          SUM(CASE WHEN r.status IN ${ACCEPTED} THEN 1 ELSE 0 END) AS attended,
-          SUM(CASE WHEN r.status = 'flagged' THEN 1 ELSE 0 END) AS flagged,
-          MAX(r.checked_in_at) AS last_check_in
-        FROM attendance_records r
-        JOIN attendance_sessions s ON s.id = r.session_id
-       WHERE r.student_id = ? AND s.course_id = ? AND s.status = 'ended'`,
-      student.id,
-      courseId,
-    );
-    const attended = Number(counts.attended || 0);
+  return rows.map((student) => {
+    const attended = Number(student.attended || 0);
     return {
       id: student.id,
       fullName: student.full_name,
@@ -157,10 +163,10 @@ export function courseStudents(courseId) {
       avatarColor: student.avatar_color,
       enrolledAt: student.enrolled_at,
       attended,
-      sessions: Number(totalSessions || 0),
+      sessions: totalSessions,
       rate: percent(attended, totalSessions),
-      flagged: Number(counts.flagged || 0),
-      lastCheckIn: counts.last_check_in,
+      flagged: Number(student.flagged || 0),
+      lastCheckIn: student.last_check_in || null,
     };
   });
 }
@@ -187,6 +193,7 @@ export function courseMetrics(courseId, minAttendance = 75) {
     flagged,
     atRisk,
     students,
+    endedSessions: sessions,
     recentSessions: recent,
     lastSession,
     trend: recent.map((session) => ({
@@ -459,7 +466,7 @@ export function reportFor({ universityId, lecturerId = null, minAttendance = 75 
     .filter(Boolean);
   const sessions = courses
     .flatMap((course) =>
-      courseSessions(course.id, { includeActive: false }).map((session) => ({
+      (course.endedSessions || []).map((session) => ({
         ...session,
         courseId: course.id,
       })),

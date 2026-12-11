@@ -98,12 +98,17 @@ onboardingRouter.put("/onboarding/departments", requireAuth, requireRole("admin"
   }
 
   const keep = new Set(selected);
-  const additionsRows = all(
-    "SELECT id FROM departments WHERE university_id = ? AND id NOT IN (" + [...currentIds].join(",") + ")",
-    req.user.university_id,
-  );
+  const additionsRows = currentIds.size
+    ? all(
+        "SELECT id FROM departments WHERE university_id = ? AND id NOT IN (" + [...currentIds].join(",") + ")",
+        req.user.university_id,
+      )
+    : all("SELECT id FROM departments WHERE university_id = ?", req.user.university_id);
   // Newly-created departments are kept automatically.
   for (const row of additionsRows) keep.add(row.id);
+  if (!keep.size) {
+    return res.status(400).json({ error: "Keep at least one department." });
+  }
 
   for (const department of current) {
     if (keep.has(department.id)) continue;
@@ -134,7 +139,7 @@ onboardingRouter.put("/onboarding/departments", requireAuth, requireRole("admin"
   res.json({ departments, created, removed, retained });
 });
 
-onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("student", "lecturer"), async (req, res) => {
+onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("student", "lecturer", "admin"), async (req, res) => {
   if (!smsConfigured()) {
     return res.status(503).json({ error: "SMS verification is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
   }
@@ -175,7 +180,7 @@ onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("st
   }
 });
 
-onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("student", "lecturer"), async (req, res) => {
+onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("student", "lecturer", "admin"), async (req, res) => {
   const code = String(req.body?.code || "").trim();
   if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
   const pending = one("SELECT * FROM phone_verifications WHERE user_id = ?", req.user.id);
@@ -305,6 +310,10 @@ onboardingRouter.post("/onboarding/complete", requireAuth, requireRole("admin"),
     return res.status(400).json({ error: "Complete the institution details first." });
   }
   if (!Number(count)) return res.status(400).json({ error: "Keep at least one department." });
+  const adminPhone = one("SELECT phone, phone_verified FROM users WHERE id = ?", req.user.id);
+  if (!adminPhone?.phone_verified) {
+    return res.status(400).json({ error: "Verify the administrator phone number before finishing setup.", code: "PHONE_NOT_VERIFIED" });
+  }
   run("UPDATE universities SET onboarding_completed = 1 WHERE id = ?", req.user.university_id);
   run("UPDATE users SET onboarding_completed = 1 WHERE id = ?", req.user.id);
   audit({

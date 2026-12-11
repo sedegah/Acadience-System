@@ -13,17 +13,13 @@ import {
   courseMetrics,
   courseSessions,
   courseStudents,
-  getCourse,
   getSession,
-  getSessionRow,
   lecturerDashboard,
   lecturerCourses,
-  percent,
   recentSessionsForLecturer,
   reportFor,
   sessionRecords,
   sessionStudents,
-  sessionSummary,
   todaySchedule,
 } from "../services.js";
 
@@ -33,10 +29,10 @@ lecturerRouter.use((req, res, next) => {
   return requireAuth(req, res, () => requireRole("lecturer", "admin")(req, res, () => requirePermission("lecturer:access")(req, res, next)));
 });
 
-function ensureCourse(req, res) {
+function ensureCourse(req, res, explicitCourseId = null) {
   const course = one(
     "SELECT * FROM courses WHERE id = ? AND university_id = ?",
-    Number(req.params.courseId || req.params.id),
+    Number(explicitCourseId ?? req.params.courseId ?? req.params.id),
     req.user.university_id,
   );
   if (!course) {
@@ -287,7 +283,7 @@ lecturerRouter.get("/lecturer/sessions", (req, res) => {
   const courseId = req.query.courseId ? Number(req.query.courseId) : null;
   let rows;
   if (courseId) {
-    const course = ensureCourse(req, res);
+    const course = ensureCourse(req, res, courseId);
     if (!course) return;
     rows = courseSessions(course.id);
   } else {
@@ -312,15 +308,25 @@ lecturerRouter.post("/lecturer/sessions", async (req, res) => {
         req.user.university_id,
       )
     : null;
-  const latitude = venue ? venue.latitude : Number(req.body?.latitude);
-  const longitude = venue ? venue.longitude : Number(req.body?.longitude);
+  const rawLat = venue ? venue.latitude : req.body?.latitude;
+  const rawLng = venue ? venue.longitude : req.body?.longitude;
+  const latitude = rawLat === null || rawLat === undefined || rawLat === "" || typeof rawLat === "boolean" ? NaN : Number(rawLat);
+  const longitude = rawLng === null || rawLng === undefined || rawLng === "" || typeof rawLng === "boolean" ? NaN : Number(rawLng);
   if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
     return res.status(400).json({ error: "Capture your current location before starting the session." });
   }
+  const nowIso = new Date().toISOString();
+  // Auto-close naturally expired sessions so unique active-session indexes never deadlock.
+  run(
+    "UPDATE attendance_sessions SET status = 'ended', ended_at = COALESCE(ended_at, ends_at) WHERE (course_id = ? OR lecturer_id = ?) AND status = 'active' AND ends_at <= ?",
+    course.id,
+    req.user.id,
+    nowIso,
+  );
   const activeForCourse = one(
     "SELECT id FROM attendance_sessions WHERE course_id = ? AND status = 'active' AND ends_at > ? LIMIT 1",
     course.id,
-    new Date().toISOString(),
+    nowIso,
   );
   if (activeForCourse) {
     return res.json({ session: { id: activeForCourse.id }, reused: true });
@@ -328,7 +334,7 @@ lecturerRouter.post("/lecturer/sessions", async (req, res) => {
   const activeForLecturer = one(
     "SELECT s.id, c.code FROM attendance_sessions s JOIN courses c ON c.id = s.course_id WHERE s.lecturer_id = ? AND s.status = 'active' AND s.ends_at > ? LIMIT 1",
     req.user.id,
-    new Date().toISOString(),
+    nowIso,
   );
   if (activeForLecturer) {
     return res.status(409).json({
@@ -339,7 +345,8 @@ lecturerRouter.post("/lecturer/sessions", async (req, res) => {
   const policy = getPolicies(req.user.university_id);
   const radius = Math.min(300, Math.max(15, Number(req.body?.radiusM) || venue?.default_radius || policy.default_radius_m || 250));
   const duration = Math.min(180, Math.max(5, Number(req.body?.durationMin) || 60));
-  const lateAfter = Math.min(60, Math.max(0, Number(req.body?.lateAfterMin) || 10));
+  const rawLate = req.body?.lateAfterMin;
+  const lateAfter = Math.min(60, Math.max(0, rawLate === undefined || rawLate === null || rawLate === "" ? 10 : Number(rawLate)));
   const refresh = Math.min(3600, Math.max(60, Number(req.body?.qrRefreshSeconds) || policy.qr_refresh_seconds || 600));
   const startsAt = new Date();
   const endsAt = new Date(startsAt.getTime() + duration * 60_000);
@@ -406,20 +413,18 @@ lecturerRouter.post("/lecturer/sessions", async (req, res) => {
       console.error("Session notification failed", notificationError?.message || notificationError);
     }
   }
-  try {
-    await sendSessionStartedEmail({
-      lecturer: { email: req.user.email, fullName: req.user.full_name },
-      course,
-      session: {
-        startsAt,
-        endsAt,
-        venueName: venue?.name || "Lecturer location",
-        radiusM: radius,
-      },
-    });
-  } catch (emailError) {
+  sendSessionStartedEmail({
+    lecturer: { email: req.user.email, fullName: req.user.full_name },
+    course,
+    session: {
+      startsAt,
+      endsAt,
+      venueName: venue?.name || "Lecturer location",
+      radiusM: radius,
+    },
+  }).catch((emailError) => {
     console.error("Session start email failed", emailError?.message || emailError);
-  }
+  });
   res.status(201).json({ session: { id }, policy: { minAttendance: policy.min_attendance } });
   } catch (sessionError) {
     console.error("Session start failed", sessionError?.message || sessionError);
@@ -498,20 +503,18 @@ lecturerRouter.post("/lecturer/sessions/:id/status", async (req, res) => {
     ip: clientIp(req),
   });
   if (action === "end") {
-    try {
-      const course = one("SELECT * FROM courses WHERE id = ?", owned.course_id);
-      const token = signReportToken(owned.id);
-      const origin = publicOrigin(req);
-      const pdfUrl = `${origin}/attendance-report?session=${encodeURIComponent(owned.id)}&token=${encodeURIComponent(token)}`;
-      await sendSessionEndedEmail({
-        lecturer: { email: req.user.email, fullName: req.user.full_name },
-        course,
-        session,
-        pdfUrl,
-      });
-    } catch (emailError) {
+    const course = one("SELECT * FROM courses WHERE id = ?", owned.course_id);
+    const token = signReportToken(owned.id);
+    const origin = publicOrigin(req);
+    const pdfUrl = `${origin}/attendance-report?session=${encodeURIComponent(owned.id)}&token=${encodeURIComponent(token)}`;
+    sendSessionEndedEmail({
+      lecturer: { email: req.user.email, fullName: req.user.full_name },
+      course,
+      session,
+      pdfUrl,
+    }).catch((emailError) => {
       console.error("Session end email failed", emailError?.message || emailError);
-    }
+    });
   }
   res.json({ session });
 });
@@ -623,6 +626,13 @@ lecturerRouter.post("/lecturer/sessions/:id/records/:recordId/review", (req, res
       record.id,
     );
   } else if (action === "flag") {
+    const conflict = one(
+      "SELECT id FROM attendance_records WHERE session_id = ? AND student_id = ? AND status IN ('present','late','flagged') AND id <> ?",
+      owned.id,
+      record.student_id,
+      record.id,
+    );
+    if (conflict) return res.status(409).json({ error: "This student already has an accepted attendance record." });
     run(
       "UPDATE attendance_records SET status = 'flagged', verification = 'flagged', reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?",
       req.user.id,
@@ -631,11 +641,13 @@ lecturerRouter.post("/lecturer/sessions/:id/records/:recordId/review", (req, res
       record.id,
     );
   } else {
+    const nextStatus = action === "reject" ? "rejected" : "absent";
     run(
-      "UPDATE attendance_records SET status = 'absent', verification = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?",
+      "UPDATE attendance_records SET status = ?, verification = 'rejected', reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?",
+      nextStatus,
       req.user.id,
       new Date().toISOString(),
-      String(req.body?.note || "Marked absent after review").slice(0, 300),
+      String(req.body?.note || (action === "reject" ? "Rejected after review" : "Marked absent after review")).slice(0, 300),
       record.id,
     );
   }
@@ -688,10 +700,11 @@ lecturerRouter.get("/lecturer/sessions/:id/stream", (req, res) => {
 lecturerRouter.post("/lecturer/sessions/:id/delete", (req, res) => {
   const owned = ensureSession(req, res);
   if (!owned) return;
+  const code = courseCode(owned.course_id);
   const records = Number(one("SELECT COUNT(*) AS count FROM attendance_records WHERE session_id = ?", owned.id).count || 0);
   run("DELETE FROM attendance_records WHERE session_id = ?", owned.id);
   run("DELETE FROM notifications WHERE entity_type = 'session' AND entity_id = ?", owned.id);
-  run("DELETE FROM attendance_sessions WHERE id = ? AND lecturer_id = ?", owned.id, req.user.id);
+  run("DELETE FROM attendance_sessions WHERE id = ? AND university_id = ?", owned.id, req.user.university_id);
   audit({
     universityId: req.user.university_id,
     actorId: req.user.id,
@@ -699,7 +712,7 @@ lecturerRouter.post("/lecturer/sessions/:id/delete", (req, res) => {
     action: "session.deleted",
     entityType: "attendance_session",
     entityId: owned.id,
-    details: { course: owned.course_code, records },
+    details: { course: code, records },
     ip: clientIp(req),
   });
   res.json({ ok: true, recordsDeleted: records });

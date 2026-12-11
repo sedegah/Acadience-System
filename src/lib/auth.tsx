@@ -17,6 +17,8 @@ interface AuthContextValue {
   loading: boolean;
   transitioning: boolean;
   login: (email: string, password: string, role?: Role) => Promise<User>;
+  requestLoginOtp: (email: string, role: Role) => Promise<{ requestId: string; phone: string | null; message: string }>;
+  verifyLoginOtp: (requestId: string, code: string) => Promise<User>;
   startRegistration: (payload: Record<string, unknown>) => Promise<any>;
   verifyRegistration: (requestId: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
@@ -79,6 +81,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTransitioning(false);
       throw error;
     }
+  }, [scheduleTransitionEnd]);
+
+  const requestLoginOtp = useCallback(async (email: string, role: Role) => {
+    return api<{ requestId: string; phone: string | null; message: string }>("/auth/request-otp", {
+      method: "POST",
+      body: { email, role },
+      retry: false,
+    });
+  }, []);
+
+  const verifyLoginOtp = useCallback(async (requestId: string, code: string) => {
+    const device = getDeviceInfo();
+    const data = await api<AuthPayload>("/auth/verify-otp", {
+      method: "POST",
+      body: { requestId, code, deviceId: device.deviceId, deviceLabel: device.label },
+      retry: false,
+    });
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    scheduleTransitionEnd(1400);
+    return data.user;
   }, [scheduleTransitionEnd]);
 
   const startRegistration = useCallback(async (payload: Record<string, unknown>) => {
@@ -144,6 +167,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       transitioning,
       login,
+      requestLoginOtp,
+      verifyLoginOtp,
       startRegistration,
       verifyRegistration,
       logout,
@@ -152,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       startImpersonation,
       stopImpersonation,
     }),
-    [user, loading, transitioning, login, startRegistration, verifyRegistration, logout, refreshUser, startImpersonation, stopImpersonation],
+    [user, loading, transitioning, login, requestLoginOtp, verifyLoginOtp, startRegistration, verifyRegistration, logout, refreshUser, startImpersonation, stopImpersonation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,6 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
-import { all, one, run, audit, getPolicies, notify } from "../db.js";
+import { all, one, run, audit, getPolicies, notify, transaction } from "../db.js";
 import {
   hashPassword,
   verifyPassword,
@@ -9,9 +9,11 @@ import {
   publicUser,
   requireAuth,
   clientIp,
+  userFromRequest,
   userFromRefreshToken,
   requestDeviceId,
 } from "../auth.js";
+import { normalizeDeviceId } from "../devices.js";
 import { seedDepartments } from "../departments.js";
 import { sendPhoneOtp, verifyPhoneOtp, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
 
@@ -118,30 +120,36 @@ authRouter.post("/setup", (req, res) => {
     return res.status(400).json({ error: "Enter a department name and a 2–5 letter code." });
   }
   const slug = institution.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "institution";
-  let university;
+  let universityId;
+  let userId;
   try {
-    university = run(
-      "INSERT INTO universities (name, short_name, slug, domain) VALUES (?, ?, ?, ?)",
-      institution,
-      institution.split(/\s+/).map((word) => word[0]).join("").slice(0, 4).toUpperCase(),
-      slug,
-      domain,
-    );
+    ({ universityId, userId } = transaction(() => {
+      const university = run(
+        "INSERT INTO universities (name, short_name, slug, domain) VALUES (?, ?, ?, ?)",
+        institution,
+        institution.split(/\s+/).map((word) => word[0]).join("").slice(0, 4).toUpperCase(),
+        slug,
+        domain,
+      );
+      const nextUniversityId = Number(university.lastInsertRowid);
+      seedDepartments(nextUniversityId, run);
+      if (!one("SELECT id FROM departments WHERE university_id = ? AND code = ?", nextUniversityId, departmentCode)) {
+        run("INSERT INTO departments (university_id, name, code) VALUES (?, ?, ?)", nextUniversityId, departmentName, departmentCode);
+      }
+      const inserted = run(
+        `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color, onboarding_completed, is_platform_admin)
+         VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358', 1, 1)`,
+        nextUniversityId,
+        email,
+        hashPassword(password),
+        adminName,
+      );
+      run("INSERT INTO policies (university_id, default_radius_m, qr_refresh_seconds) VALUES (?, 250, 600)", nextUniversityId);
+      return { universityId: nextUniversityId, userId: Number(inserted.lastInsertRowid) };
+    }));
   } catch {
     return res.status(409).json({ error: "That institution domain is already registered." });
   }
-  const universityId = Number(university.lastInsertRowid);
-  seedDepartments(universityId, run);
-  const inserted = run(
-    `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, staff_id, title, verified, active, avatar_color)
-     VALUES (?, NULL, 'admin', ?, ?, ?, NULL, 'Administrator', 1, 1, '#1C3358')`,
-    universityId,
-    email,
-    hashPassword(password),
-    adminName,
-  );
-  const userId = Number(inserted.lastInsertRowid);
-  run("INSERT INTO policies (university_id, default_radius_m, qr_refresh_seconds) VALUES (?, 250, 600)", universityId);
   const user = one(
     `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
             d.name AS department_name, d.code AS department_code
@@ -213,6 +221,89 @@ authRouter.post("/auth/login", (req, res) => {
   res.json({ user: profileResponse(user), ...tokens });
 });
 
+authRouter.post("/auth/request-otp", async (req, res) => {
+  const email = safeEmail(req.body?.email);
+  const expectedRole = String(req.body?.role || "");
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter your university email address." });
+  const requestId = crypto.randomUUID();
+  const genericMessage = "If that email belongs to an active account with a verified phone, a sign-in code was sent by SMS.";
+  const user = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1", email);
+  if (!user || !user.phone || (expectedRole && user.role !== expectedRole)) {
+    return res.json({ requestId, phone: null, message: genericMessage });
+  }
+  if (!smsConfigured()) {
+    return res.status(503).json({ error: "SMS sign-in is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
+  }
+  try {
+    const result = await sendPhoneOtp(user.phone);
+    const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
+    run(
+      "INSERT INTO sms_auth_requests (id, purpose, email, phone, otp_id, payload, expires_at) VALUES (?, 'login', ?, ?, ?, ?, ?)",
+      requestId,
+      email,
+      result.phone,
+      result.otpId,
+      JSON.stringify({ userId: user.id, role: user.role }),
+      expiresAt,
+    );
+    return res.json({
+      requestId,
+      phone: localGhanaPhone(result.phone),
+      expiresAt,
+      message: `A sign-in code was sent by SMS to ${localGhanaPhone(result.phone)}.`,
+    });
+  } catch (error) {
+    return smsFailure(res, error);
+  }
+});
+
+authRouter.post("/auth/verify-otp", async (req, res) => {
+  const requestId = String(req.body?.requestId || "");
+  const code = String(req.body?.code || "").trim();
+  const deviceId = requestDeviceId(req);
+  if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!deviceId) return res.status(400).json({ error: "Device identification is required to sign in.", code: "DEVICE_REQUIRED" });
+  const request = one("SELECT * FROM sms_auth_requests WHERE id = ? AND purpose = 'login'", requestId);
+  if (!request) return res.status(400).json({ error: "That sign-in code is no longer valid. Request a new one." });
+  if (new Date(request.expires_at).getTime() < Date.now()) {
+    run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+    return res.status(410).json({ error: "That code has expired. Request a new one." });
+  }
+  try {
+    const result = await verifyPhoneOtp(request.otp_id, code);
+    if (!result.verified) return otpFailure(res, result);
+    const payload = JSON.parse(request.payload);
+    const user = one(
+      `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+              d.name AS department_name, d.code AS department_code
+         FROM users u
+         JOIN universities un ON un.id = u.university_id
+         LEFT JOIN departments d ON d.id = u.department_id
+        WHERE u.id = ? AND u.active = 1`,
+      payload.userId,
+    );
+    if (!user || user.role !== payload.role) {
+      run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+      return res.status(401).json({ error: "That sign-in request is no longer valid." });
+    }
+    run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+    const tokens = setAuthCookies(res, user, deviceId);
+    audit({
+      universityId: user.university_id,
+      actorId: user.id,
+      actorName: user.full_name,
+      action: "auth.signed_in",
+      entityType: "user",
+      entityId: user.id,
+      details: { method: "sms_otp", role: user.role, deviceId },
+      ip: clientIp(req),
+    });
+    return res.json({ user: profileResponse(user), ...tokens });
+  } catch (error) {
+    return smsFailure(res, error);
+  }
+});
+
 authRouter.get("/auth/me", requireAuth, (req, res) => {
   res.json({ user: profileResponse(req.user) });
 });
@@ -229,14 +320,16 @@ authRouter.post("/auth/refresh", (req, res) => {
 });
 
 authRouter.post("/auth/logout", (req, res) => {
-  if (req.user) {
+  const user = userFromRequest(req) || userFromRefreshToken(req);
+  if (user) {
+    run("UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = ?", user.id);
     audit({
-      universityId: req.user.university_id,
-      actorId: req.user.id,
-      actorName: req.user.full_name,
+      universityId: user.university_id,
+      actorId: user.id,
+      actorName: user.full_name,
       action: "auth.signed_out",
       entityType: "user",
-      entityId: req.user.id,
+      entityId: user.id,
       ip: clientIp(req),
     });
   }
@@ -247,14 +340,14 @@ authRouter.post("/auth/logout", (req, res) => {
 authRouter.post("/auth/forgot-password", async (req, res) => {
   const email = safeEmail(req.body?.email);
   if (!validEmail(email)) return res.status(400).json({ error: "Enter your university email address." });
+  if (!smsConfigured()) {
+    return res.status(503).json({ error: "SMS verification is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
+  }
   const user = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1", email);
   const requestId = crypto.randomUUID();
   const genericMessage = "If that email belongs to an account with a verified phone, we sent a reset code by SMS.";
   if (!user || !user.phone) {
-    return res.json({ requestId, phone: null, message: genericMessage });
-  }
-  if (!smsConfigured()) {
-    return res.status(503).json({ error: "SMS verification is not configured yet. Ask your administrator to enable it.", code: "SMS_NOT_CONFIGURED" });
+    return res.json({ requestId, message: genericMessage });
   }
   try {
     const result = await sendPhoneOtp(user.phone);
@@ -280,9 +373,8 @@ authRouter.post("/auth/forgot-password", async (req, res) => {
     });
     return res.json({
       requestId,
-      phone: localGhanaPhone(result.phone),
       expiresAt,
-      message: `A reset code was sent by SMS to ${localGhanaPhone(result.phone)}.`,
+      message: genericMessage,
     });
   } catch (error) {
     return smsFailure(res, error);
@@ -303,10 +395,15 @@ authRouter.post("/auth/reset-password", async (req, res) => {
   }
   try {
     const result = await verifyPhoneOtp(request.otp_id, code);
-    if (!result.verified) return otpFailure(res, result);
+    if (!result.verified) {
+      if (["expired", "no_pending_code", "already_verified"].includes(result.reason)) {
+        run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+      }
+      return otpFailure(res, result);
+    }
     const user = one("SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1", request.email);
     if (!user) return res.status(400).json({ error: "This reset request is no longer valid." });
-    run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(password), user.id);
+    run("UPDATE users SET password_hash = ?, token_version = COALESCE(token_version, 1) + 1 WHERE id = ?", hashPassword(password), user.id);
     run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
     audit({
       universityId: user.university_id,
@@ -338,16 +435,18 @@ authRouter.post("/auth/register", async (req, res) => {
   const email = safeEmail(rawEmail);
   const name = String(fullName || "").trim();
   const phone = normalizeGhanaPhone(rawPhone);
+  const cleanPassword = typeof password === "string" ? password : "";
+  const cleanStudentId = String(studentId || "").trim();
   if (name.length < 3) return res.status(400).json({ error: "Enter your full name." });
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   if (!phone) return res.status(400).json({ error: "Enter a valid Ghana phone number, for example 0551307929." });
-  if (String(password || "").length < 8) {
+  if (cleanPassword.length < 8) {
     return res.status(400).json({ error: "Use a password with at least 8 characters." });
   }
   if (!["student", "lecturer"].includes(role)) {
     return res.status(400).json({ error: "Choose a student or lecturer account." });
   }
-  if (!studentId && role === "student") {
+  if (!cleanStudentId && role === "student") {
     return res.status(400).json({ error: "Enter your student identification number." });
   }
   const gmailAccount = email.endsWith("@gmail.com");
@@ -380,9 +479,9 @@ authRouter.post("/auth/register", async (req, res) => {
     fullName: name,
     email,
     phone: localGhanaPhone(phone),
-    studentId: role === "student" ? String(studentId).trim() : null,
+    studentId: role === "student" ? cleanStudentId : null,
     staffId: role === "lecturer" ? String(staffId || "").trim() || null : null,
-    passwordHash: hashPassword(password),
+    passwordHash: hashPassword(cleanPassword),
   };
   const requestId = crypto.randomUUID();
   try {
@@ -419,13 +518,18 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
     return res.status(410).json({ error: "That code has expired. Start the account creation again." });
   }
   if (!/^\d{4,8}$/.test(String(code || "").trim())) return res.status(400).json({ error: "Enter the code from the SMS." });
-  const deviceId = requestDeviceId(req);
+  const deviceId = normalizeDeviceId(requestDeviceId(req));
   if (!deviceId) {
     return res.status(400).json({ error: "Device identification is required to create an account.", code: "DEVICE_REQUIRED" });
   }
   try {
     const result = await verifyPhoneOtp(request.otp_id, code);
-    if (!result.verified) return otpFailure(res, result);
+    if (!result.verified) {
+      if (["expired", "no_pending_code", "already_verified"].includes(result.reason)) {
+        run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+      }
+      return otpFailure(res, result);
+    }
     const payload = JSON.parse(request.payload);
     if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", payload.email)) {
       run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);

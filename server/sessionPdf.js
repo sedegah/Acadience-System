@@ -17,7 +17,14 @@ const COLORS = {
 
 const font = (size, bold = false, italic = false) => `${bold ? "/F2" : italic ? "/F3" : "/F1"} ${size} Tf`;
 const rgb = (color, stroke = false) => `${color.map((value) => value.toFixed(3)).join(" ")} ${stroke ? "RG" : "rg"}`;
-const text = (value) => String(value ?? "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[^\x20-\x7E]/g, "-");
+const text = (value) =>
+  String(value ?? "")
+    .replace(/·/g, " - ")
+    .replace(/[—–]/g, "-")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)")
+    .replace(/[^\x20-\x7E]/g, "-");
 
 function label(value) {
   return String(value || "").replace(/[_-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -145,6 +152,19 @@ function drawFooter(doc, stream, page, total) {
 
 export function buildAttendancePdf({ session, course, records, absentees = [], lecturerName = "Lecturer" }) {
   const doc = makeDocument();
+  const seenStudentIds = new Set(
+    records.map((r) => String(r.studentId || r.studentNumber || "").trim().toLowerCase()).filter(Boolean),
+  );
+  const seenNames = new Set(
+    records.map((r) => String(r.studentName || "").trim().toLowerCase()).filter(Boolean),
+  );
+  const uniqueAbsentees = absentees.filter((student) => {
+    const idKey = String(student.id || student.studentId || "").trim().toLowerCase();
+    const nameKey = String(student.fullName || "").trim().toLowerCase();
+    if (idKey && seenStudentIds.has(idKey)) return false;
+    if (!idKey && nameKey && seenNames.has(nameKey)) return false;
+    return true;
+  });
   const rows = [
     ...records.map((record) => ({
       name: record.studentName || "Student",
@@ -152,7 +172,7 @@ export function buildAttendancePdf({ session, course, records, absentees = [], l
       status: record.status || "present",
       checkedInAt: record.checkedInAt,
     })),
-    ...absentees.map((student) => ({
+    ...uniqueAbsentees.map((student) => ({
       name: student.fullName || "Student",
       studentId: student.studentId || "",
       status: "absent",
