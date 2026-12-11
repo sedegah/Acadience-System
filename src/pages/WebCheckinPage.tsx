@@ -351,6 +351,7 @@ export function WebCheckinPage() {
                       id="web-course-code"
                       className="input"
                       placeholder="e.g. CS 301"
+                      autoCapitalize="characters"
                       value={identity.courseCode}
                       onChange={(event) => setIdentity((current) => ({ ...current, courseCode: event.target.value.toUpperCase() }))}
                       required

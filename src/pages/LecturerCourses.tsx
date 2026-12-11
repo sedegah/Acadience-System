@@ -173,9 +173,10 @@ export function LecturerCourses() {
                 id="course-code"
                 className="input"
                 placeholder="DCIT 407"
+                autoCapitalize="characters"
                 value={form.code}
                 onChange={(event) => {
-                  const code = event.target.value;
+                  const code = event.target.value.toUpperCase();
                   const inferred = inferLevelFromCode(code);
                   setForm((current) => ({
                     ...current,

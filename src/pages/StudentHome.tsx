@@ -244,6 +244,7 @@ export function StudentHome() {
               id="join-code"
               className="input"
               placeholder="e.g. CS 301"
+              autoCapitalize="characters"
               value={joinCode}
               onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
               required
