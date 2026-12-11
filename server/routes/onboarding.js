@@ -2,7 +2,7 @@ import express from "express";
 import { all, one, run, audit } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { DEPARTMENT_CATALOG } from "../departments.js";
-import { sendPhoneOtp, verifyPhoneOtp, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
+import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
 
 export const onboardingRouter = express.Router();
 
@@ -154,12 +154,13 @@ onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("st
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 5 * 60_000).toISOString();
     run(
-      `INSERT INTO phone_verifications (user_id, phone, otp_id, sent_at, expires_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(user_id) DO UPDATE SET phone = excluded.phone, otp_id = excluded.otp_id, sent_at = excluded.sent_at, expires_at = excluded.expires_at`,
+      `INSERT INTO phone_verifications (user_id, phone, otp_id, code_hash, sent_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET phone = excluded.phone, otp_id = excluded.otp_id, code_hash = excluded.code_hash, sent_at = excluded.sent_at, expires_at = excluded.expires_at`,
       req.user.id,
       result.phone,
-      result.otpId,
+      result.taskId,
+      hashOtp(result.code, String(req.user.id)),
       now.toISOString(),
       expiresAt,
     );
@@ -182,7 +183,7 @@ onboardingRouter.post("/onboarding/phone/send-otp", requireAuth, requireRole("st
 
 onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("student", "lecturer", "admin"), async (req, res) => {
   const code = String(req.body?.code || "").trim();
-  if (!/^\d{4,8}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
+  if (!/^[A-Za-z0-9]{6,10}$/.test(code)) return res.status(400).json({ error: "Enter the code from the SMS." });
   const pending = one("SELECT * FROM phone_verifications WHERE user_id = ?", req.user.id);
   if (!pending) return res.status(400).json({ error: "Request a verification code first.", code: "NO_PENDING_CODE" });
   if (new Date(pending.expires_at).getTime() < Date.now()) {
@@ -190,7 +191,7 @@ onboardingRouter.post("/onboarding/phone/verify-otp", requireAuth, requireRole("
     return res.status(410).json({ error: "That code has expired. Request a new one.", code: "OTP_EXPIRED" });
   }
   try {
-    const result = await verifyPhoneOtp(pending.otp_id, code);
+    const result = verifyOtpRow({ table: "phone_verifications", id: req.user.id, codeHash: pending.code_hash, attempts: pending.attempts, code });
     if (!result.verified) {
       const messages = {
         wrong_code: "That code is not right. Check the SMS and try again.",

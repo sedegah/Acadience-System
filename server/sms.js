@@ -1,3 +1,6 @@
+import crypto from "node:crypto";
+import { run } from "./db.js";
+
 const DEFAULT_BASE_URL = "https://sms.sasusync.com";
 
 function env() {
@@ -61,6 +64,26 @@ async function call(path, body) {
   }
 }
 
+export function hashOtp(code, requestId) {
+  const secret = env().ACADIENCE_OTP_SECRET || env().ACADIENCE_JWT_SECRET || "acadience-sms-otp-v1";
+  return crypto.createHmac("sha256", secret).update(`${requestId}:${String(code).trim().toUpperCase()}`).digest("hex");
+}
+
+export function verifyOtpRow({ table, id, codeHash, attempts, code }) {
+  const allowed = ["sms_auth_requests", "phone_verifications"];
+  if (!allowed.includes(table)) throw new Error("Invalid OTP table.");
+  const used = Number(attempts || 0);
+  if (used >= 5) return { verified: false, reason: "too_many_attempts", attemptsRemaining: 0 };
+  const actual = hashOtp(code, id);
+  const expected = String(codeHash || "");
+  const valid = expected.length === actual.length && crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
+  if (!valid) {
+    run(`UPDATE ${table} SET attempts = attempts + 1 WHERE ${table === "sms_auth_requests" ? "id" : "user_id"} = ?`, id);
+    return { verified: false, reason: "wrong_code", attemptsRemaining: Math.max(0, 4 - used) };
+  }
+  return { verified: true, reason: "verified", attemptsRemaining: Math.max(0, 4 - used) };
+}
+
 export async function sendPhoneOtp(phone) {
   const number = normalizeGhanaPhone(phone);
   if (!number) {
@@ -68,28 +91,19 @@ export async function sendPhoneOtp(phone) {
     error.code = "INVALID_PHONE";
     throw error;
   }
-  const data = await call("/otp/generate", {
-    number,
-    sender_id: env().SASUSYNC_SENDER_ID || "Acadience",
-    message: "Your Acadience verification code is %otp_code%. It expires in 5 minutes.",
-    medium: "sms",
-    otp_type: "numeric",
-    expiry: 5,
-    length: 6,
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(8);
+  const code = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  const data = await call("/api/v1/send", {
+    sender: env().SASUSYNC_SENDER_ID || "Acadience",
+    recipients: [number],
+    message: `Your Acadience verification code is ${code}. It expires in 5 minutes. Do not share it.`,
+    route: "local",
   });
-  if (!data?.otp_id) {
-    const error = new Error("The SMS provider did not return a verification ID.");
+  if (!data?.success) {
+    const error = new Error("The SMS provider did not accept the verification message.");
     error.code = "SMS_PROVIDER_ERROR";
     throw error;
   }
-  return { otpId: String(data.otp_id), phone: number };
-}
-
-export async function verifyPhoneOtp(otpId, code) {
-  const data = await call("/otp/verify", { otp_id: otpId, code: String(code || "").trim() });
-  return {
-    verified: Boolean(data?.verified),
-    reason: String(data?.reason || ""),
-    attemptsRemaining: Number(data?.attempts_remaining ?? NaN),
-  };
+  return { code, taskId: String(data?.data?.task_id || data?.data?.job_id || ""), phone: number };
 }

@@ -202,7 +202,7 @@ export function OnboardingPage() {
   };
 
   const verifyPhoneCode = async () => {
-    if (!/^\d{4,8}$/.test(phoneCode)) return setError("Enter the code from the SMS.");
+    if (!/^[A-Za-z0-9]{6,10}$/.test(phoneCode)) return setError("Enter the code from the SMS.");
     setPhoneBusy(true);
     setPhoneNotice(null);
     setError(null);
@@ -423,7 +423,7 @@ export function OnboardingPage() {
                 <div className="phone-verify__head">
                   <div>
                     <b>{phoneVerified ? "Administrator phone verified" : "Verify the administrator phone"}</b>
-                    <small>{phoneVerified ? "This number can receive sign-in and recovery codes." : "We’ll text a 6-digit code to this number."}</small>
+                    <small>{phoneVerified ? "This number can receive sign-in and recovery codes." : "We’ll text a 8-character code to this number."}</small>
                   </div>
                   <span className={`badge ${phoneVerified ? "badge--verified" : "badge--neutral"}`}>{phoneVerified ? "Verified" : "Not verified"}</span>
                 </div>
@@ -432,7 +432,7 @@ export function OnboardingPage() {
                     <Button size="small" loading={phoneBusy} disabled={!profile.phone.trim()} onClick={sendPhoneCode}>Send code</Button>
                     {phoneStage === "sent" && (
                       <>
-                        <input className="input phone-verify__code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={phoneCode} onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+                        <input className="input phone-verify__code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="8-character code" value={phoneCode} onChange={(event) => setPhoneCode(event.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8))} />
                         <Button size="small" variant="primary" loading={phoneBusy} onClick={verifyPhoneCode}>Verify</Button>
                       </>
                     )}
@@ -495,7 +495,7 @@ export function OnboardingPage() {
                   <div className="phone-verify__head">
                     <div>
                       <b>{phoneVerified ? "Phone verified" : "Verify your phone"}</b>
-                      <small>{phoneVerified ? "This number is ready for SMS notifications and account recovery." : "We’ll text a 6-digit code to this number."}</small>
+                      <small>{phoneVerified ? "This number is ready for SMS notifications and account recovery." : "We’ll text a 8-character code to this number."}</small>
                     </div>
                     <span className={`badge ${phoneVerified ? "badge--verified" : "badge--neutral"}`}>{phoneVerified ? "Verified" : "Not verified"}</span>
                   </div>
@@ -508,8 +508,8 @@ export function OnboardingPage() {
                             className="input phone-verify__code"
                             inputMode="numeric"
                             autoComplete="one-time-code"
-                            maxLength={6}
-                            placeholder="6-digit code"
+                            maxLength={8}
+                            placeholder="8-character code"
                             value={phoneCode}
                             onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                           />
