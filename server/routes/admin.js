@@ -527,12 +527,13 @@ adminRouter.delete("/admin/users/:id/device", (req, res) => {
 });
 
 adminRouter.get("/admin/enrollments", (req, res) => {
+  const universityId = scopedUniversityId(req);
   const courses = all(
     `SELECT c.id, c.code, c.name, c.level, d.name AS department_name, d.code AS department_code,
             (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled
        FROM courses c LEFT JOIN departments d ON d.id = c.department_id
       WHERE c.university_id = ? ORDER BY d.name, c.code`,
-    req.user.university_id,
+    universityId,
   ).map((course) => ({
     ...course,
     department_name: course.department_name || "Unassigned department",
@@ -540,23 +541,24 @@ adminRouter.get("/admin/enrollments", (req, res) => {
   }));
   const students = all(
     "SELECT id, full_name, student_id, email FROM users WHERE university_id = ? AND role = 'student' AND active = 1 ORDER BY full_name",
-    req.user.university_id,
+    universityId,
   ).map((row) => ({ id: row.id, fullName: row.full_name, studentId: row.student_id, email: row.email }));
-  res.json({ courses, students });
+  res.json({ courses, students, universityId });
 });
 
 adminRouter.post("/admin/enrollments", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const course = one(
-    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
-    Number(req.body?.courseId),
-    req.user.university_id,
+    `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.body?.courseId)] : [Number(req.body?.courseId), req.user.university_id]),
   );
+  if (!course) return res.status(404).json({ error: "Course or student not found." });
   const student = one(
     "SELECT * FROM users WHERE id = ? AND university_id = ? AND role = 'student'",
     Number(req.body?.studentId),
-    req.user.university_id,
+    course.university_id,
   );
-  if (!course || !student) return res.status(404).json({ error: "Course or student not found." });
+  if (!student) return res.status(404).json({ error: "Course or student not found." });
   if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, student.id)) {
     return res.status(409).json({ error: "That student is already enrolled in the course." });
   }
@@ -566,8 +568,8 @@ adminRouter.post("/admin/enrollments", (req, res) => {
     student.id,
   );
   audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
+    universityId: course.university_id,
+    actorId: platform && req.user.university_id !== course.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "enrollment.created",
     entityType: "enrollment",
@@ -579,10 +581,10 @@ adminRouter.post("/admin/enrollments", (req, res) => {
 });
 
 adminRouter.delete("/admin/enrollments/:courseId/:studentId", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const course = one(
-    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
-    Number(req.params.courseId),
-    req.user.university_id,
+    `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
   );
   if (!course) return res.status(404).json({ error: "Course not found." });
   const result = run(
@@ -591,8 +593,8 @@ adminRouter.delete("/admin/enrollments/:courseId/:studentId", (req, res) => {
     Number(req.params.studentId),
   );
   audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
+    universityId: course.university_id,
+    actorId: platform && req.user.university_id !== course.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "enrollment.removed",
     entityType: "course",
@@ -604,12 +606,12 @@ adminRouter.delete("/admin/enrollments/:courseId/:studentId", (req, res) => {
 });
 
 adminRouter.get("/admin/courses/:courseId/roster", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const course = one(
     `SELECT c.*, u.full_name AS lecturer_name FROM courses c
        LEFT JOIN users u ON u.id = c.lecturer_id
-      WHERE c.id = ? AND c.university_id = ?`,
-    Number(req.params.courseId),
-    req.user.university_id,
+      WHERE c.id = ? ${platform ? "" : "AND c.university_id = ?"}`,
+    ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
   );
   if (!course) return res.status(404).json({ error: "Course not found." });
   const enrolled = all(
@@ -624,7 +626,7 @@ adminRouter.get("/admin/courses/:courseId/roster", (req, res) => {
       WHERE u.university_id = ? AND u.role = 'student' AND u.active = 1
         AND u.id NOT IN (SELECT student_id FROM enrollments WHERE course_id = ?)
       ORDER BY u.full_name`,
-    req.user.university_id,
+    course.university_id,
     course.id,
   );
   res.json({
@@ -635,10 +637,10 @@ adminRouter.get("/admin/courses/:courseId/roster", (req, res) => {
 });
 
 adminRouter.post("/admin/courses/:courseId/students", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
   const course = one(
-    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
-    Number(req.params.courseId),
-    req.user.university_id,
+    `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
   );
   if (!course) return res.status(404).json({ error: "Course not found." });
   const ids = Array.isArray(req.body?.studentIds) ? [...new Set(req.body.studentIds.map(Number).filter(Number.isInteger))] : [];
@@ -648,7 +650,7 @@ adminRouter.post("/admin/courses/:courseId/students", (req, res) => {
     const student = one(
       "SELECT id FROM users WHERE id = ? AND university_id = ? AND role = 'student' AND active = 1",
       id,
-      req.user.university_id,
+      course.university_id,
     );
     if (!student) continue;
     if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, id)) continue;
@@ -656,8 +658,8 @@ adminRouter.post("/admin/courses/:courseId/students", (req, res) => {
     added += 1;
   }
   audit({
-    universityId: req.user.university_id,
-    actorId: req.user.id,
+    universityId: course.university_id,
+    actorId: platform && req.user.university_id !== course.university_id ? null : req.user.id,
     actorName: req.user.full_name,
     action: "enrollment.bulk_added",
     entityType: "course",

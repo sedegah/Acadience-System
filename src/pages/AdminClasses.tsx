@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { Badge, Button, Empty, LoadingBlock, Modal, PageHeader, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 
@@ -10,6 +11,8 @@ interface Course {
   level: number;
   enrolled: number;
   lecturerName?: string | null;
+  universityId?: number;
+  universityShort?: string;
 }
 
 interface Student {
@@ -28,8 +31,12 @@ interface Roster {
 }
 
 export function AdminClassesPage() {
+  const { user } = useAuth();
+  const platform = Boolean(user?.platformAdmin);
   const { push } = useToast();
   const [courses, setCourses] = useState<Course[] | null>(null);
+  const [institutions, setInstitutions] = useState<{ id: number; name: string; shortName: string; logoUrl?: string | null }[]>([]);
+  const [universityId, setUniversityId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Course | null>(null);
@@ -37,18 +44,59 @@ export function AdminClassesPage() {
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
 
-  const load = () => {
-    api<{ courses: Course[] }>("/admin/enrollments")
+  const load = (targetUniversityId = universityId) => {
+    setError(null);
+    if (platform && !targetUniversityId) {
+      setCourses([]);
+      return;
+    }
+    setCourses(null);
+    const qs = targetUniversityId ? `?universityId=${encodeURIComponent(targetUniversityId)}` : "";
+    api<{ courses: Course[] }>(`/admin/courses${qs}`)
       .then((data) => setCourses(data.courses))
-      .catch((err) => setError((err as Error).message));
+      .catch((err) => {
+        setCourses([]);
+        setError((err as Error).message);
+      });
   };
 
-  useEffect(load, []);
+  useEffect(() => {
+    if (!platform) return;
+    api<{ tenants: { id: number; name: string; shortName: string; logoUrl?: string | null }[] }>("/admin/platform")
+      .then((data) => {
+        setInstitutions(data.tenants || []);
+        if (data.tenants?.length === 1) {
+          setUniversityId(String(data.tenants[0].id));
+        } else {
+          setCourses([]);
+        }
+      })
+      .catch((err) => setError((err as Error).message));
+  }, [platform]);
+
+  useEffect(() => {
+    load(universityId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platform, universityId]);
 
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
-    return (courses || []).filter((course) => !q || `${course.code} ${course.name} ${course.lecturerName || ""}`.toLowerCase().includes(q));
+    const selectedInstitution = useMemo(
+    () => institutions.find((institution) => String(institution.id) === universityId) || null,
+    [institutions, universityId],
+  );
+
+  return (courses || []).filter((course) => !q || `${course.code} ${course.name} ${course.lecturerName || ""}`.toLowerCase().includes(q));
   }, [courses, query]);
+
+  const byLecturer = useMemo(() => {
+    const groups = new Map<string, Course[]>();
+    for (const course of filtered) {
+      const key = course.lecturerName || "Unassigned lecturer";
+      groups.set(key, [...(groups.get(key) || []), course]);
+    }
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [filtered]);
 
   const openRoster = async (course: Course) => {
     setSelected(course);
@@ -95,6 +143,11 @@ export function AdminClassesPage() {
     }
   };
 
+  const selectedInstitution = useMemo(
+    () => institutions.find((institution) => String(institution.id) === universityId) || null,
+    [institutions, universityId],
+  );
+
   return (
     <div className="page">
       <PageHeader
@@ -104,6 +157,28 @@ export function AdminClassesPage() {
       />
 
       {error && <div className="notice notice--error">{error}</div>}
+
+      {platform && (
+        <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+          <div className="field" style={{ margin: 0, maxWidth: 460 }}>
+            <label htmlFor="classes-institution">Institution</label>
+            <select
+              id="classes-institution"
+              className="select"
+              value={universityId}
+              onChange={(event) => {
+                setUniversityId(event.target.value);
+                setQuery("");
+              }}
+            >
+              <option value="">Choose an institution…</option>
+              {institutions.map((institution) => (
+                <option key={institution.id} value={institution.id}>{institution.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       <div className="inline--between" style={{ flexWrap: "wrap", gap: 12 }}>
         <div className="tabs">
@@ -117,25 +192,38 @@ export function AdminClassesPage() {
 
       <section className="card">
         <div className="card__head">
-          <div><div className="card__title">All classes</div><div className="card__sub">Enrolment totals and roster access</div></div>
+          <div><div className="card__title">Classes</div><div className="card__sub">Grouped by institution, lecturer and course</div></div>
           <Badge tone="neutral" symbol={false}>{filtered.length} classes</Badge>
         </div>
-        {!courses ? <LoadingBlock label="Loading classes" /> : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead><tr><th>Course</th><th>Lecturer</th><th>Level</th><th>Students</th><th /></tr></thead>
-              <tbody>
-                {filtered.length ? filtered.map((course) => (
-                  <tr key={course.id}>
-                    <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
-                    <td className="muted">{course.lecturerName || "Unassigned"}</td>
-                    <td className="muted">{course.level}</td>
-                    <td><b>{course.enrolled}</b></td>
-                    <td><Button size="small" icon="Students" onClick={() => openRoster(course)}>Manage roster</Button></td>
-                  </tr>
-                )) : <tr><td colSpan={5}><Empty compact title="No classes yet" icon="Course">Classes created by lecturers will appear here.</Empty></td></tr>}
-              </tbody>
-            </table>
+        {!courses ? <LoadingBlock label="Loading classes" /> : !universityId && platform ? (
+          <Empty compact title="Choose an institution" icon="University">Select a school to see its lecturers and classes.</Empty>
+        ) : (
+          <div className="stack">
+            {byLecturer.length ? byLecturer.map(([lecturer, lecturerCourses]) => (
+              <div key={lecturer} className="card" style={{ margin: 12 }}>
+                <div className="card__head" style={{ paddingBottom: 8 }}>
+                  <div><div className="card__title">{lecturer}</div><div className="card__sub">{lecturerCourses.length} class{lecturerCourses.length === 1 ? "" : "es"}</div></div>
+                  {selectedInstitution && (
+                    <Badge tone="neutral" symbol={false}>{selectedInstitution.shortName}</Badge>
+                  )}
+                </div>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Course</th><th>Level</th><th>Students</th><th /></tr></thead>
+                    <tbody>
+                      {lecturerCourses.map((course) => (
+                        <tr key={course.id}>
+                          <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
+                          <td className="muted">{course.level}</td>
+                          <td><b>{course.enrolled}</b></td>
+                          <td><Button size="small" icon="Students" onClick={() => openRoster(course)}>Manage roster</Button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )) : <Empty compact title="No classes yet" icon="Course">Classes created by lecturers at this institution will appear here.</Empty>}
           </div>
         )}
       </section>
