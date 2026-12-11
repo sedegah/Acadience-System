@@ -1,3 +1,5 @@
+import { logger } from "./logger.js";
+
 const NAVY = "#111a33";
 const BLUE = "#2f5fc4";
 const ORANGE = "#ff6b1a";
@@ -77,12 +79,12 @@ export async function sendEmail({ to, subject, html, text }) {
       signal: controller.signal,
     });
     if (!response.ok) {
-      console.error("Resend email failed", response.status, await response.text());
+      logger.error("email.resend_failed", { status: response.status, body: await response.text().catch(() => "") });
       return { ok: false, status: response.status };
     }
     return { ok: true, body: await response.json() };
   } catch (error) {
-    console.error("Resend email error", error?.message || error);
+    logger.error("email.resend_error", { message: error?.message || String(error) });
     return { ok: false };
   } finally {
     clearTimeout(timeout);

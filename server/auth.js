@@ -308,6 +308,8 @@ export function publicUser(row) {
     phone: row.phone || null,
     phoneVerified: Boolean(row.phone_verified),
     office: row.office || null,
+    shardKey: row.shard_key || null,
+    universityLogo: row.university_logo || null,
     universityName: row.university_name,
     universityShort: row.university_short,
     universityDomain: row.university_domain,

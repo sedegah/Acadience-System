@@ -23,8 +23,12 @@ onboardingRouter.get("/onboarding/status", requireAuth, (req, res) => {
       type: university.institution_type,
       location: university.location,
       academicYear: university.academic_year,
+      logoUrl: university.logo_url || null,
     },
     departments,
+    universities: all(
+      "SELECT id, name, short_name AS shortName, domain, logo_url AS logoUrl, shard_key AS shardKey FROM universities ORDER BY name",
+    ),
     catalog: DEPARTMENT_CATALOG.map(([name, code]) => ({ name, code })),
     profile: {
       fullName: req.user.full_name,
@@ -231,6 +235,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
   const individual = req.user.role === "lecturer" && req.body?.individual === true;
   const universityId = Number(req.body?.universityId || req.user.university_id);
   const departmentId = Number(req.body?.departmentId);
+  const requestedUniversityId = Number(req.body?.universityId || req.user.university_id);
   const studentId = req.user.role === "student" ? String(req.body?.studentId || "").trim() : null;
   const level = req.user.role === "student" ? String(req.body?.level || "").trim().slice(0, 20) : null;
   const title = req.user.role === "lecturer" ? String(req.body?.title || "Dr.").trim().slice(0, 30) : null;
@@ -266,7 +271,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
       university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
     }
   } else {
-    university = one("SELECT * FROM universities WHERE id = ?", universityId);
+    university = one("SELECT * FROM universities WHERE id = ?", requestedUniversityId);
     if (!university) return res.status(400).json({ error: "Choose your institution." });
     department = one(
       "SELECT * FROM departments WHERE id = ? AND university_id = ?",
@@ -276,9 +281,10 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     if (!department) return res.status(400).json({ error: "Choose a department from your institution." });
   }
   run(
-    `UPDATE users SET university_id = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
+    `UPDATE users SET university_id = ?, shard_key = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
       WHERE id = ?`,
     university.id,
+    university.shard_key || null,
     fullName,
     department?.id || null,
     studentId,

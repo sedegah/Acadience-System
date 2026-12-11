@@ -32,7 +32,36 @@ export class AcadienceProd extends DurableObject {
     super(ctx, env);
   }
 
+  async ensureAlarm() {
+    const existing = await this.ctx.storage.getAlarm();
+    if (!existing) {
+      await this.ctx.storage.setAlarm(Date.now() + 60 * 60_000);
+    }
+  }
+
+  async runPeriodicMaintenance() {
+    await getServerPort(this.ctx.storage, this.env);
+    const { runMaintenance } = await import("../server/maintenance.js");
+    return runMaintenance();
+  }
+
+  async alarm() {
+    try {
+      await this.runPeriodicMaintenance();
+    } catch (err) {
+      console.error("Durable Object maintenance alarm failed:", err);
+    } finally {
+      await this.ctx.storage.setAlarm(Date.now() + 60 * 60_000);
+    }
+  }
+
   async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/__internal/maintenance" && request.method === "POST") {
+      const result = await this.runPeriodicMaintenance();
+      return Response.json(result);
+    }
+    await this.ensureAlarm();
     const port = await getServerPort(this.ctx.storage, this.env);
     return handleAsNodeRequest(port, request);
   }
@@ -46,5 +75,11 @@ export default {
       return env.ACADIENCE_PROD.get(id).fetch(request);
     }
     return env.ASSETS.fetch(request);
+  },
+  async scheduled(_controller, env, ctx) {
+    const id = env.ACADIENCE_PROD.idFromName("production");
+    ctx.waitUntil(
+      env.ACADIENCE_PROD.get(id).fetch("https://internal/__internal/maintenance", { method: "POST" }),
+    );
   },
 };

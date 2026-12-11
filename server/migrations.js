@@ -1,0 +1,50 @@
+/**
+ * Versioned, idempotent SQLite schema migrations.
+ * Works identically on Node's node:sqlite and Cloudflare Durable Object SQLite.
+ */
+
+const MIGRATIONS = [
+  {
+    version: 1,
+    name: "baseline_schema_and_indexes",
+    up(db) {
+      db.exec(`
+        DROP INDEX IF EXISTS ux_attendance_qr_device;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_attendance_qr_device
+          ON attendance_records(session_id, qr_step, device_id)
+          WHERE qr_step IS NOT NULL AND device_id IS NOT NULL AND status IN ('present','late','flagged');
+        CREATE INDEX IF NOT EXISTS ix_sms_auth_expires ON sms_auth_requests(expires_at);
+        CREATE INDEX IF NOT EXISTS ix_otps_expires ON otps(expires_at);
+        CREATE INDEX IF NOT EXISTS ix_phone_verifications_expires ON phone_verifications(expires_at);
+        CREATE INDEX IF NOT EXISTS ix_sessions_status_ends ON attendance_sessions(status, ends_at);
+      `);
+    },
+  },
+];
+
+export function runMigrations(db, { one, run, transaction }) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
+  `);
+
+  for (const migration of MIGRATIONS) {
+    const applied = one("SELECT version FROM schema_migrations WHERE version = ?", migration.version);
+    if (applied) continue;
+    transaction(() => {
+      migration.up(db);
+      run(
+        "INSERT INTO schema_migrations (version, name) VALUES (?, ?)",
+        migration.version,
+        migration.name,
+      );
+    });
+  }
+}
+
+export function listMigrations(all) {
+  return all("SELECT version, name, applied_at AS appliedAt FROM schema_migrations ORDER BY version ASC");
+}

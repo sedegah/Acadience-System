@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { runMigrations } from "./migrations.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -492,6 +493,9 @@ ensureColumn("universities", "location", "TEXT");
 ensureColumn("universities", "academic_year", "TEXT");
 ensureColumn("universities", "tenant_type", "TEXT NOT NULL DEFAULT 'institution'");
 ensureColumn("universities", "owner_user_id", "INTEGER");
+ensureColumn("universities", "shard_key", "TEXT");
+ensureColumn("universities", "logo_url", "TEXT");
+ensureColumn("users", "shard_key", "TEXT");
 ensureColumn("users", "onboarding_completed", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "is_platform_admin", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "level", "TEXT");
@@ -545,6 +549,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS ix_otps_expires ON otps(expires_at);
 `);
 
+db.exec(`
+  UPDATE universities SET shard_key = 'gh-' || lower(replace(replace(slug, ' ', '-'), '_', '-')) WHERE shard_key IS NULL OR shard_key = '';
+  UPDATE users SET shard_key = (SELECT u.shard_key FROM universities u WHERE u.id = users.university_id) WHERE shard_key IS NULL;
+`);
+
 const hasActiveSmsIndex = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'ux_sms_auth_active'").get();
 if (!hasActiveSmsIndex) {
   db.exec(`
@@ -552,5 +561,7 @@ if (!hasActiveSmsIndex) {
     CREATE UNIQUE INDEX ux_sms_auth_active ON sms_auth_requests(purpose, email) WHERE consumed_at IS NULL;
   `);
 }
+
+runMigrations(db, { one, run, transaction });
 
 export const dbFile = doSql ? "durable-object" : dbPath;

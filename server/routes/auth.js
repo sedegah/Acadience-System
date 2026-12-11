@@ -70,12 +70,15 @@ function validEmail(email) {
 
 function profileResponse(user) {
   const policies = getPolicies(user.university_id);
+  const university = one("SELECT logo_url, shard_key FROM universities WHERE id = ?", user.university_id);
   const unread = one(
     "SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND read_at IS NULL",
     user.id,
   ).count;
   return {
     ...publicUser(user),
+    universityLogo: university?.logo_url || user.university_logo || null,
+    shardKey: university?.shard_key || user.shard_key || null,
     policies: {
       minAttendance: policies.min_attendance,
       lateWindowMin: policies.late_window_min,
@@ -92,22 +95,48 @@ function profileResponse(user) {
   };
 }
 
+authRouter.get("/public/institutions", (req, res) => {
+  const institutions = all(
+    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.slug,
+            un.institution_type AS type, un.location, un.shard_key AS shardKey, un.logo_url AS logoUrl,
+            EXISTS(SELECT 1 FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS hasAdmin,
+            (SELECT COUNT(*) FROM departments d WHERE d.university_id = un.id) AS departmentCount
+       FROM universities un
+      ORDER BY un.name`,
+  );
+  res.json({ institutions });
+});
+
 authRouter.get("/public/config", (req, res) => {
-  const university = one("SELECT * FROM universities ORDER BY id LIMIT 1");
+  const requestedId = Number(req.query.universityId) || 0;
+  const universities = all("SELECT id, name, short_name AS shortName, domain, slug, shard_key AS shardKey, logo_url AS logoUrl FROM universities ORDER BY name");
+  const university = requestedId
+    ? one("SELECT * FROM universities WHERE id = ?", requestedId)
+    : one("SELECT * FROM universities ORDER BY id LIMIT 1");
   if (!university) return res.status(503).json({ error: "Institution not configured" });
   const departments = all(
     "SELECT id, name, code FROM departments WHERE university_id = ? ORDER BY name",
     university.id,
   );
   res.json({
+    institutions: universities,
     university: {
       id: university.id,
       name: university.name,
       shortName: university.short_name,
       domain: university.domain,
+      shardKey: university.shard_key || null,
+      logoUrl: university.logo_url || null,
     },
     departments,
   });
+});
+
+authRouter.get("/public/institutions/:id/departments", (req, res) => {
+  const university = one("SELECT id, name, short_name AS shortName, domain FROM universities WHERE id = ?", Number(req.params.id));
+  if (!university) return res.status(404).json({ error: "Institution not found." });
+  const departments = all("SELECT id, name, code FROM departments WHERE university_id = ? ORDER BY name", university.id);
+  res.json({ university, departments });
 });
 
 authRouter.get("/setup/status", (req, res) => {
@@ -448,6 +477,7 @@ authRouter.post("/auth/register", async (req, res) => {
     password,
     role,
     departmentId,
+    universityId: rawUniversityId,
     studentId,
     staffId,
     phone: rawPhone,
@@ -469,12 +499,15 @@ authRouter.post("/auth/register", async (req, res) => {
   if (!cleanStudentId && role === "student") {
     return res.status(400).json({ error: "Enter your student identification number." });
   }
+  const requestedUniversity = Number(rawUniversityId);
+  if (!Number.isInteger(requestedUniversity) || requestedUniversity <= 0) {
+    return res.status(400).json({ error: "Choose your institution." });
+  }
   const gmailAccount = email.endsWith("@gmail.com");
-  const university = gmailAccount
-    ? one("SELECT * FROM universities ORDER BY id LIMIT 1")
-    : one("SELECT * FROM universities WHERE ? LIKE '%@' || domain", email);
-  if (!university) {
-    return res.status(400).json({ error: "Use a Gmail address for now, or an email from a registered institution." });
+  const university = one("SELECT * FROM universities WHERE id = ?", requestedUniversity);
+  if (!university) return res.status(400).json({ error: "Choose a valid institution." });
+  if (!gmailAccount && university.domain && !email.endsWith(`@${university.domain}`)) {
+    return res.status(400).json({ error: `Use an @${university.domain} email for ${university.name}, or a Gmail address.` });
   }
   const department = departmentId
     ? one(
@@ -498,6 +531,7 @@ authRouter.post("/auth/register", async (req, res) => {
   }
   const payload = {
     universityId: university.id,
+    shardKey: university.shard_key || null,
     departmentId: department?.id || null,
     role,
     fullName: name,
@@ -556,9 +590,10 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
       return res.status(409).json({ error: "An account already exists for this email." });
     }
     const inserted = run(
-      `INSERT INTO users (university_id, department_id, role, email, password_hash, full_name, student_id, staff_id, phone, phone_verified, verified)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+      `INSERT INTO users (university_id, shard_key, department_id, role, email, password_hash, full_name, student_id, staff_id, phone, phone_verified, verified)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
       payload.universityId,
+      payload.shardKey,
       payload.departmentId,
       payload.role,
       payload.email,

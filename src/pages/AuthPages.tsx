@@ -646,6 +646,7 @@ export function RegisterPage() {
   const [form, setForm] = useState({
     fullName: "",
     email: "",
+    universityId: "",
     departmentId: "",
     studentId: "",
     staffId: "",
@@ -657,13 +658,16 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [otp, setOtp] = useState("");
   const [otpInfo, setOtpInfo] = useState<{ requestId: string; email: string; phone: string; universityName: string } | null>(null);
+  const [departments, setDepartments] = useState<{ id: number; name: string; code: string }[]>([]);
 
   useEffect(() => {
     publicConfig()
       .then((data) => {
         setConfig(data);
+        setDepartments(data.departments);
         setForm((current) => ({
           ...current,
+          universityId: current.universityId || String(data.university.id),
           departmentId: current.departmentId || String(data.departments[0]?.id || ""),
         }));
       })
@@ -673,6 +677,18 @@ export function RegisterPage() {
   if (user) return <Navigate to={homePathForRole(user.role)} replace />;
 
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
+
+  const changeInstitution = async (universityId: string) => {
+    setForm((current) => ({ ...current, universityId, departmentId: "" }));
+    setError(null);
+    try {
+      const data = await api<{ departments: { id: number; name: string; code: string }[] }>(`/public/institutions/${universityId}/departments`, { retry: false });
+      setDepartments(data.departments);
+      setForm((current) => ({ ...current, universityId, departmentId: String(data.departments[0]?.id || "") }));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
 
   const begin = async (event: FormEvent) => {
     event.preventDefault();
@@ -692,6 +708,7 @@ export function RegisterPage() {
         email: form.email,
         password: form.password,
         role,
+        universityId: Number(form.universityId),
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         studentId: role === "student" ? form.studentId : null,
         staffId: null,
@@ -765,6 +782,21 @@ export function RegisterPage() {
               ))}
             </div>
             <div className="field">
+              <label htmlFor="register-institution">Institution</label>
+              <select
+                id="register-institution"
+                className="select"
+                value={form.universityId}
+                onChange={(event) => changeInstitution(event.target.value)}
+                required
+              >
+                {(config?.institutions || []).map((institution) => (
+                  <option key={institution.id} value={institution.id}>{institution.name}</option>
+                ))}
+              </select>
+              <span className="field__hint">Your account will be linked to this institution.</span>
+            </div>
+            <div className="field">
               <label htmlFor="register-name">Full name</label>
               <input
                 id="register-name"
@@ -789,6 +821,12 @@ export function RegisterPage() {
               <span className="field__hint">Use Gmail for now. You’ll choose your university and department next.</span>
             </div>
             <div className="form-grid">
+              <div className="field">
+                <label htmlFor="register-dept">Department</label>
+                <select id="register-dept" className="select" value={form.departmentId} onChange={(event) => update("departmentId", event.target.value)} required>
+                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
+                </select>
+              </div>
               {role === "student" && (
                 <div className="field">
                   <label htmlFor="register-id">Student ID</label>

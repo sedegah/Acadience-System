@@ -44,6 +44,8 @@ export interface User {
   universityName: string;
   universityShort: string;
   universityDomain: string;
+  universityLogo?: string | null;
+  shardKey?: string | null;
   departmentName: string | null;
   departmentCode: string | null;
   initials: string;
@@ -192,7 +194,8 @@ export interface Venue {
 }
 
 export interface PublicConfig {
-  university: { id: number; name: string; shortName: string; domain: string };
+  institutions: { id: number; name: string; shortName: string; domain: string; slug: string; shardKey?: string | null; logoUrl?: string | null }[];
+  university: { id: number; name: string; shortName: string; domain: string; shardKey?: string | null };
   departments: { id: number; name: string; code: string }[];
 }
 

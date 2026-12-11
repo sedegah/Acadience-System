@@ -26,6 +26,7 @@ interface OnboardingStatus {
     academicYear: string | null;
   };
   departments: Department[];
+  universities: { id: number; name: string; shortName: string; domain: string; logoUrl: string | null; shardKey: string | null }[];
   catalog: { name: string; code: string }[];
   profile: {
     fullName: string;
@@ -72,6 +73,7 @@ export function OnboardingPage() {
     academicYear: "",
   });
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [universities, setUniversities] = useState<OnboardingStatus["universities"]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [custom, setCustom] = useState<{ name: string; code: string }[]>([]);
   const [newDepartment, setNewDepartment] = useState({ name: "", code: "" });
@@ -83,6 +85,7 @@ export function OnboardingPage() {
     title: "Dr.",
     office: "",
     phone: "",
+    universityId: "",
   });
 
   useEffect(() => {
@@ -102,6 +105,7 @@ export function OnboardingPage() {
           academicYear: data.university.academicYear || "2026/2027",
         });
         setDepartments(data.departments);
+        setUniversities(data.universities || []);
         setSelected(data.role === "admin" ? data.departments.map((department) => department.id) : []);
         setProfile({
           fullName: data.profile.fullName || "",
@@ -111,6 +115,7 @@ export function OnboardingPage() {
           title: data.profile.title || "Dr.",
           office: data.profile.office || "",
           phone: data.profile.phone || "",
+          universityId: String(data.university.id),
         });
         setPhoneVerified(Boolean(data.profile.phoneVerified));
         setPhoneStage(data.profile.phoneVerified ? "verified" : "idle");
@@ -223,6 +228,18 @@ export function OnboardingPage() {
     }
   };
 
+  const changeInstitution = async (universityId: string) => {
+    setProfile((current) => ({ ...current, universityId, departmentId: "" }));
+    setError(null);
+    try {
+      const data = await api<{ departments: Department[] }>(`/public/institutions/${universityId}/departments`, { retry: false });
+      setDepartments(data.departments);
+      setProfile((current) => ({ ...current, universityId, departmentId: String(data.departments[0]?.id || "") }));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
   const saveProfile = async () => {
     setBusy(true);
     setError(null);
@@ -232,6 +249,7 @@ export function OnboardingPage() {
         body: {
           fullName: profile.fullName,
           individual: individualMode,
+          universityId: Number(profile.universityId) || undefined,
           departmentId: Number(profile.departmentId),
           studentId: profile.studentId,
           level: profile.level,
@@ -463,6 +481,14 @@ export function OnboardingPage() {
                   <div className="toggle-row span-2">
                     <div><b>Independent lecturer workspace</b><p>Use this if you are not joining an institution yet. You can still create classes and take attendance.</p></div>
                     <Switch checked={individualMode} onChange={setIndividualMode} label="Independent lecturer workspace" />
+                  </div>
+                )}
+                {!individualMode && (
+                  <div className="field">
+                    <label htmlFor="ob-university">Institution</label>
+                    <select id="ob-university" className="select" value={profile.universityId} onChange={(event) => changeInstitution(event.target.value)}>
+                      {universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
+                    </select>
                   </div>
                 )}
                 {!individualMode && (

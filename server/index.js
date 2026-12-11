@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createApp } from "./app.js";
 import { ROOT } from "./db.js";
+import { runMaintenance } from "./maintenance.js";
 import { seedIfEmpty } from "./seed.js";
 
 const PORT = Number(process.env.PORT || 4317);
@@ -41,6 +42,10 @@ if (fs.existsSync(indexPath)) {
 const server = app.listen(PORT, HOST, () => {
   console.log(`Acadience running at http://localhost:${PORT}`);
   console.log(`API health: http://localhost:${PORT}/api/health`);
+  try { runMaintenance(); } catch (err) { console.error("Initial maintenance failed:", err); }
+  setInterval(() => {
+    try { runMaintenance(); } catch (err) { console.error("Scheduled maintenance failed:", err); }
+  }, 30 * 60_000).unref();
 });
 
 function shutdown() {

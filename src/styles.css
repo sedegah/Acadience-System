@@ -5849,3 +5849,12 @@ html.landing-scroll body::-webkit-scrollbar {
 .auth-role + .auth-form {
   margin-top: 6px;
 }
+
+
+.sidebar__institution .uni-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #fff;
+}

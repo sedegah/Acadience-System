@@ -4,6 +4,8 @@ import { requireAuth, requireRole, clientIp, hashPassword, publicUser, signImper
 import { requirePermission } from "../access.js";
 import { seedDepartments } from "../departments.js";
 import { normalizeGhanaPhone, localGhanaPhone } from "../sms.js";
+import { exportDatabaseSnapshot } from "../backup.js";
+import { runMaintenance } from "../maintenance.js";
 import {
   courseMetrics,
   getSession,
@@ -44,7 +46,7 @@ function mapAudit(row) {
 function platformTenants(universityId = null) {
   const now = new Date().toISOString();
   return all(
-    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.tenant_type AS tenantType, un.owner_user_id AS ownerUserId, un.created_at AS createdAt,
+    `SELECT un.id, un.name, un.short_name AS shortName, un.domain, un.tenant_type AS tenantType, un.owner_user_id AS ownerUserId, un.logo_url AS logoUrl, un.shard_key AS shardKey, un.created_at AS createdAt,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'student' AND u.active = 1) AS students,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'lecturer' AND u.active = 1) AS lecturers,
        (SELECT COUNT(*) FROM users u WHERE u.university_id = un.id AND u.role = 'admin' AND u.active = 1) AS admins,
@@ -383,10 +385,13 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id <> ?", email, user.id)) {
     return res.status(409).json({ error: "Another account already uses that email." });
   }
+  const targetUniversityId = platform && body.universityId !== undefined ? Number(body.universityId) : user.university_id;
+  const targetUniversity = one("SELECT id, shard_key FROM universities WHERE id = ?", targetUniversityId);
+  if (!targetUniversity) return res.status(400).json({ error: "Choose a valid institution." });
   let departmentId = nextRole === "admin" ? null : body.departmentId === undefined ? user.department_id : Number(body.departmentId) || null;
   if (departmentId) {
-    const department = one("SELECT id FROM departments WHERE id = ? AND university_id = ?", departmentId, user.university_id);
-    if (!department) return res.status(400).json({ error: "Choose a valid department." });
+    const department = one("SELECT id FROM departments WHERE id = ? AND university_id = ?", departmentId, targetUniversityId);
+    if (!department) return res.status(400).json({ error: "Choose a department from that institution." });
     departmentId = department.id;
   }
   const studentId = nextRole === "student" ? String(body.studentId ?? user.student_id ?? "").trim() || null : null;
@@ -399,8 +404,10 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
   const password = body.password === undefined || body.password === "" ? null : String(body.password);
   if (password && password.length < 8) return res.status(400).json({ error: "Use a password with at least 8 characters." });
   run(
-    `UPDATE users SET full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?, phone = ?, phone_verified = ?${password ? ", password_hash = ?, token_version = COALESCE(token_version, 1) + 1" : ""}
+    `UPDATE users SET university_id = ?, shard_key = ?, full_name = ?, email = ?, role = ?, department_id = ?, student_id = ?, title = ?, verified = ?, active = ?, phone = ?, phone_verified = ?${password ? ", password_hash = ?, token_version = COALESCE(token_version, 1) + 1" : ""}
       WHERE id = ?`,
+    targetUniversityId,
+    targetUniversity.shard_key || null,
     fullName,
     email,
     nextRole,
@@ -415,8 +422,8 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     user.id,
   );
   audit({
-    universityId: user.university_id,
-    actorId: platform && req.user.university_id !== user.university_id ? null : req.user.id,
+    universityId: targetUniversityId,
+    actorId: platform && req.user.university_id !== targetUniversityId ? null : req.user.id,
     actorName: req.user.full_name,
     action: password ? "user.password_reset_by_admin" : "user.updated",
     entityType: "user",
@@ -445,8 +452,8 @@ adminRouter.delete("/admin/users/:id/device", (req, res) => {
   if (!user) return res.status(404).json({ error: "User not found." });
   const removed = run("DELETE FROM devices WHERE user_id = ?", user.id);
   audit({
-    universityId: user.university_id,
-    actorId: platform && req.user.university_id !== user.university_id ? null : req.user.id,
+    universityId: targetUniversityId,
+    actorId: platform && req.user.university_id !== targetUniversityId ? null : req.user.id,
     actorName: req.user.full_name,
     action: "device.reset",
     entityType: "user",
@@ -942,4 +949,41 @@ adminRouter.get("/admin/audit", (req, res) => {
     req.user.university_id,
   ).map((row) => row.action);
   res.json({ logs: rows, actions, total: rows.length });
+});
+
+adminRouter.get("/admin/backup", (req, res) => {
+  if (!req.user.is_platform_admin) {
+    return res.status(403).json({ error: "Only the platform developer can export database backups." });
+  }
+  const includeSecrets = req.query.includeSecrets === "1";
+  const snapshot = exportDatabaseSnapshot({ includeSecrets });
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "platform.backup_exported",
+    entityType: "database",
+    details: { includeSecrets, counts: snapshot.counts },
+    ip: clientIp(req),
+  });
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Disposition", `attachment; filename="acadience-backup-${stamp}.json"`);
+  res.json(snapshot);
+});
+
+adminRouter.post("/admin/maintenance", (req, res) => {
+  if (!req.user.is_platform_admin) {
+    return res.status(403).json({ error: "Only the platform developer can trigger maintenance." });
+  }
+  const result = runMaintenance();
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "platform.maintenance_ran",
+    entityType: "database",
+    details: result,
+    ip: clientIp(req),
+  });
+  res.json(result);
 });

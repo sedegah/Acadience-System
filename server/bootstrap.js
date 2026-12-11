@@ -1,6 +1,7 @@
 import { one, run } from "./db.js";
 import { hashPassword } from "./auth.js";
 import { seedDepartments } from "./departments.js";
+import { ensureGhanaUniversities } from "./institutions.js";
 
 function env() {
   return globalThis.__ACADIENCE_ENV || process.env || {};
@@ -19,6 +20,7 @@ export function ensureBootstrapWorkspace() {
     university = one("SELECT * FROM universities WHERE id = ?", Number(inserted.lastInsertRowid));
   }
   seedDepartments(university.id, run);
+  ensureGhanaUniversities();
 
   const settings = env();
   const adminEmail = String(settings.ACADIENCE_BOOTSTRAP_ADMIN_EMAIL || "").trim().toLowerCase();

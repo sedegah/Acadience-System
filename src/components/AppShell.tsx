@@ -89,10 +89,12 @@ export function AppShell({ role }: { role: Role }) {
           <SecretThemeLogo label="Acadience settings"><Logo variant="dark" size={31} showTagline /></SecretThemeLogo>
         </div>
         <div className="sidebar__institution">
-          <span className="uni-mark">{role === "admin" ? "DEV" : "ACU"}</span>
+          <span className="uni-mark">
+            {role === "admin" ? "DEV" : user?.universityLogo ? <img src={user.universityLogo} alt="" /> : user?.universityShort || "ACU"}
+          </span>
           <div style={{ minWidth: 0 }}>
-            <b>{role === "admin" ? "Acadience Platform" : "Acadience"}</b>
-            <span>{role === "admin" ? "Developer workspace" : user?.departmentName || "Institution workspace"}</span>
+            <b>{role === "admin" ? "Acadience Platform" : user?.universityName || "Institution"}</b>
+            <span>{role === "admin" ? "Developer workspace" : user?.departmentName || user?.universityShort || "Institution workspace"}</span>
           </div>
         </div>
         <nav className="side-nav" aria-label="Primary navigation">
