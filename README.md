@@ -29,7 +29,7 @@ Scanning a code alone should not be enough to mark someone present. **Acadience*
 - Watch verified, late, flagged, and rejected check-ins arrive in real time.
 - Review uncertain check-ins and export clean attendance reports as PDF, Excel, or CSV.
 
-![Lecturer Dashboard](docs/screenshots/lecturer-dashboard.png)
+![Lecturer Dashboard](docs/screenshots/lecturer-dashboard.png?v=2)
 
 #### Live Attendance Sessions
 Every session displays a rotating check-in code alongside real-time counts and a live student feed, so screenshots and forwarded codes quickly go stale.
@@ -46,7 +46,7 @@ Every session displays a rotating check-in code alongside real-time counts and a
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/student-checkin.png" alt="Mobile Student Check-in" width="320" /><br />
+      <img src="docs/screenshots/student-checkin.png?v=2" alt="Mobile Student Check-in" width="320" /><br />
       <sub><b>Guided mobile check-in</b> with live venue confirmation</sub>
     </td>
     <td align="center" width="50%">
