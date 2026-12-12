@@ -112,16 +112,29 @@ export function AdminUsersPage() {
     const scopedQuery = targetUniversityId ? `?universityId=${encodeURIComponent(targetUniversityId)}` : "";
     Promise.all([
       api<{ users: AdminUser[] }>(`/admin/users${scopedQuery}`),
-      api<{ departments: Department[] }>("/admin/departments"),
-      api<EnrollmentData>("/admin/enrollments"),
+      api<{ departments: Department[] }>(`/admin/departments${scopedQuery}`),
+      api<EnrollmentData>(`/admin/enrollments${scopedQuery}`),
     ])
       .then(([userData, departmentData, enrollmentData]) => {
         setUsers(userData.users);
         setDepartments(departmentData.departments);
         setEnrollment(enrollmentData);
-        setForm((current) => ({ ...current, departmentId: current.departmentId || String(departmentData.departments[0]?.id || "") }));
-        setEnrollCourse((current) => current || String(enrollmentData.courses[0]?.id || ""));
-        setEnrollStudent((current) => current || String(enrollmentData.students[0]?.id || ""));
+        setForm((current) => ({
+          ...current,
+          departmentId: departmentData.departments.some((d) => String(d.id) === current.departmentId)
+            ? current.departmentId
+            : String(departmentData.departments[0]?.id || ""),
+        }));
+        setEnrollCourse((current) =>
+          enrollmentData.courses.some((c) => String(c.id) === current)
+            ? current
+            : String(enrollmentData.courses[0]?.id || ""),
+        );
+        setEnrollStudent((current) =>
+          enrollmentData.students.some((s) => String(s.id) === current)
+            ? current
+            : String(enrollmentData.students[0]?.id || ""),
+        );
       })
       .catch((err) => setError((err as Error).message));
   };

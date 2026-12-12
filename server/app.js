@@ -96,7 +96,14 @@ export function createApp() {
   app.use("/api/onboarding", rateLimit({ name: "onboarding", limit: 300, windowMs: 60_000 }));
   app.use("/api/reports", rateLimit({ name: "reports", limit: 60, windowMs: 60_000 }));
 
-  app.post("/api/maintenance/daily-report", async (req, res) => {
+  const escapeHtml = (value) =>
+    String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const handleDailyReport = async (req, res) => {
     const env = globalThis.__ACADIENCE_ENV || process.env || {};
     const expected = String(env.HEALTH_REPORT_TOKEN || env.CRON_SECRET || "");
     const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.headers["x-cron-secret"] || "");
@@ -122,7 +129,7 @@ export function createApp() {
       "SELECT COUNT(*) AS count FROM attendance_records WHERE checked_in_at >= ? AND status = 'flagged'",
       since,
     );
-    const emailTo = String(env.HEALTH_REPORT_EMAIL || "sedkim370@gmail.com");
+    const emailTo = String(env.HEALTH_REPORT_EMAIL || "").trim();
     const html = `<div style="font-family:Arial,sans-serif;color:#111a33;line-height:1.6">
       <h2 style="margin:0 0 8px">Acadience daily health report</h2>
       <p style="margin:0 0 18px;color:#667085">${new Date().toUTCString()}</p>
@@ -137,17 +144,21 @@ export function createApp() {
         <tr><td>Flagged in last 24h</td><td style="text-align:right"><b>${flagged[0]?.count || 0}</b></td></tr>
         <tr><td>Open support issues</td><td style="text-align:right"><b>${stats.openIssues}</b></td></tr>
       </table>
-      ${openIssues.length ? `<h3 style="margin:24px 0 8px">Open incidents</h3><ul>${openIssues.map((issue) => `<li>${issue.category}: ${issue.subject}</li>`).join("")}</ul>` : "<p style='margin-top:24px;color:#16845f'>No open support incidents.</p>"}
+      ${openIssues.length ? `<h3 style="margin:24px 0 8px">Open incidents</h3><ul>${openIssues.map((issue) => `<li>${escapeHtml(issue.category)}: ${escapeHtml(issue.subject)}</li>`).join("")}</ul>` : "<p style='margin-top:24px;color:#16845f'>No open support incidents.</p>"}
     </div>`;
-    const result = await sendEmail({
-      to: emailTo,
-      subject: `Acadience health report · ${new Date().toISOString().slice(0, 10)}`,
-      html,
-      text: `Acadience daily health: ${stats.activeUsers} active users, ${stats.sessions24h} sessions, ${stats.checkins24h} check-ins, ${stats.rejected24h} rejected, ${stats.openIssues} open issues.`,
-    }).catch((error) => ({ ok: false, error: error.message }));
+    const result = emailTo
+      ? await sendEmail({
+          to: emailTo,
+          subject: `Acadience health report · ${new Date().toISOString().slice(0, 10)}`,
+          html,
+          text: `Acadience daily health: ${stats.activeUsers} active users, ${stats.sessions24h} sessions, ${stats.checkins24h} check-ins, ${stats.rejected24h} rejected, ${stats.openIssues} open issues.`,
+        }).catch((error) => ({ ok: false, error: error.message }))
+      : { ok: false, skipped: true };
     logger.info("maintenance.daily_report", { stats, email: result });
     return res.json({ ok: true, stats, email: { ok: Boolean(result?.ok), skipped: Boolean(result?.skipped) }, openIssues: openIssues.length });
-  });
+  };
+  app.get("/api/maintenance/daily-report", handleDailyReport);
+  app.post("/api/maintenance/daily-report", handleDailyReport);
 
   app.use("/api", publicRouter);
   app.use("/api", authRouter);

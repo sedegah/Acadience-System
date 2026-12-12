@@ -38,11 +38,10 @@ export function AdminUserDetailPage() {
   });
 
   const load = () => {
-    Promise.all([
-      api<Detail>(`/admin/users/${id}`),
-      api<{ departments: Department[] }>("/admin/departments"),
-    ])
-      .then(([data, departmentData]) => {
+    api<Detail>(`/admin/users/${id}`)
+      .then(async (data) => {
+        const deptQuery = data.user.universityId ? `?universityId=${encodeURIComponent(String(data.user.universityId))}` : "";
+        const departmentData = await api<{ departments: Department[] }>(`/admin/departments${deptQuery}`);
         setDetail(data);
         setDepartments(departmentData.departments);
         setForm({

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import type { CourseMetrics, PublicConfig, Session, StudentMetric } from "../types";
 import {
   Avatar,
@@ -24,6 +25,7 @@ function inferLevelFromCode(code: string): string | null {
 }
 
 export function LecturerCourses() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { push } = useToast();
   const [courses, setCourses] = useState<CourseMetrics[] | null>(null);
@@ -49,13 +51,14 @@ export function LecturerCourses() {
 
   useEffect(load, []);
   useEffect(() => {
-    api<PublicConfig>("/public/config")
+    const qs = user?.universityId ? `?universityId=${encodeURIComponent(String(user.universityId))}` : "";
+    api<PublicConfig>(`/public/config${qs}`)
       .then((data) => {
         setConfig(data);
         setForm((current) => ({ ...current, departmentId: current.departmentId || String(data.departments[0]?.id || "") }));
       })
       .catch(() => null);
-  }, []);
+  }, [user?.universityId]);
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
