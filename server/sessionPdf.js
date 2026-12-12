@@ -83,7 +83,6 @@ function drawHeader(doc, stream, course, session, title) {
 function drawMeta(doc, stream, session, lecturerName) {
   const top = PAGE_H - 150;
   doc.rect(stream, 40, top - 78, PAGE_W - 80, 78, COLORS.canvas);
-  doc.rect(stream, 40, top - 78, 4, 78, COLORS.blue);
   const cells = [
     ["DATE", dateTime(session.startsAt).split(" · ")[0]],
     ["STARTED", shortTime(session.startsAt)],

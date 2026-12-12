@@ -105,8 +105,11 @@ function drawHeader(ctx: CanvasRenderingContext2D, data: ReportData, page: numbe
 
 function drawMeta(ctx: CanvasRenderingContext2D, data: ReportData) {
   drawRoundRect(ctx, 40, 160, W - 80, 86, 10, CANVAS);
-  ctx.fillStyle = BLUE;
-  ctx.fillRect(40, 160, 5, 86);
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(40, 160, W - 80, 86, 10);
+  ctx.stroke();
   const cells = [
     ["DATE", dateLabel(data.session.startsAt)],
     ["STARTED", `${timeLabel(data.session.startsAt)} UTC`],
