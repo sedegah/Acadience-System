@@ -98,11 +98,30 @@
   padding-top: 0;
 }
 
-.attention-stat span {
+.attention-stat > div > span {
   display: block;
   color: var(--muted-2);
   font-size: 10.5px;
   margin-bottom: 2px;
+}
+
+.attention-stat .badge {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  min-height: 26px;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.attention-stat .badge > span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
 }
 
 .attention-stat b {

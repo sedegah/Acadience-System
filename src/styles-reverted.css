@@ -391,9 +391,18 @@ h4 {
 
 [data-theme="light"] .badge--flagged,
 [data-theme="light"] .badge--watch {
-  color: var(--dark);
-  background: var(--flag);
-  border-color: var(--flag);
+  color: #8a5300;
+  background: #fef3dc;
+  border-color: #f3d293;
+}
+
+.badge > span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1;
 }
 
 [data-theme="light"] .result-card--rejected {
