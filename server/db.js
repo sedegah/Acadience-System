@@ -504,12 +504,6 @@ ensureColumn("users", "level", "TEXT");
 ensureColumn("users", "phone", "TEXT");
 ensureColumn("users", "office", "TEXT");
 ensureColumn("users", "phone_verified", "INTEGER NOT NULL DEFAULT 0");
-ensureColumn("sms_auth_requests", "code_hash", "TEXT");
-ensureColumn("sms_auth_requests", "attempts", "INTEGER NOT NULL DEFAULT 0");
-ensureColumn("phone_verifications", "code_hash", "TEXT");
-ensureColumn("phone_verifications", "attempts", "INTEGER NOT NULL DEFAULT 0");
-ensureColumn("sms_auth_requests", "consumed_at", "TEXT");
-ensureColumn("phone_verifications", "consumed_at", "TEXT");
 ensureColumn("users", "token_version", "INTEGER NOT NULL DEFAULT 1");
 ensureColumn("attendance_records", "qr_step", "INTEGER");
 db.exec(`
@@ -534,6 +528,12 @@ db.exec(`
     expires_at TEXT NOT NULL
   );
 `);
+ensureColumn("sms_auth_requests", "code_hash", "TEXT");
+ensureColumn("sms_auth_requests", "attempts", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("sms_auth_requests", "consumed_at", "TEXT");
+ensureColumn("phone_verifications", "code_hash", "TEXT");
+ensureColumn("phone_verifications", "attempts", "INTEGER NOT NULL DEFAULT 0");
+ensureColumn("phone_verifications", "consumed_at", "TEXT");
 db.exec(`
   CREATE TABLE IF NOT EXISTS rate_limit_hits (
     bucket TEXT PRIMARY KEY,

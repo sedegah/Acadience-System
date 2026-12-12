@@ -13,7 +13,7 @@
 
 ## Overview
 
-Scanning a code alone should not be enough to mark someone present. **Acadience** turns every lecture check-in into a verified record by confirming the active session, the student's enrolment, their device, and their presence at the lecture venue—while keeping the experience fast, transparent, and fair for everyone in the room.
+Scanning a code alone should not be enough to mark someone present. **Acadience** turns every lecture check-in into a verified record by confirming the active session, the student's enrolment, their device, and their presence at the lecture venue, while keeping the experience fast, transparent, and fair for everyone in the room.
 
 ### Landing Page
 
@@ -39,19 +39,22 @@ Every session displays a rotating check-in code alongside real-time counts and a
 ---
 
 ### Students
-- Check in from any phone in seconds—no app download required.
+- Check in from any phone in seconds, with no app download required.
 - View upcoming classes, live attendance percentages, and full check-in history.
 - Receive timely alerts before attendance drops below the institutional threshold.
 
-<p align="center">
-  <img src="docs/screenshots/student-checkin.png" alt="Mobile Student Check-in" width="320" />
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/device-protection.png" alt="One-Device Protection" width="320" />
-</p>
-
-<p align="center">
-  <em>Left: Guided mobile check-in with live venue confirmation. Right: Built-in protection against shared-device proxy check-ins.</em>
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/student-checkin.png" alt="Mobile Student Check-in" width="320" /><br />
+      <sub><b>Guided mobile check-in</b> with live venue confirmation</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/device-protection.png" alt="One-Device Protection" width="320" /><br />
+      <sub><b>One-device protection</b> against shared-device proxy check-ins</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -75,5 +78,5 @@ Every session displays a rotating check-in code alongside real-time counts and a
 ---
 
 <p align="center">
-  <strong>Acadience</strong> — Attendance, intelligently verified.
+  <strong>Acadience</strong> · Attendance, intelligently verified.
 </p>
