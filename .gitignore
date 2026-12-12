@@ -61,4 +61,4 @@ test-results/
 .vercel-deploy/
 .vercel-deploy2/
 .wrangler/
-cloudflare/.wrangler/
+cloudflare/
