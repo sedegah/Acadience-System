@@ -898,14 +898,14 @@ adminRouter.get("/admin/courses", (req, res) => {
   res.json({ courses, universityId });
 });
 
-adminRouter.delete("/admin/courses/:courseId", (req, res) => {
+function deleteAdminCourse(req, res) {
   const platform = Boolean(req.user.is_platform_admin);
   const course = one(
     `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
     ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
   );
   if (!course) return res.status(404).json({ error: "Course not found." });
-  const confirmCode = String(req.body?.confirmCode || "").trim().toUpperCase();
+  const confirmCode = String(req.body?.confirmCode ?? req.query?.confirmCode ?? "").trim().toUpperCase();
   if (confirmCode !== String(course.code || "").trim().toUpperCase()) {
     return res.status(400).json({ error: `Type ${course.code} to confirm deleting this course.` });
   }
@@ -937,7 +937,10 @@ adminRouter.delete("/admin/courses/:courseId", (req, res) => {
     return { id: course.id, code: course.code, name: course.name, enrolled, sessions };
   });
   res.json({ ok: true, deleted: summary });
-});
+}
+
+adminRouter.delete("/admin/courses/:courseId", deleteAdminCourse);
+adminRouter.post("/admin/courses/:courseId/delete", deleteAdminCourse);
 
 adminRouter.get("/admin/maintenance/backup", (req, res) => {
   if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can export the database." });

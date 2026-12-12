@@ -154,10 +154,10 @@ lecturerRouter.get("/lecturer/courses/:courseId", (req, res) => {
   });
 });
 
-lecturerRouter.delete("/lecturer/courses/:courseId", (req, res) => {
+function deleteLecturerCourse(req, res) {
   const course = ensureCourse(req, res);
   if (!course) return;
-  const confirmCode = String(req.body?.confirmCode || "").trim().toUpperCase();
+  const confirmCode = String(req.body?.confirmCode ?? req.query?.confirmCode ?? "").trim().toUpperCase();
   if (confirmCode !== String(course.code || "").trim().toUpperCase()) {
     return res.status(400).json({ error: `Type ${course.code} to confirm deleting this course.` });
   }
@@ -189,7 +189,10 @@ lecturerRouter.delete("/lecturer/courses/:courseId", (req, res) => {
     return { id: course.id, code: course.code, name: course.name, enrolled, sessions };
   });
   res.json({ ok: true, deleted: summary });
-});
+}
+
+lecturerRouter.delete("/lecturer/courses/:courseId", deleteLecturerCourse);
+lecturerRouter.post("/lecturer/courses/:courseId/delete", deleteLecturerCourse);
 
 lecturerRouter.post("/lecturer/courses/:courseId/students", (req, res) => {
   const course = ensureCourse(req, res);

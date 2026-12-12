@@ -90,11 +90,11 @@ export function CourseSettingsPage({ scope }: { scope: "lecturer" | "admin" }) {
     if (!target || !confirmMatches) return;
     setDeleting(true);
     try {
-      const endpoint = isAdmin ? `/admin/courses/${target.id}` : `/lecturer/courses/${target.id}`;
+      const endpoint = isAdmin ? `/admin/courses/${target.id}/delete` : `/lecturer/courses/${target.id}/delete`;
       const result = await api<{ deleted: { code: string; name: string; enrolled: number; sessions: number } }>(
         endpoint,
         {
-          method: "DELETE",
+          method: "POST",
           body: { confirmCode: confirmCode.trim().toUpperCase() },
         },
       );
