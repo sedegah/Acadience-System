@@ -63,7 +63,7 @@ Every session displays a rotating check-in code alongside real-time counts and a
 - Track institution-wide attendance health, at-risk students, and support issues.
 - Keep a clear, reviewable record of every attendance decision and export polished session reports.
 
-![Attendance Report](docs/screenshots/attendance-report.png)
+![Attendance Report](docs/screenshots/session-report.png)
 
 ---
 
