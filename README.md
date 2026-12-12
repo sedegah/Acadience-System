@@ -1,39 +1,79 @@
-# Acadience
+<p align="center">
+  <img src="public/brand/acadience-mark-navy.png" alt="Acadience" width="72" />
+</p>
 
-Acadience is a smart attendance platform for universities. It turns a simple QR scan into a verified attendance record by checking the session, the student, the enrolled roster, the device and the distance to the room.
+<h1 align="center">Acadience</h1>
 
-## What it does
+<p align="center">
+  <strong>Attendance, intelligently verified.</strong><br />
+  A modern attendance platform for universities, lecturers, and students.
+</p>
 
-- Gives lecturers everything they need to create courses, enrol students, start sessions and manage attendance.
-- Enforces role-based access for the platform administrator, lecturers and students.
-- Guides administrators through institution setup and department selection on first sign-in.
-- Gives students and lecturers a first-sign-in profile, institution picker and department onboarding flow.
-- Includes a catalogue of major universities in Ghana to choose from while institutions are being onboarded.
-- Creates a unique, rotating check-in code for every attendance session.
-- Verifies that a student is enrolled before accepting a check-in.
-- Uses location to confirm the student is at the venue.
-- Limits each device to one check-in per session.
-- Lets lecturers review uncertain, flagged or rejected check-ins.
-- Keeps an audit trail of every attendance decision.
-- Supports PDF, Word, Excel and CSV roster imports.
-- Gives students a browser fallback when they scan a code without the app.
+---
 
-## Who uses it
+## Overview
 
-**Students** can see their timetable, scan an attendance code, review their attendance history and monitor their standing.
+Scanning a code alone should not be enough to mark someone present. **Acadience** turns every lecture check-in into a verified record by confirming the active session, the student's enrolment, their device, and their presence at the lecture venue—while keeping the experience fast, transparent, and fair for everyone in the room.
 
-**Lecturers** can create courses, manage class rosters, start attendance sessions, share live check-in codes and review attendance.
+### Landing Page
 
-**Administrators** manage the institution, departments, users, venues, attendance policies and audit records.
+![Acadience Landing Page](docs/screenshots/landing.png)
 
-## Attendance integrity
+---
 
-Attendance is never accepted from a scan alone. Acadience checks the active session, the signed code, roster enrolment, device binding, location accuracy and geofence distance before recording a result. Suspicious check-ins are flagged for human review rather than silently accepted.
+## Built for Everyone on Campus
 
-## Accessibility
+### Lecturers
+- Create courses, import class lists, and manage rosters in one place.
+- Start a live attendance session in seconds with a rotating QR code and venue boundary.
+- Watch verified, late, flagged, and rejected check-ins arrive in real time.
+- Review uncertain check-ins and export clean attendance reports as PDF, Excel, or CSV.
 
-The student experience is responsive across desktop, tablet and mobile, including a camera-based browser check-in page for students without the app installed.
+![Lecturer Dashboard](docs/screenshots/lecturer-dashboard.png)
 
-## About
+#### Live Attendance Sessions
+Every session displays a rotating check-in code alongside real-time counts and a live student feed, so screenshots and forwarded codes quickly go stale.
 
-Acadience — attendance, intelligently verified.
+![Live Attendance Session](docs/screenshots/live-session.png)
+
+---
+
+### Students
+- Check in from any phone in seconds—no app download required.
+- View upcoming classes, live attendance percentages, and full check-in history.
+- Receive timely alerts before attendance drops below the institutional threshold.
+
+<p align="center">
+  <img src="docs/screenshots/student-checkin.png" alt="Mobile Student Check-in" width="320" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/device-protection.png" alt="One-Device Protection" width="320" />
+</p>
+
+<p align="center">
+  <em>Left: Guided mobile check-in with live venue confirmation. Right: Built-in protection against shared-device proxy check-ins.</em>
+</p>
+
+---
+
+### Institutions & Administrators
+- Manage multiple universities, departments, venues, and attendance policies from a central workspace.
+- Track institution-wide attendance health, at-risk students, and support issues.
+- Keep a clear, reviewable record of every attendance decision and export polished session reports.
+
+![Attendance Report](docs/screenshots/attendance-report.png)
+
+---
+
+## Key Highlights
+
+- **Rotating check-in codes** that refresh throughout each lecture to prevent code sharing.
+- **Venue proximity verification** that flags uncertain readings for lecturer review instead of silently marking students absent.
+- **One-student-per-device protection** to deter proxy attendance.
+- **Multi-institution ready** with dedicated workspaces, department catalogues, and tailored attendance policies.
+- **One-click reports** ready for department records and academic review.
+
+---
+
+<p align="center">
+  <strong>Acadience</strong> — Attendance, intelligently verified.
+</p>
