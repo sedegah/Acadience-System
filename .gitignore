@@ -56,9 +56,14 @@ playwright-report/
 test-results/
 *.log
 
-# deploy caches and local project links
+# deploy caches, videos, and local project links
 .vercel/
 .vercel-deploy/
 .vercel-deploy2/
 .wrangler/
 cloudflare/
+promo/
+*.mp4
+*.mov
+*.webm
+*.mkv
