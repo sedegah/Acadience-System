@@ -121,13 +121,23 @@ export function LandingPage() {
             <div className="nl-feed"><span><b>Akeelah Sedegah</b> <small>10:09</small></span><em className="nl-chip nl-chip--mint">Verified</em></div>
           </div>
           <div className="nl-phone-float">
-            <div className="nl-phone-float__label">DCIT 307 · Live session</div>
+            <div className="nl-phone-float__island" aria-hidden="true" />
+            <div className="nl-phone-float__head">
+              <span className="nl-phone-float__label">DCIT 307</span>
+              <span className="nl-phone-float__live"><i />LIVE</span>
+            </div>
             <div className="nl-qr">
               {qrSvg ? <div className="nl-qr__code" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="nl-qr__code" />}
               <span className="nl-scanline" />
             </div>
-            <div className="nl-refresh"><span /><b>Refreshes throughout the session</b></div>
-            <div className="nl-verified"><Icon name="Verified" size={15} /> Attendance verified</div>
+            <div className="nl-refresh">
+              <span className="nl-refresh__spin" aria-hidden="true" />
+              <div className="nl-refresh__copy">
+                <b>Rotating code</b>
+                <small>Geofence · 6 m inside</small>
+              </div>
+            </div>
+            <div className="nl-verified"><Icon name="Verified" size={14} /> Attendance verified</div>
           </div>
           <span className="nl-float nl-float--one">✓ Verified · student</span>
           <span className="nl-float nl-float--two">✕ Rejected · outside radius</span>

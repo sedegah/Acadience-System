@@ -5359,15 +5359,136 @@ html.landing-scroll body::-webkit-scrollbar {
 .nl-chip--mint { background:rgba(60,196,174,.15); color:#59d9c5; }
 .nl-chip--gold { background:rgba(212,163,64,.16); color:#e0b65d; }
 .nl-chip--muted { background:rgba(154,168,186,.12); color:var(--nl-mut); }
-.nl-phone-float { position:absolute; left:-34px; bottom:-24px; width:214px; padding:20px 16px 16px; border:1px solid #4b5b74; border-radius:36px; background:#0e1b2e; box-shadow:0 30px 50px -16px rgba(0,0,0,.7); animation:nlFloat 6s ease-in-out infinite; animation-delay:.8s; }
-.nl-phone-float__label { margin-bottom:10px; color:var(--nl-mut); font-size:9px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
-.nl-qr { position:relative; overflow:hidden; padding:10px; border-radius:12px; background:#fff; }
-.nl-qr__code { width:100%; aspect-ratio:1; }
-.nl-qr__code svg { display:block; width:100%; height:100%; }
-.nl-scanline { position:absolute; left:0; right:0; height:3px; background:var(--nl-blue); box-shadow:0 0 12px var(--nl-blue); animation:nlScan 2.6s ease-in-out infinite; }
-.nl-refresh { display:flex; align-items:center; gap:8px; margin:12px 0; color:var(--nl-ink); font-size:10px; }
-.nl-refresh span { width:20px; height:20px; border:2px solid var(--nl-mint); border-right-color:transparent; border-radius:50%; flex:none; }
-.nl-verified { display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; border-radius:10px; background:var(--nl-mint); color:#071f1a; font-size:10px; font-weight:800; }
+.nl-phone-float {
+  position: absolute;
+  left: -48px;
+  bottom: -36px;
+  width: 216px;
+  padding: 12px 14px 14px;
+  border: 1.5px solid rgba(148, 179, 224, 0.34);
+  border-radius: 30px;
+  background: linear-gradient(165deg, #13233d 0%, #0b1628 100%);
+  box-shadow:
+    0 28px 54px -14px rgba(8, 17, 34, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: nlFloat 6s ease-in-out infinite;
+  animation-delay: .8s;
+}
+.nl-phone-float__island {
+  width: 54px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.nl-phone-float__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.nl-phone-float__label {
+  margin: 0;
+  color: #e6eefc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.nl-phone-float__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(24, 201, 160, 0.16);
+  border: 1px solid rgba(24, 201, 160, 0.36);
+  color: #5ce6c4;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.nl-phone-float__live i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #18c9a0;
+  box-shadow: 0 0 8px #18c9a0;
+}
+.nl-qr {
+  position: relative;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(14, 27, 46, 0.08);
+}
+.nl-qr__code { width: 100%; aspect-ratio: 1; }
+.nl-qr__code svg { display: block; width: 100%; height: 100%; }
+.nl-scanline {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #4d7fe8, #18c9a0, transparent);
+  box-shadow: 0 0 12px rgba(77, 127, 232, 0.75);
+  animation: nlScan 2.6s ease-in-out infinite;
+}
+@keyframes nlSpin { to { transform: rotate(360deg); } }
+.nl-refresh {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 11px 0;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e6eefc;
+}
+.nl-refresh__spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(77, 127, 232, 0.28);
+  border-top-color: #4d7fe8;
+  border-right-color: #18c9a0;
+  border-radius: 50%;
+  flex: none;
+  animation: nlSpin 1.6s linear infinite;
+}
+.nl-refresh__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.nl-refresh__copy b {
+  font-size: 10px;
+  font-weight: 750;
+  color: #f5f8ff;
+  line-height: 1.2;
+}
+.nl-refresh__copy small {
+  font-size: 9px;
+  color: #9bb1cf;
+  line-height: 1.2;
+}
+.nl-verified {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2f5fc4 0%, #4d7fe8 100%);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 18px rgba(47, 95, 196, 0.36);
+}
 .nl-float { position:absolute; z-index:3; padding:8px 11px; border:1px solid var(--nl-line); border-radius:999px; background:var(--nl-card); color:var(--nl-ink); font-size:9px; font-weight:700; box-shadow:0 10px 24px rgba(0,0,0,.3); animation:nlFloat 4s ease-in-out infinite; }
 .nl-float--one { left:150px; top:58px; color:#59d9c5; animation-delay:.4s; }
 .nl-float--two { right:6px; bottom:118px; color:#e0b65d; animation-delay:1.6s; }
@@ -5543,9 +5664,9 @@ html.landing-scroll body::-webkit-scrollbar {
 
 /* Keep the two hero previews visually separate */
 .nl-dash { right:-20px; width:390px; }
-.nl-phone-float { left:-48px; bottom:-36px; width:202px; }
+.nl-phone-float { left:-48px; bottom:-36px; width:216px; }
 @media (max-width:820px) {
-  .nl-phone-float { left:-22px; bottom:-24px; width:198px; }
+  .nl-phone-float { left:-22px; bottom:-24px; width:206px; }
 }
 
 /* Align the floating verification pills outside the preview panels */
@@ -5559,8 +5680,7 @@ html.landing-scroll body::-webkit-scrollbar {
 /* Landing verified accents use the primary blue, not mint */
 .nl { --nl-mint:#4d7fe8; }
 .nl-dot { background:#4d7fe8; box-shadow:0 0 12px rgba(77,127,232,.55); }
-.nl-verified { background:#4d7fe8; color:#ffffff; }
-.nl-refresh span { border-color:#4d7fe8; border-right-color:transparent; }
+.nl-verified { background: linear-gradient(135deg, #2f5fc4 0%, #4d7fe8 100%); color:#ffffff; }
 .nl-chip--mint { background:#eef4ff; color:#2f5fc4; }
 .nl-stats { background:#eef4ff; color:#1d3f8f; }
 .nl-grid--3 .nl-card li::before { color:#2f5fc4; }
