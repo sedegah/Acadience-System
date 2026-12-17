@@ -9,6 +9,7 @@ import { publicRouter } from "./routes/public.js";
 import { issuesRouter } from "./routes/issues.js";
 import { userFromRequest } from "./auth.js";
 import { ensureBootstrapWorkspace } from "./bootstrap.js";
+import { all, one } from "./db.js";
 import { sanitizeRequest } from "./security.js";
 import { rateLimit, requestIp } from "./rateLimit.js";
 import { logger } from "./logger.js";
@@ -125,10 +126,11 @@ export function createApp() {
     const openIssues = all(
       "SELECT subject, category, created_at AS createdAt FROM issues WHERE status <> 'resolved' ORDER BY created_at DESC LIMIT 5",
     );
+    for (const key of Object.keys(stats || {})) stats[key] = Number(stats[key] || 0);
     const flagged = all(
       "SELECT COUNT(*) AS count FROM attendance_records WHERE checked_in_at >= ? AND status = 'flagged'",
       since,
-    );
+    ).map((row) => ({ count: Number(row.count || 0) }));
     const emailTo = String(env.HEALTH_REPORT_EMAIL || "").trim();
     const html = `<div style="font-family:Arial,sans-serif;color:#111a33;line-height:1.6">
       <h2 style="margin:0 0 8px">Acadience daily health report</h2>
