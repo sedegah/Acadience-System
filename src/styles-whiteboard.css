@@ -500,6 +500,12 @@
   --book-rule: #d6e2ec !important;
 }
 
+[data-theme="whiteboard"] .rl-book__page,
+[data-theme="whiteboard"] .rl-book__leaf-face {
+  background-color: #ffffff !important;
+  color: #1b2b3a !important;
+}
+
 [data-theme="whiteboard"] .rl-pass-poster {
   background: linear-gradient(160deg, #16314d 0%, #12263a 80%) !important;
 }

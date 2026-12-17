@@ -575,6 +575,12 @@
   --book-rule: rgba(242, 240, 223, 0.22) !important;
 }
 
+[data-theme="chalkboard"] .rl-book__page,
+[data-theme="chalkboard"] .rl-book__leaf-face {
+  background-color: #22332a !important;
+  color: #f2f0df !important;
+}
+
 [data-theme="chalkboard"] .rl-pass-poster {
   background: #142019 !important;
   border-color: rgba(242, 240, 223, 0.24) !important;
