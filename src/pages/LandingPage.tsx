@@ -179,8 +179,6 @@ export function LandingPage() {
   const activeSlideRef = useRef(0);
   const flipIdRef = useRef(0);
   const flipTimerRef = useRef<number | null>(null);
-  const stageTrackRef = useRef<HTMLDivElement | null>(null);
-  const scrollLockUntilRef = useRef(0);
   const bookHoverRef = useRef(false);
   const logoClicks = useRef(0);
   const clickReset = useRef<number | null>(null);
@@ -189,7 +187,7 @@ export function LandingPage() {
 
   const flipToSlide = (
     nextIdx: number,
-    opts?: { dir?: "forward" | "backward"; syncScroll?: boolean }
+    opts?: { dir?: "forward" | "backward" }
   ) => {
     const total = STAGE_SLIDES.length;
     const target = ((nextIdx % total) + total) % total;
@@ -215,18 +213,6 @@ export function LandingPage() {
     flipTimerRef.current = window.setTimeout(() => {
       setFlip(null);
     }, 680);
-
-    if (opts?.syncScroll && stageTrackRef.current && window.innerWidth > 760) {
-      const track = stageTrackRef.current;
-      const rect = track.getBoundingClientRect();
-      const trackTop = window.scrollY + rect.top;
-      const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
-      if (scrollable > 40 && window.scrollY >= trackTop - 20 && window.scrollY <= trackTop + scrollable + 120) {
-        const targetScroll = trackTop + (target / (total - 1)) * (scrollable * 0.92);
-        scrollLockUntilRef.current = Date.now() + 720;
-        window.scrollTo({ top: targetScroll, behavior: "smooth" });
-      }
-    }
   };
 
   useEffect(() => {
@@ -248,31 +234,10 @@ export function LandingPage() {
     if (shutterOpen) return;
     const timer = window.setInterval(() => {
       if (bookHoverRef.current) return;
-      if (window.scrollY > 36) return;
       flipToSlide(activeSlideRef.current + 1, { dir: "forward" });
-    }, 5600);
+    }, 5400);
     return () => window.clearInterval(timer);
   }, [shutterOpen]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      if (Date.now() < scrollLockUntilRef.current) return;
-      if (window.innerWidth <= 760) return;
-      const track = stageTrackRef.current;
-      if (!track) return;
-      const rect = track.getBoundingClientRect();
-      const scrollable = track.offsetHeight - window.innerHeight;
-      if (scrollable <= 40) return;
-      if (rect.top > 10 || rect.bottom < window.innerHeight - 40) return;
-      const progress = Math.min(0.999, Math.max(0, -rect.top / scrollable));
-      const idx = Math.min(STAGE_SLIDES.length - 1, Math.floor(progress * STAGE_SLIDES.length));
-      if (idx !== activeSlideRef.current) {
-        flipToSlide(idx);
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>(".rl .rl-sec"));
@@ -479,7 +444,7 @@ export function LandingPage() {
           <button
             type="button"
             className="rl-page-flip-btn"
-            onClick={() => flipToSlide(activeSlide - 1, { dir: "backward", syncScroll: true })}
+            onClick={() => flipToSlide(activeSlide - 1, { dir: "backward" })}
           >
             ← Prev page
           </button>
@@ -525,7 +490,7 @@ export function LandingPage() {
             <button
               type="button"
               className="rl-pill-btn rl-pill-btn--outline rl-flip-trigger"
-              onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+              onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
             >
               Flip page ↻
             </button>
@@ -615,17 +580,16 @@ export function LandingPage() {
         </div>
       </div>
 
-      {/* Scroll-driven & interactive 3D page-flipping Hero Stage */}
-      <div className="rl-stage-track" ref={stageTrackRef}>
-        <section
-          className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
-          style={{
-            backgroundColor: slide.bg,
-            ["--stage-bg" as string]: slide.bg,
-            ["--stub-bg" as string]: slide.stubBg,
-            ["--stub-ink" as string]: slide.stubInk,
-          }}
-        >
+      {/* Interactive 3D page-flipping Hero Stage */}
+      <section
+        className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
+        style={{
+          backgroundColor: slide.bg,
+          ["--stage-bg" as string]: slide.bg,
+          ["--stub-bg" as string]: slide.stubBg,
+          ["--stub-ink" as string]: slide.stubInk,
+        }}
+      >
           <header className="rl-header">
             <Link to="/" className="rl-wordmark" onClick={handleLogoClick} title="Acadience home">
               <BrandMark size={28} variant={slide.dark ? "light" : "dark"} />
@@ -657,7 +621,7 @@ export function LandingPage() {
               <div
                 className="rl-book__stack"
                 aria-hidden="true"
-                onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+                onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
                 title="Flip to next page"
               >
                 <span className="rl-book__back rl-book__back--1" />
@@ -701,7 +665,7 @@ export function LandingPage() {
                     className="rl-book__dogear"
                     aria-label="Turn to next page"
                     title="Turn page"
-                    onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+                    onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
                   />
                   <span className="rl-page-cast" aria-hidden="true" />
                 </div>
@@ -737,7 +701,7 @@ export function LandingPage() {
             </div>
 
             <p className="rl-hero-sub">
-              Scroll or flip through each page — Acadience verifies live QR, venue proximity, device lock, fair review, and audit exports.
+              Flip through each page — Acadience verifies live QR, venue proximity, device lock, fair review, and audit exports.
             </p>
 
             {/* Bottom pill scrubber */}
@@ -747,7 +711,7 @@ export function LandingPage() {
                   key={item.id}
                   type="button"
                   className={`rl-scrubber__item ${activeSlide === idx ? "is-active" : ""}`}
-                  onClick={() => flipToSlide(idx, { syncScroll: true })}
+                  onClick={() => flipToSlide(idx)}
                 >
                   <small>{item.step}</small>
                   <b>{item.label}</b>
@@ -756,7 +720,6 @@ export function LandingPage() {
             </nav>
           </div>
         </section>
-      </div>
 
       {/* Editorial Problem Section */}
       <section className="rl-sec rl-sec--white">
