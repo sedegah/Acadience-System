@@ -1296,3 +1296,228 @@
     padding: 64px 0;
   }
 }
+
+/* Lively Motion & Scroll Reveals */
+@keyframes rl-scan {
+  0%, 100% {
+    top: 14px;
+    opacity: 0.72;
+  }
+  50% {
+    top: calc(100% - 16px);
+    opacity: 1;
+  }
+}
+
+@keyframes rl-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(24, 201, 160, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(24, 201, 160, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(24, 201, 160, 0);
+  }
+}
+
+@keyframes rl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rl-stub-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rl-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.rl-scanline {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--rl-blue-bright) 30%, var(--rl-mint) 70%, transparent 100%);
+  box-shadow: 0 0 12px rgba(47, 95, 196, 0.55);
+  pointer-events: none;
+  animation: rl-scan 2.8s ease-in-out infinite;
+}
+
+.rl-ticket__left-head i,
+.rl-token-dot {
+  animation: rl-pulse 2.1s ease-out infinite;
+}
+
+.rl-hero-title {
+  animation: rl-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rl-ticket {
+  animation: rl-rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.rl-ticket:hover {
+  transform: translateY(-4px);
+}
+
+.rl-stub__title {
+  animation: rl-stub-swap 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rl-stub__row {
+  animation: rl-row-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 55ms);
+}
+
+.rl-stub__row:hover {
+  border-color: var(--rl-sky);
+  transform: translateX(2px);
+}
+
+.rl-pill-btn {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.rl-pill-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(14, 27, 46, 0.14);
+}
+
+.rl-pill-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.rl-bar__btn,
+.rl-scrubber__item {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.rl-bar__btn:hover {
+  transform: translateY(-1px);
+}
+
+.rl-scrubber__item.is-active {
+  transform: scale(1.03);
+}
+
+.rl-poster {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+}
+
+.rl-poster:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.02);
+  box-shadow: 0 22px 42px rgba(14, 27, 46, 0.22);
+}
+
+.rl-card,
+.rl-stub-card,
+.rl-status,
+.rl-faq details {
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    box-shadow 0.28s ease;
+}
+
+.rl-card:hover,
+.rl-stub-card:hover,
+.rl-status:hover {
+  transform: translateY(-4px);
+  border-color: var(--rl-sky);
+  box-shadow: 0 16px 34px rgba(14, 27, 46, 0.08);
+}
+
+.rl-ico {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+}
+
+.rl-card:hover .rl-ico {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.rl-sec .rl-sec__head,
+.rl-sec .rl-card,
+.rl-sec .rl-stub-card,
+.rl-sec .rl-compare-wrap,
+.rl-sec .rl-status,
+.rl-sec .rl-faq details,
+.rl-sec .rl-cta-row {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.rl-sec.is-revealed .rl-sec__head,
+.rl-sec.is-revealed .rl-card,
+.rl-sec.is-revealed .rl-stub-card,
+.rl-sec.is-revealed .rl-compare-wrap,
+.rl-sec.is-revealed .rl-status,
+.rl-sec.is-revealed .rl-faq details,
+.rl-sec.is-revealed .rl-cta-row {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rl-sec.is-revealed .rl-card:nth-child(2),
+.rl-sec.is-revealed .rl-stub-card:nth-child(2),
+.rl-sec.is-revealed .rl-status:nth-child(2) {
+  transition-delay: 70ms;
+}
+
+.rl-sec.is-revealed .rl-card:nth-child(3),
+.rl-sec.is-revealed .rl-stub-card:nth-child(3),
+.rl-sec.is-revealed .rl-status:nth-child(3) {
+  transition-delay: 140ms;
+}
+
+.rl-sec.is-revealed .rl-card:nth-child(4),
+.rl-sec.is-revealed .rl-status:nth-child(4) {
+  transition-delay: 210ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-scanline,
+  .rl-ticket__left-head i,
+  .rl-token-dot,
+  .rl-hero-title,
+  .rl-ticket,
+  .rl-stub__title,
+  .rl-stub__row {
+    animation: none !important;
+  }
+  .rl-sec .rl-sec__head,
+  .rl-sec .rl-card,
+  .rl-sec .rl-stub-card,
+  .rl-sec .rl-compare-wrap,
+  .rl-sec .rl-status,
+  .rl-sec .rl-faq details,
+  .rl-sec .rl-cta-row {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

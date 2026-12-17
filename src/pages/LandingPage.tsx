@@ -197,6 +197,28 @@ export function LandingPage() {
     return () => window.clearInterval(timer);
   }, [shutterOpen]);
 
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".rl .rl-sec"));
+    if (!sections.length) return;
+    if (typeof IntersectionObserver === "undefined") {
+      sections.forEach((sec) => sec.classList.add("is-revealed"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
+
   const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     logoClicks.current += 1;
@@ -374,14 +396,18 @@ export function LandingPage() {
                 <span className="rl-stub__badge">{slide.badge}</span>
               </div>
 
-              <div className="rl-stub__title">
+              <div className="rl-stub__title" key={`title-${slide.id}`}>
                 <h2>{slide.title}</h2>
                 <p>{slide.meta}</p>
               </div>
 
-              <div className="rl-stub__rows">
-                {slide.rows.map((row) => (
-                  <div className="rl-stub__row" key={row.name}>
+              <div className="rl-stub__rows" key={`rows-${slide.id}`}>
+                {slide.rows.map((row, idx) => (
+                  <div
+                    className="rl-stub__row"
+                    key={row.name}
+                    style={{ ["--row-i" as string]: idx }}
+                  >
                     <span><b>{row.name}</b> <small>{row.time}</small></span>
                     <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
                   </div>
