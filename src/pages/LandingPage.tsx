@@ -44,7 +44,7 @@ const STAGE_SLIDES: StageSlide[] = [
     step: "02",
     label: "Geofence",
     bg: "#e6f5f2",
-    stubBg: "#f5f8ff",
+    stubBg: "#ffffff",
     stubInk: "#0e1b2e",
     eyebrow: "VENUE BOUNDARY · 6 M INSIDE",
     title: "Physical Presence",
@@ -80,7 +80,7 @@ const STAGE_SLIDES: StageSlide[] = [
     step: "04",
     label: "Review",
     bg: "#eef4fc",
-    stubBg: "#f5f8ff",
+    stubBg: "#ffffff",
     stubInk: "#0e1b2e",
     eyebrow: "HUMAN-IN-THE-LOOP",
     title: "Fair to Every Student",
@@ -99,8 +99,8 @@ const STAGE_SLIDES: StageSlide[] = [
     label: "Reports",
     bg: "#0e1b2e",
     dark: true,
-    stubBg: "#1c3358",
-    stubInk: "#f5f8ff",
+    stubBg: "#ffffff",
+    stubInk: "#0e1b2e",
     eyebrow: "ONE-CLICK EXPORTS",
     title: "Audit-Ready Records",
     meta: "PDF, Excel & CSV in seconds",
@@ -205,14 +205,21 @@ export function LandingPage() {
         : "backward");
 
     flipIdRef.current += 1;
+    const nextFlipId = flipIdRef.current;
     activeSlideRef.current = target;
     setActiveSlide(target);
-    setFlip({ from: current, to: target, dir, id: flipIdRef.current });
+    setFlip({ from: current, to: target, dir, id: nextFlipId });
 
     if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
     flipTimerRef.current = window.setTimeout(() => {
-      setFlip(null);
-    }, 680);
+      setFlip((cur) => (cur && cur.id === nextFlipId ? null : cur));
+    }, 860);
+  };
+
+  const handleLeafAnimationEnd = (flipId: number, e: React.AnimationEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    setFlip((cur) => (cur && cur.id === flipId ? null : cur));
   };
 
   useEffect(() => {
@@ -629,45 +636,72 @@ export function LandingPage() {
                 <span className="rl-book__back rl-book__back--3" />
               </div>
 
-              <div className="rl-book__sheet">
-                {/* Left Book Page */}
-                <div
-                  className={`rl-book__page rl-book__page--left ${leftBaseSlide.dark ? "is-dark-page" : ""}`}
-                  style={{
-                    ["--page-paper" as string]: leftBaseSlide.stubBg,
-                    ["--page-ink" as string]: leftBaseSlide.stubInk,
-                  }}
-                >
-                  {renderLeftPageContent(leftBaseSlide, true)}
-                  <span className="rl-page-cast" aria-hidden="true" />
-                </div>
+              <div className="rl-book__viewport">
+                <div className="rl-book__base">
+                  {/* Left Book Page */}
+                  <div className="rl-book__page rl-book__page--left">
+                    {renderLeftPageContent(leftBaseSlide, true)}
+                    <span className="rl-page-cast rl-page-cast--left" aria-hidden="true" />
+                  </div>
 
-                {/* Die-Cut Punched Center Book Spine */}
-                <div className="rl-book__spine" aria-hidden="true">
-                  <span className="rl-spine__cap rl-spine__cap--top" />
-                  {Array.from({ length: 17 }).map((_, holeIdx) => (
-                    <span className="rl-spine__hole" key={holeIdx} />
-                  ))}
-                  <span className="rl-spine__cap rl-spine__cap--bot" />
-                </div>
+                  {/* Vector-Smooth Die-Cut Punched Center Book Spine */}
+                  <div className="rl-book__spine" aria-hidden="true">
+                    <svg className="rl-spine-svg rl-spine-svg--v" width="100%" height="100%">
+                      <defs>
+                        <mask id="rl-book-spine-v">
+                          <rect width="100%" height="100%" fill="#ffffff" />
+                          <circle cx="50%" cy="0" r="14" fill="#000000" />
+                          {Array.from({ length: 17 }).map((_, holeIdx) => (
+                            <circle
+                              key={holeIdx}
+                              cx="50%"
+                              cy={`${8.5 + holeIdx * (83 / 16)}%`}
+                              r="4.5"
+                              fill="#000000"
+                            />
+                          ))}
+                          <circle cx="50%" cy="100%" r="14" fill="#000000" />
+                        </mask>
+                      </defs>
+                      <rect
+                        width="100%"
+                        height="100%"
+                        className="rl-spine-paper"
+                        mask="url(#rl-book-spine-v)"
+                      />
+                    </svg>
 
-                {/* Right Book Page */}
-                <div
-                  className={`rl-book__page rl-book__page--right ${rightBaseSlide.dark ? "is-dark-page" : ""}`}
-                  style={{
-                    ["--page-paper" as string]: rightBaseSlide.stubBg,
-                    ["--page-ink" as string]: rightBaseSlide.stubInk,
-                  }}
-                >
-                  {renderRightPageContent(rightBaseSlide, true)}
-                  <button
-                    type="button"
-                    className="rl-book__dogear"
-                    aria-label="Turn to next page"
-                    title="Turn page"
-                    onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
-                  />
-                  <span className="rl-page-cast" aria-hidden="true" />
+                    <svg className="rl-spine-svg rl-spine-svg--h" width="100%" height="100%">
+                      <defs>
+                        <mask id="rl-book-spine-h">
+                          <rect width="100%" height="100%" fill="#ffffff" />
+                          <circle cx="0" cy="50%" r="12" fill="#000000" />
+                          {Array.from({ length: 11 }).map((_, holeIdx) => (
+                            <circle
+                              key={holeIdx}
+                              cx={`${10 + holeIdx * 8}%`}
+                              cy="50%"
+                              r="4.3"
+                              fill="#000000"
+                            />
+                          ))}
+                          <circle cx="100%" cy="50%" r="12" fill="#000000" />
+                        </mask>
+                      </defs>
+                      <rect
+                        width="100%"
+                        height="100%"
+                        className="rl-spine-paper"
+                        mask="url(#rl-book-spine-h)"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Right Book Page */}
+                  <div className="rl-book__page rl-book__page--right">
+                    {renderRightPageContent(rightBaseSlide, true)}
+                    <span className="rl-page-cast rl-page-cast--right" aria-hidden="true" />
+                  </div>
                 </div>
 
                 {/* 3D Two-Sided Turning Page Leaf Hinged at Center Spine */}
@@ -676,23 +710,12 @@ export function LandingPage() {
                     key={flip.id}
                     className={`rl-book__leaf rl-book__leaf--${flip.dir}`}
                     aria-hidden="true"
+                    onAnimationEnd={(e) => handleLeafAnimationEnd(flip.id, e)}
                   >
-                    <div
-                      className={`rl-book__leaf-face rl-book__leaf-face--front ${leafFrontSlide.dark ? "is-dark-page" : ""}`}
-                      style={{
-                        ["--leaf-paper" as string]: leafFrontSlide.stubBg,
-                        ["--leaf-ink" as string]: leafFrontSlide.stubInk,
-                      }}
-                    >
+                    <div className="rl-book__leaf-face rl-book__leaf-face--front">
                       {renderRightPageContent(leafFrontSlide, false)}
                     </div>
-                    <div
-                      className={`rl-book__leaf-face rl-book__leaf-face--back ${leafBackSlide.dark ? "is-dark-page" : ""}`}
-                      style={{
-                        ["--leaf-paper" as string]: leafBackSlide.stubBg,
-                        ["--leaf-ink" as string]: leafBackSlide.stubInk,
-                      }}
-                    >
+                    <div className="rl-book__leaf-face rl-book__leaf-face--back">
                       {renderLeftPageContent(leafBackSlide, false)}
                     </div>
                   </div>
