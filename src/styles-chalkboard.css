@@ -566,13 +566,14 @@
   box-shadow: 5px 2px 0 #9bc8aa !important;
 }
 
-[data-theme="chalkboard"] .rl-book__sheet {
+[data-theme="chalkboard"] .rl-book__viewport {
   --book-paper: #22332a !important;
   --book-ink: #f2f0df !important;
-  --hole-rim: rgba(242, 240, 223, 0.32) !important;
-  --hole-rim-soft: rgba(8, 14, 11, 0.4) !important;
-  --book-gutter: rgba(6, 12, 9, 0.32) !important;
   --book-rule: rgba(242, 240, 223, 0.22) !important;
+}
+
+[data-theme="chalkboard"] .rl-spine-paper {
+  fill: #22332a !important;
 }
 
 [data-theme="chalkboard"] .rl-book__page,
