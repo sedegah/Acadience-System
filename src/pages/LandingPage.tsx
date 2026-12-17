@@ -166,14 +166,68 @@ export function LandingPage() {
   const navigate = useNavigate();
   const [qrSvg, setQrSvg] = useState("");
   const [activeSlide, setActiveSlide] = useState(0);
+  const [flip, setFlip] = useState<{
+    from: number;
+    to: number;
+    dir: "forward" | "backward";
+    id: number;
+  } | null>(null);
   const [shutterOpen, setShutterOpen] = useState(false);
   const [eggVisible, setEggVisible] = useState(false);
   const [eggLeaving, setEggLeaving] = useState(false);
   const [geoPulse, setGeoPulse] = useState(false);
+  const activeSlideRef = useRef(0);
+  const flipIdRef = useRef(0);
+  const flipTimerRef = useRef<number | null>(null);
+  const stageTrackRef = useRef<HTMLDivElement | null>(null);
+  const scrollLockUntilRef = useRef(0);
+  const bookHoverRef = useRef(false);
   const logoClicks = useRef(0);
   const clickReset = useRef<number | null>(null);
   const navReset = useRef<number | null>(null);
   const eggTimers = useRef<number[]>([]);
+
+  const flipToSlide = (
+    nextIdx: number,
+    opts?: { dir?: "forward" | "backward"; syncScroll?: boolean }
+  ) => {
+    const total = STAGE_SLIDES.length;
+    const target = ((nextIdx % total) + total) % total;
+    const current = activeSlideRef.current;
+    if (target === current) return;
+
+    const dir =
+      opts?.dir ??
+      (current === total - 1 && target === 0
+        ? "forward"
+        : current === 0 && target === total - 1
+        ? "backward"
+        : target > current
+        ? "forward"
+        : "backward");
+
+    flipIdRef.current += 1;
+    activeSlideRef.current = target;
+    setActiveSlide(target);
+    setFlip({ from: current, to: target, dir, id: flipIdRef.current });
+
+    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    flipTimerRef.current = window.setTimeout(() => {
+      setFlip(null);
+    }, 680);
+
+    if (opts?.syncScroll && stageTrackRef.current && window.innerWidth > 760) {
+      const track = stageTrackRef.current;
+      const rect = track.getBoundingClientRect();
+      const trackTop = window.scrollY + rect.top;
+      const scrollable = Math.max(0, track.offsetHeight - window.innerHeight);
+      if (scrollable > 40 && window.scrollY >= trackTop - 20 && window.scrollY <= trackTop + scrollable + 120) {
+        const targetScroll = trackTop + (target / (total - 1)) * (scrollable * 0.92);
+        scrollLockUntilRef.current = Date.now() + 720;
+        window.scrollTo({ top: targetScroll, behavior: "smooth" });
+      }
+    }
+  };
 
   useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
@@ -185,6 +239,7 @@ export function LandingPage() {
     return () => {
       if (clickReset.current) window.clearTimeout(clickReset.current);
       if (navReset.current) window.clearTimeout(navReset.current);
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       eggTimers.current.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
@@ -192,10 +247,32 @@ export function LandingPage() {
   useEffect(() => {
     if (shutterOpen) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % STAGE_SLIDES.length);
-    }, 5200);
+      if (bookHoverRef.current) return;
+      if (window.scrollY > 36) return;
+      flipToSlide(activeSlideRef.current + 1, { dir: "forward" });
+    }, 5600);
     return () => window.clearInterval(timer);
   }, [shutterOpen]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (Date.now() < scrollLockUntilRef.current) return;
+      if (window.innerWidth <= 760) return;
+      const track = stageTrackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const scrollable = track.offsetHeight - window.innerHeight;
+      if (scrollable <= 40) return;
+      if (rect.top > 10 || rect.bottom < window.innerHeight - 40) return;
+      const progress = Math.min(0.999, Math.max(0, -rect.top / scrollable));
+      const idx = Math.min(STAGE_SLIDES.length - 1, Math.floor(progress * STAGE_SLIDES.length));
+      if (idx !== activeSlideRef.current) {
+        flipToSlide(idx);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>(".rl .rl-sec"));
@@ -248,6 +325,219 @@ export function LandingPage() {
   };
 
   const slide = STAGE_SLIDES[activeSlide];
+  const leftBaseSlide =
+    flip && flip.dir === "forward" ? STAGE_SLIDES[flip.from] : slide;
+  const rightBaseSlide =
+    flip && flip.dir === "backward" ? STAGE_SLIDES[flip.from] : slide;
+  const leafFrontSlide = flip
+    ? STAGE_SLIDES[flip.dir === "forward" ? flip.from : flip.to]
+    : slide;
+  const leafBackSlide = flip
+    ? STAGE_SLIDES[flip.dir === "forward" ? flip.to : flip.from]
+    : slide;
+
+  const renderPosterArtwork = (item: StageSlide) => {
+    if (item.id === "geo") {
+      return (
+        <div className="rl-art-radar">
+          <span className="rl-art-radar__ring rl-art-radar__ring--outer" />
+          <span className="rl-art-radar__ring rl-art-radar__ring--mid" />
+          <span className="rl-art-radar__ring rl-art-radar__ring--core" />
+          <span className="rl-art-radar__sweep" />
+          <div className="rl-art-radar__center">
+            <i />
+            <b>HALL A · 50m</b>
+          </div>
+          <span className="rl-art-pin rl-art-pin--ok" style={{ top: "27%", left: "58%" }}>
+            <i />6m · Verified
+          </span>
+          <span className="rl-art-pin rl-art-pin--warn" style={{ bottom: "22%", left: "20%" }}>
+            <i />±42m · Flag
+          </span>
+          <span className="rl-art-pin rl-art-pin--off" style={{ top: "14%", right: "10%" }}>
+            <i />184m · Out
+          </span>
+        </div>
+      );
+    }
+    if (item.id === "device") {
+      return (
+        <div className="rl-art-stack">
+          <div className="rl-art-device rl-art-device--ok">
+            <span className="rl-art-device__ico">🔒</span>
+            <div>
+              <b>Primary Phone · #9F2A</b>
+              <small>Ama Mensah · Session bound</small>
+            </div>
+            <em>LOCKED</em>
+          </div>
+          <div className="rl-art-device rl-art-device--off">
+            <span className="rl-art-device__ico">✕</span>
+            <div>
+              <b>2nd Account on #9F2A</b>
+              <small>Shared-device proxy attempt</small>
+            </div>
+            <em>BLOCKED</em>
+          </div>
+          <div className="rl-art-device rl-art-device--warn">
+            <span className="rl-art-device__ico">⟳</span>
+            <div>
+              <b>Forwarded Screenshot</b>
+              <small>Previous QR token window</small>
+            </div>
+            <em>EXPIRED</em>
+          </div>
+        </div>
+      );
+    }
+    if (item.id === "review") {
+      return (
+        <div className="rl-art-review">
+          <div className="rl-art-review__card">
+            <div className="rl-art-review__top">
+              <b>Nana Boateng</b>
+              <span>GPS ±40 m</span>
+            </div>
+            <p>Indoor lecture-hall drift flagged for lecturer decision instead of auto-failing.</p>
+            <div className="rl-art-review__stamp">
+              <span>✓ Approved Present</span>
+              <small>Signed · 10:14</small>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (item.id === "reports") {
+      return (
+        <div className="rl-art-reports">
+          <div className="rl-art-sheets">
+            <div className="rl-art-sheet rl-art-sheet--back">CSV · Registry</div>
+            <div className="rl-art-sheet rl-art-sheet--mid">XLSX · 4 Worksheets</div>
+            <div className="rl-art-sheet rl-art-sheet--front">
+              <div className="rl-art-sheet__head">
+                <b>PDF · DCIT 307</b>
+                <span>92.4%</span>
+              </div>
+              <div className="rl-art-meter"><span style={{ width: "92%" }} /></div>
+              <small>44 Verified · 2 Reviewed · 1 Alert sent</small>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="rl-pass-poster__qr">
+        <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
+        <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
+        <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
+        <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
+        {qrSvg ? (
+          <div className="rl-pass-poster__svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+        ) : (
+          <div className="rl-pass-poster__svg" />
+        )}
+        <span className="rl-scanline" />
+      </div>
+    );
+  };
+
+  const renderLeftPageContent = (item: StageSlide, interactive = true) => (
+    <>
+      <div className="rl-page-folio">
+        <span>FIELD PASS · {item.label.toUpperCase()}</span>
+        <b>P. {item.step} / 05</b>
+      </div>
+
+      <div className={`rl-pass-poster rl-pass-poster--${item.id}`}>
+        <div className="rl-pass-poster__head">
+          <span>{item.eyebrow}</span>
+          <b><i />LIVE</b>
+        </div>
+
+        {renderPosterArtwork(item)}
+
+        <div className="rl-pass-poster__chips">
+          <span className="rl-pass-chip">
+            <i className="rl-token-dot" aria-hidden="true" />
+            {item.id === "live"
+              ? "Rotates every 10m"
+              : item.id === "geo"
+              ? "50m Venue Radius"
+              : item.id === "device"
+              ? "1 Student · 1 Phone"
+              : item.id === "review"
+              ? "Flagged ≠ Failed"
+              : "PDF · XLSX · CSV"}
+          </span>
+          <span className="rl-pass-chip">{item.badge}</span>
+        </div>
+      </div>
+
+      <div className="rl-page-caption">
+        {interactive ? (
+          <button
+            type="button"
+            className="rl-page-flip-btn"
+            onClick={() => flipToSlide(activeSlide - 1, { dir: "backward", syncScroll: true })}
+          >
+            ← Prev page
+          </button>
+        ) : (
+          <span>← Prev page</span>
+        )}
+        <b>No app required</b>
+      </div>
+    </>
+  );
+
+  const renderRightPageContent = (item: StageSlide, interactive = true) => (
+    <>
+      <div className="rl-book__top">
+        <span className="rl-book__kicker">Stage · {item.label}</span>
+        <span className="rl-book__badge">{item.badge}</span>
+      </div>
+
+      <div className="rl-book__num">{item.step}</div>
+
+      <div className="rl-book__headline">
+        <h2>{item.title}</h2>
+        <p>{item.meta}</p>
+      </div>
+
+      <div className="rl-book__ledger">
+        {item.rows.slice(0, 3).map((row) => (
+          <div className="rl-ledger-row" key={row.name}>
+            <span className="rl-ledger-row__main">
+              <i className={`rl-ledger-dot rl-ledger-dot--${row.tone}`} aria-hidden="true" />
+              <b>{row.name}</b>
+              <small>{row.time}</small>
+            </span>
+            <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
+          </div>
+        ))}
+      </div>
+
+      <div className="rl-book__actions">
+        {interactive ? (
+          <>
+            <a href="#demo" className="rl-pill-btn">Book a demo →</a>
+            <button
+              type="button"
+              className="rl-pill-btn rl-pill-btn--outline rl-flip-trigger"
+              onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+            >
+              Flip page ↻
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="rl-pill-btn">Book a demo →</span>
+            <span className="rl-pill-btn rl-pill-btn--outline">Flip page ↻</span>
+          </>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className={`rl ${geoPulse ? "is-geofence-hit" : ""}`}>
@@ -324,165 +614,148 @@ export function LandingPage() {
         </div>
       </div>
 
-      {/* Color-shifting sticky-feel Hero Stage */}
-      <section
-        className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
-        style={{
-          backgroundColor: slide.bg,
-          ["--stage-bg" as string]: slide.bg,
-          ["--stub-bg" as string]: slide.stubBg,
-          ["--stub-ink" as string]: slide.stubInk,
-        }}
-      >
-        <header className="rl-header">
-          <Link to="/" className="rl-wordmark" onClick={handleLogoClick} title="Acadience home">
-            <BrandMark size={28} variant={slide.dark ? "light" : "dark"} />
-            <span>acadience<i className="rl-wordmark__dot">.</i></span>
-          </Link>
-          <nav className="rl-nav" aria-label="Primary">
-            <a href="#features" className="rl-nav__link">
-              Features <span className="rl-new">LIVE</span>
-            </a>
-            <Link to="/login" className="rl-nav__link">Sign in</Link>
-            <a href="#demo" className="rl-pill-btn rl-pill-btn--sm">Book a demo</a>
-          </nav>
-        </header>
+      {/* Scroll-driven & interactive 3D page-flipping Hero Stage */}
+      <div className="rl-stage-track" ref={stageTrackRef}>
+        <section
+          className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
+          style={{
+            backgroundColor: slide.bg,
+            ["--stage-bg" as string]: slide.bg,
+            ["--stub-bg" as string]: slide.stubBg,
+            ["--stub-ink" as string]: slide.stubInk,
+          }}
+        >
+          <header className="rl-header">
+            <Link to="/" className="rl-wordmark" onClick={handleLogoClick} title="Acadience home">
+              <BrandMark size={28} variant={slide.dark ? "light" : "dark"} />
+              <span>acadience<i className="rl-wordmark__dot">.</i></span>
+            </Link>
+            <nav className="rl-nav" aria-label="Primary">
+              <a href="#features" className="rl-nav__link">
+                Features <span className="rl-new">LIVE</span>
+              </a>
+              <Link to="/login" className="rl-nav__link">Sign in</Link>
+              <a href="#demo" className="rl-pill-btn rl-pill-btn--sm">Book a demo</a>
+            </nav>
+          </header>
 
-        <div className="rl-stage__body">
-          <h1 className="rl-hero-title">
-            Attendance,<br />intelligently verified.
-          </h1>
+          <div className="rl-stage__body">
+            <h1 className="rl-hero-title">
+              Attendance,<br />intelligently verified.
+            </h1>
 
-          {/* Tactile spiral-punched open field book with fanned stacked pages */}
-          <div
-            className={`rl-book ${activeSlide % 2 === 1 ? "is-alt" : ""}`}
-            role="region"
-            aria-label="Interactive attendance verification book"
-          >
-            {/* Fanned background spreads peeking behind the open book */}
+            {/* Tactile spiral-punched open field book with 3D turning pages */}
             <div
-              className="rl-book__stack"
-              aria-hidden="true"
-              onClick={() => setActiveSlide((current) => (current + 1) % STAGE_SLIDES.length)}
-              title="Flip to next verification stage"
+              className={`rl-book ${activeSlide % 2 === 1 ? "is-alt" : ""} ${flip ? `is-flipping is-flipping--${flip.dir}` : ""}`}
+              role="region"
+              aria-label="Interactive attendance verification book"
+              onMouseEnter={() => { bookHoverRef.current = true; }}
+              onMouseLeave={() => { bookHoverRef.current = false; }}
             >
-              <span className="rl-book__back rl-book__back--1" />
-              <span className="rl-book__back rl-book__back--2" />
-              <span className="rl-book__back rl-book__back--3" />
-            </div>
-
-            <div className="rl-book__sheet">
-              {/* Left Book Page: Framed Live Verification Pass Artifact */}
-              <div className="rl-book__page rl-book__page--left">
-                <div className="rl-page-folio">
-                  <span>FIELD PASS · ARTIFACT</span>
-                  <b>P. {slide.step} / 05</b>
-                </div>
-
-                <div className="rl-pass-poster">
-                  <div className="rl-pass-poster__head">
-                    <span>{slide.eyebrow}</span>
-                    <b><i />LIVE</b>
-                  </div>
-
-                  <div className="rl-pass-poster__qr">
-                    <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
-                    <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
-                    <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
-                    <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
-                    {qrSvg ? (
-                      <div className="rl-pass-poster__svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-                    ) : (
-                      <div className="rl-pass-poster__svg" />
-                    )}
-                    <span className="rl-scanline" />
-                  </div>
-
-                  <div className="rl-pass-poster__chips">
-                    <span className="rl-pass-chip">
-                      <i className="rl-token-dot" aria-hidden="true" />
-                      Rotates every 10m
-                    </span>
-                    <span className="rl-pass-chip">50m Geofence</span>
-                  </div>
-                </div>
-
-                <div className="rl-page-caption">
-                  <span>Scan with phone camera</span>
-                  <b>No app required</b>
-                </div>
-              </div>
-
-              {/* Die-Cut Punched Center Book Spine */}
-              <div className="rl-book__spine" aria-hidden="true">
-                <span className="rl-spine__cap rl-spine__cap--top" />
-                {Array.from({ length: 17 }).map((_, holeIdx) => (
-                  <span className="rl-spine__hole" key={holeIdx} />
-                ))}
-                <span className="rl-spine__cap rl-spine__cap--bot" />
-              </div>
-
-              {/* Right Book Page: Editorial Stage Spread & Ruled Ledger */}
-              <div className="rl-book__page rl-book__page--right">
-                <div className="rl-book__top">
-                  <span className="rl-book__kicker">Stage · {slide.label}</span>
-                  <span className="rl-book__badge">{slide.badge}</span>
-                </div>
-
-                <div className="rl-book__num" key={`num-${slide.id}`}>
-                  {slide.step}
-                </div>
-
-                <div className="rl-book__headline" key={`title-${slide.id}`}>
-                  <h2>{slide.title}</h2>
-                  <p>{slide.meta}</p>
-                </div>
-
-                <div className="rl-book__ledger" key={`rows-${slide.id}`}>
-                  {slide.rows.slice(0, 3).map((row, idx) => (
-                    <div
-                      className="rl-ledger-row"
-                      key={row.name}
-                      style={{ ["--row-i" as string]: idx }}
-                    >
-                      <span className="rl-ledger-row__main">
-                        <i className={`rl-ledger-dot rl-ledger-dot--${row.tone}`} aria-hidden="true" />
-                        <b>{row.name}</b>
-                        <small>{row.time}</small>
-                      </span>
-                      <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="rl-book__actions">
-                  <a href="#demo" className="rl-pill-btn">Book a demo →</a>
-                  <a href="#how" className="rl-pill-btn rl-pill-btn--outline">How it works</a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <p className="rl-hero-sub">
-            Scanning a QR code shouldn’t be enough to count as present. Acadience confirms enrolment, device, and physical venue presence.
-          </p>
-
-          {/* Bottom pill scrubber (Ralli day-scrubber style) */}
-          <nav className="rl-scrubber" aria-label="Verification stages">
-            {STAGE_SLIDES.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`rl-scrubber__item ${activeSlide === idx ? "is-active" : ""}`}
-                onClick={() => setActiveSlide(idx)}
+              {/* Fanned background spreads peeking behind the open book */}
+              <div
+                className="rl-book__stack"
+                aria-hidden="true"
+                onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+                title="Flip to next page"
               >
-                <small>{item.step}</small>
-                <b>{item.label}</b>
-              </button>
-            ))}
-          </nav>
-        </div>
-      </section>
+                <span className="rl-book__back rl-book__back--1" />
+                <span className="rl-book__back rl-book__back--2" />
+                <span className="rl-book__back rl-book__back--3" />
+              </div>
+
+              <div className="rl-book__sheet">
+                {/* Left Book Page */}
+                <div
+                  className="rl-book__page rl-book__page--left"
+                  style={{
+                    ["--page-paper" as string]: leftBaseSlide.stubBg,
+                    ["--page-ink" as string]: leftBaseSlide.stubInk,
+                  }}
+                >
+                  {renderLeftPageContent(leftBaseSlide, true)}
+                  <span className="rl-page-cast" aria-hidden="true" />
+                </div>
+
+                {/* Die-Cut Punched Center Book Spine */}
+                <div className="rl-book__spine" aria-hidden="true">
+                  <span className="rl-spine__cap rl-spine__cap--top" />
+                  {Array.from({ length: 17 }).map((_, holeIdx) => (
+                    <span className="rl-spine__hole" key={holeIdx} />
+                  ))}
+                  <span className="rl-spine__cap rl-spine__cap--bot" />
+                </div>
+
+                {/* Right Book Page */}
+                <div
+                  className="rl-book__page rl-book__page--right"
+                  style={{
+                    ["--page-paper" as string]: rightBaseSlide.stubBg,
+                    ["--page-ink" as string]: rightBaseSlide.stubInk,
+                  }}
+                >
+                  {renderRightPageContent(rightBaseSlide, true)}
+                  <button
+                    type="button"
+                    className="rl-book__dogear"
+                    aria-label="Turn to next page"
+                    title="Turn page"
+                    onClick={() => flipToSlide(activeSlide + 1, { dir: "forward", syncScroll: true })}
+                  />
+                  <span className="rl-page-cast" aria-hidden="true" />
+                </div>
+
+                {/* 3D Two-Sided Turning Page Leaf Hinged at Center Spine */}
+                {flip && (
+                  <div
+                    key={flip.id}
+                    className={`rl-book__leaf rl-book__leaf--${flip.dir}`}
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="rl-book__leaf-face rl-book__leaf-face--front"
+                      style={{
+                        ["--leaf-paper" as string]: leafFrontSlide.stubBg,
+                        ["--leaf-ink" as string]: leafFrontSlide.stubInk,
+                      }}
+                    >
+                      {renderRightPageContent(leafFrontSlide, false)}
+                    </div>
+                    <div
+                      className="rl-book__leaf-face rl-book__leaf-face--back"
+                      style={{
+                        ["--leaf-paper" as string]: leafBackSlide.stubBg,
+                        ["--leaf-ink" as string]: leafBackSlide.stubInk,
+                      }}
+                    >
+                      {renderLeftPageContent(leafBackSlide, false)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <p className="rl-hero-sub">
+              Scroll or flip through each page — Acadience verifies live QR, venue proximity, device lock, fair review, and audit exports.
+            </p>
+
+            {/* Bottom pill scrubber */}
+            <nav className="rl-scrubber" aria-label="Verification stages">
+              {STAGE_SLIDES.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`rl-scrubber__item ${activeSlide === idx ? "is-active" : ""}`}
+                  onClick={() => flipToSlide(idx, { syncScroll: true })}
+                >
+                  <small>{item.step}</small>
+                  <b>{item.label}</b>
+                </button>
+              ))}
+            </nav>
+          </div>
+        </section>
+      </div>
 
       {/* Editorial Problem Section */}
       <section className="rl-sec rl-sec--white">
