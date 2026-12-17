@@ -900,7 +900,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Ralli-style Split Organizer CTA Row */}
+      {/*  style Split Organizer CTA Row */}
       <section id="demo" className="rl-sec rl-sec--cloud rl-cta-sec">
         <div className="rl-wrap rl-cta-row">
           <div>
