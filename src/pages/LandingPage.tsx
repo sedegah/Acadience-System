@@ -337,7 +337,13 @@ export function LandingPage() {
       return (
         <div className="rl-art-stack">
           <div className="rl-art-device rl-art-device--ok">
-            <span className="rl-art-device__ico">🔒</span>
+            <span className="rl-art-device__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="11" width="14" height="10" rx="2.5" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                <circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
             <div>
               <b>Primary Phone · #9F2A</b>
               <small>Ama Mensah · Session bound</small>
@@ -345,7 +351,12 @@ export function LandingPage() {
             <em>LOCKED</em>
           </div>
           <div className="rl-art-device rl-art-device--off">
-            <span className="rl-art-device__ico">✕</span>
+            <span className="rl-art-device__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="m6.2 6.2 11.6 11.6" />
+              </svg>
+            </span>
             <div>
               <b>2nd Account on #9F2A</b>
               <small>Shared-device proxy attempt</small>
@@ -353,7 +364,12 @@ export function LandingPage() {
             <em>BLOCKED</em>
           </div>
           <div className="rl-art-device rl-art-device--warn">
-            <span className="rl-art-device__ico">⟳</span>
+            <span className="rl-art-device__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M12 7.5V12l3 1.8" />
+              </svg>
+            </span>
             <div>
               <b>Forwarded Screenshot</b>
               <small>Previous QR token window</small>
