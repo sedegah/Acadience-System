@@ -552,39 +552,50 @@
   color: #d9c58d !important;
 }
 
-[data-theme="chalkboard"] .rl-ticket__left {
-  background: #131f19 !important;
-  border-color: rgba(242, 240, 223, 0.26) !important;
+[data-theme="chalkboard"] .rl-book__back--1 {
+  background: #293c31 !important;
+  border-color: rgba(242, 240, 223, 0.28) !important;
 }
 
-[data-theme="chalkboard"] .rl-ticket__seam {
-  background: linear-gradient(90deg, #131f19 0 49%, #22332a 51% 100%) !important;
+[data-theme="chalkboard"] .rl-book__back--2 {
+  background: #101a15 !important;
 }
 
-[data-theme="chalkboard"] .rl-notch {
-  background: #1b2a23 !important;
+[data-theme="chalkboard"] .rl-book__back--3 {
+  background: #d9c58d !important;
+  box-shadow: 5px 2px 0 #9bc8aa !important;
 }
 
-[data-theme="chalkboard"] .rl-ticket__stub {
-  background-color: #22332a !important;
+[data-theme="chalkboard"] .rl-book__sheet {
+  --book-paper: #22332a !important;
+  --book-ink: #f2f0df !important;
+  --hole-rim: rgba(242, 240, 223, 0.32) !important;
+  --hole-rim-soft: rgba(8, 14, 11, 0.4) !important;
+  --book-gutter: rgba(6, 12, 9, 0.32) !important;
+  --book-rule: rgba(242, 240, 223, 0.22) !important;
+}
+
+[data-theme="chalkboard"] .rl-pass-poster {
+  background: #142019 !important;
+  border-color: rgba(242, 240, 223, 0.24) !important;
+}
+
+[data-theme="chalkboard"] .rl-pass-chip {
+  background: rgba(242, 240, 223, 0.08) !important;
+  border-color: rgba(242, 240, 223, 0.2) !important;
   color: #f2f0df !important;
-  border-color: rgba(242, 240, 223, 0.26) !important;
 }
 
-[data-theme="chalkboard"] .rl-stub__badge {
+[data-theme="chalkboard"] .rl-book__badge {
   background: rgba(217, 197, 141, 0.16) !important;
   color: #f0dfa8 !important;
   border: 1px solid rgba(217, 197, 141, 0.35);
 }
 
-[data-theme="chalkboard"] .rl-stub__row {
-  background: #192820 !important;
-  border-color: rgba(242, 240, 223, 0.22) !important;
-  color: #f2f0df !important;
-}
-
-[data-theme="chalkboard"] .rl-stub__row small {
-  color: #b9c6b7 !important;
+[data-theme="chalkboard"] .rl-book__num,
+[data-theme="chalkboard"] .rl-book__headline h2 {
+  font-family: var(--font-display) !important;
+  color: #f7f3df !important;
 }
 
 [data-theme="chalkboard"] .rl-tag--ok,
@@ -683,10 +694,4 @@
 [data-theme="chalkboard"] .rl-footer {
   background: #17251e !important;
   border-top-color: rgba(242, 240, 223, 0.22) !important;
-}
-
-@media (max-width: 720px) {
-  [data-theme="chalkboard"] .rl-ticket__seam {
-    background: linear-gradient(180deg, #131f19 0 49%, #22332a 51% 100%) !important;
-  }
 }

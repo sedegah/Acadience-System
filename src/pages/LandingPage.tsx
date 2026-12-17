@@ -331,6 +331,7 @@ export function LandingPage() {
           backgroundColor: slide.bg,
           ["--stage-bg" as string]: slide.bg,
           ["--stub-bg" as string]: slide.stubBg,
+          ["--stub-ink" as string]: slide.stubInk,
         }}
       >
         <header className="rl-header">
@@ -352,71 +353,112 @@ export function LandingPage() {
             Attendance,<br />intelligently verified.
           </h1>
 
-          {/* Two-part perforated verification pass */}
-          <div className="rl-ticket" role="region" aria-label="Live attendance pass preview">
-            <div className="rl-ticket__left">
-              <div className="rl-ticket__left-head">
-                <span>{slide.eyebrow}</span>
-                <b><i />LIVE</b>
-              </div>
-
-              <div className="rl-ticket__qr-stage">
-                <div className="rl-ticket__qr">
-                  <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
-                  <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
-                  <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
-                  <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
-                  {qrSvg ? <div className="rl-ticket__qr-svg" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="rl-ticket__qr-svg" />}
-                  <span className="rl-scanline" />
-                </div>
-                <div className="rl-ticket__token">
-                  <i className="rl-token-dot" aria-hidden="true" />
-                  <span>Rotating token · Refreshes every 10m</span>
-                </div>
-              </div>
-
-              <div className="rl-ticket__left-foot">
-                <span>Scan with phone camera</span>
-                <b>No app required</b>
-              </div>
+          {/* Tactile spiral-punched open field book with fanned stacked pages */}
+          <div
+            className={`rl-book ${activeSlide % 2 === 1 ? "is-alt" : ""}`}
+            role="region"
+            aria-label="Interactive attendance verification book"
+          >
+            {/* Fanned background spreads peeking behind the open book */}
+            <div
+              className="rl-book__stack"
+              aria-hidden="true"
+              onClick={() => setActiveSlide((current) => (current + 1) % STAGE_SLIDES.length)}
+              title="Flip to next verification stage"
+            >
+              <span className="rl-book__back rl-book__back--1" />
+              <span className="rl-book__back rl-book__back--2" />
+              <span className="rl-book__back rl-book__back--3" />
             </div>
 
-            <div className="rl-ticket__seam" aria-hidden="true">
-              <span className="rl-notch rl-notch--top" />
-              <span className="rl-perfs" />
-              <span className="rl-notch rl-notch--bot" />
-            </div>
-
-            <div className="rl-ticket__stub" style={{ backgroundColor: slide.stubBg, color: slide.stubInk }}>
-              <div className="rl-stub__top">
-                <div className="rl-stub__num">
-                  <small>STEP</small>
-                  <b>{slide.step}</b>
+            <div className="rl-book__sheet">
+              {/* Left Book Page: Framed Live Verification Pass Artifact */}
+              <div className="rl-book__page rl-book__page--left">
+                <div className="rl-page-folio">
+                  <span>FIELD PASS · ARTIFACT</span>
+                  <b>P. {slide.step} / 05</b>
                 </div>
-                <span className="rl-stub__badge">{slide.badge}</span>
-              </div>
 
-              <div className="rl-stub__title" key={`title-${slide.id}`}>
-                <h2>{slide.title}</h2>
-                <p>{slide.meta}</p>
-              </div>
-
-              <div className="rl-stub__rows" key={`rows-${slide.id}`}>
-                {slide.rows.map((row, idx) => (
-                  <div
-                    className="rl-stub__row"
-                    key={row.name}
-                    style={{ ["--row-i" as string]: idx }}
-                  >
-                    <span><b>{row.name}</b> <small>{row.time}</small></span>
-                    <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
+                <div className="rl-pass-poster">
+                  <div className="rl-pass-poster__head">
+                    <span>{slide.eyebrow}</span>
+                    <b><i />LIVE</b>
                   </div>
-                ))}
+
+                  <div className="rl-pass-poster__qr">
+                    <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
+                    <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
+                    <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
+                    <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
+                    {qrSvg ? (
+                      <div className="rl-pass-poster__svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                    ) : (
+                      <div className="rl-pass-poster__svg" />
+                    )}
+                    <span className="rl-scanline" />
+                  </div>
+
+                  <div className="rl-pass-poster__chips">
+                    <span className="rl-pass-chip">
+                      <i className="rl-token-dot" aria-hidden="true" />
+                      Rotates every 10m
+                    </span>
+                    <span className="rl-pass-chip">50m Geofence</span>
+                  </div>
+                </div>
+
+                <div className="rl-page-caption">
+                  <span>Scan with phone camera</span>
+                  <b>No app required</b>
+                </div>
               </div>
 
-              <div className="rl-stub__actions">
-                <a href="#demo" className="rl-pill-btn">Book a demo →</a>
-                <a href="#how" className="rl-pill-btn rl-pill-btn--outline">How it works</a>
+              {/* Die-Cut Punched Center Book Spine */}
+              <div className="rl-book__spine" aria-hidden="true">
+                <span className="rl-spine__cap rl-spine__cap--top" />
+                {Array.from({ length: 17 }).map((_, holeIdx) => (
+                  <span className="rl-spine__hole" key={holeIdx} />
+                ))}
+                <span className="rl-spine__cap rl-spine__cap--bot" />
+              </div>
+
+              {/* Right Book Page: Editorial Stage Spread & Ruled Ledger */}
+              <div className="rl-book__page rl-book__page--right">
+                <div className="rl-book__top">
+                  <span className="rl-book__kicker">Stage · {slide.label}</span>
+                  <span className="rl-book__badge">{slide.badge}</span>
+                </div>
+
+                <div className="rl-book__num" key={`num-${slide.id}`}>
+                  {slide.step}
+                </div>
+
+                <div className="rl-book__headline" key={`title-${slide.id}`}>
+                  <h2>{slide.title}</h2>
+                  <p>{slide.meta}</p>
+                </div>
+
+                <div className="rl-book__ledger" key={`rows-${slide.id}`}>
+                  {slide.rows.slice(0, 3).map((row, idx) => (
+                    <div
+                      className="rl-ledger-row"
+                      key={row.name}
+                      style={{ ["--row-i" as string]: idx }}
+                    >
+                      <span className="rl-ledger-row__main">
+                        <i className={`rl-ledger-dot rl-ledger-dot--${row.tone}`} aria-hidden="true" />
+                        <b>{row.name}</b>
+                        <small>{row.time}</small>
+                      </span>
+                      <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rl-book__actions">
+                  <a href="#demo" className="rl-pill-btn">Book a demo →</a>
+                  <a href="#how" className="rl-pill-btn rl-pill-btn--outline">How it works</a>
+                </div>
               </div>
             </div>
           </div>
