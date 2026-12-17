@@ -337,10 +337,22 @@ export function LandingPage() {
                 <span>{slide.eyebrow}</span>
                 <b><i />LIVE</b>
               </div>
-              <div className="rl-ticket__qr">
-                {qrSvg ? <div className="rl-ticket__qr-svg" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="rl-ticket__qr-svg" />}
-                <span className="rl-scanline" />
+
+              <div className="rl-ticket__qr-stage">
+                <div className="rl-ticket__qr">
+                  <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
+                  <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
+                  <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
+                  <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
+                  {qrSvg ? <div className="rl-ticket__qr-svg" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="rl-ticket__qr-svg" />}
+                  <span className="rl-scanline" />
+                </div>
+                <div className="rl-ticket__token">
+                  <i className="rl-token-dot" aria-hidden="true" />
+                  <span>Rotating token · Refreshes every 10m</span>
+                </div>
               </div>
+
               <div className="rl-ticket__left-foot">
                 <span>Scan with phone camera</span>
                 <b>No app required</b>
