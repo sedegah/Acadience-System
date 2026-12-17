@@ -1331,7 +1331,7 @@
   letter-spacing: 0.08em;
 }
 
-.rl-stage.is-dark .rl-book__badge {
+.is-dark-page .rl-book__badge {
   background: rgba(143, 176, 217, 0.18);
   color: var(--rl-sky);
 }
@@ -1415,9 +1415,14 @@
 .rl-tag--warn { background: #fef3dc; color: #8a5300; }
 .rl-tag--off { background: #fbe4e1; color: #9b2c22; }
 
-.rl-stage.is-dark .rl-tag--ok { background: rgba(77, 127, 232, 0.22); color: #b7d1ff; }
-.rl-stage.is-dark .rl-tag--warn { background: rgba(217, 137, 11, 0.22); color: #ffd58a; }
-.rl-stage.is-dark .rl-tag--off { background: rgba(196, 69, 58, 0.24); color: #ffb5ae; }
+.is-dark-page .rl-book__ledger,
+.is-dark-page .rl-ledger-row {
+  border-color: rgba(143, 176, 217, 0.2);
+}
+
+.is-dark-page .rl-tag--ok { background: rgba(77, 127, 232, 0.22); color: #b7d1ff; }
+.is-dark-page .rl-tag--warn { background: rgba(217, 137, 11, 0.22); color: #ffd58a; }
+.is-dark-page .rl-tag--off { background: rgba(196, 69, 58, 0.24); color: #ffb5ae; }
 
 .rl-book__actions {
   display: flex;
@@ -1432,7 +1437,7 @@
   font-size: 13.5px;
 }
 
-.rl-stage.is-dark .rl-book__actions .rl-pill-btn:not(.rl-pill-btn--outline) {
+.is-dark-page .rl-book__actions .rl-pill-btn:not(.rl-pill-btn--outline) {
   background: var(--rl-blue-bright);
   border-color: var(--rl-blue-bright);
   color: #ffffff;
@@ -1958,7 +1963,7 @@
   .rl-span-2, .rl-span-4, .rl-span-6 { grid-column: span 1; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .rl-wrap,
   .rl-header,
   .rl-stage__body {

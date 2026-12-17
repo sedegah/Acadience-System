@@ -325,10 +325,11 @@ export function LandingPage() {
   };
 
   const slide = STAGE_SLIDES[activeSlide];
+  const isDesktopBook = typeof window === "undefined" || window.innerWidth > 760;
   const leftBaseSlide =
-    flip && flip.dir === "forward" ? STAGE_SLIDES[flip.from] : slide;
+    flip && isDesktopBook && flip.dir === "forward" ? STAGE_SLIDES[flip.from] : slide;
   const rightBaseSlide =
-    flip && flip.dir === "backward" ? STAGE_SLIDES[flip.from] : slide;
+    flip && isDesktopBook && flip.dir === "backward" ? STAGE_SLIDES[flip.from] : slide;
   const leafFrontSlide = flip
     ? STAGE_SLIDES[flip.dir === "forward" ? flip.from : flip.to]
     : slide;
@@ -667,7 +668,7 @@ export function LandingPage() {
               <div className="rl-book__sheet">
                 {/* Left Book Page */}
                 <div
-                  className="rl-book__page rl-book__page--left"
+                  className={`rl-book__page rl-book__page--left ${leftBaseSlide.dark ? "is-dark-page" : ""}`}
                   style={{
                     ["--page-paper" as string]: leftBaseSlide.stubBg,
                     ["--page-ink" as string]: leftBaseSlide.stubInk,
@@ -688,7 +689,7 @@ export function LandingPage() {
 
                 {/* Right Book Page */}
                 <div
-                  className="rl-book__page rl-book__page--right"
+                  className={`rl-book__page rl-book__page--right ${rightBaseSlide.dark ? "is-dark-page" : ""}`}
                   style={{
                     ["--page-paper" as string]: rightBaseSlide.stubBg,
                     ["--page-ink" as string]: rightBaseSlide.stubInk,
@@ -706,14 +707,14 @@ export function LandingPage() {
                 </div>
 
                 {/* 3D Two-Sided Turning Page Leaf Hinged at Center Spine */}
-                {flip && (
+                {flip && isDesktopBook && (
                   <div
                     key={flip.id}
                     className={`rl-book__leaf rl-book__leaf--${flip.dir}`}
                     aria-hidden="true"
                   >
                     <div
-                      className="rl-book__leaf-face rl-book__leaf-face--front"
+                      className={`rl-book__leaf-face rl-book__leaf-face--front ${leafFrontSlide.dark ? "is-dark-page" : ""}`}
                       style={{
                         ["--leaf-paper" as string]: leafFrontSlide.stubBg,
                         ["--leaf-ink" as string]: leafFrontSlide.stubInk,
@@ -722,7 +723,7 @@ export function LandingPage() {
                       {renderRightPageContent(leafFrontSlide, false)}
                     </div>
                     <div
-                      className="rl-book__leaf-face rl-book__leaf-face--back"
+                      className={`rl-book__leaf-face rl-book__leaf-face--back ${leafBackSlide.dark ? "is-dark-page" : ""}`}
                       style={{
                         ["--leaf-paper" as string]: leafBackSlide.stubBg,
                         ["--leaf-ink" as string]: leafBackSlide.stubInk,
