@@ -25,9 +25,9 @@ const STAGE_SLIDES: StageSlide[] = [
     id: "live",
     step: "01",
     label: "Live QR",
-    bg: "#8fb0d6",
-    stubBg: "#f0f0ee",
-    stubInk: "#0b0b0c",
+    bg: "#eaf1ff",
+    stubBg: "#ffffff",
+    stubInk: "#0e1b2e",
     eyebrow: "DCIT 307 · LECTURE HALL A",
     title: "Software Engineering",
     meta: "Rotating QR · 50 m geofence",
@@ -43,9 +43,9 @@ const STAGE_SLIDES: StageSlide[] = [
     id: "geo",
     step: "02",
     label: "Geofence",
-    bg: "#cfe0d3",
-    stubBg: "#4be584",
-    stubInk: "#05130b",
+    bg: "#e6f5f2",
+    stubBg: "#f5f8ff",
+    stubInk: "#0e1b2e",
     eyebrow: "VENUE BOUNDARY · 6 M INSIDE",
     title: "Physical Presence",
     meta: "Coordinates checked at scan time",
@@ -61,9 +61,9 @@ const STAGE_SLIDES: StageSlide[] = [
     id: "device",
     step: "03",
     label: "1-Device",
-    bg: "#f2e7cf",
-    stubBg: "#fff04a",
-    stubInk: "#0b0b0c",
+    bg: "#f6f5fa",
+    stubBg: "#ffffff",
+    stubInk: "#0e1b2e",
     eyebrow: "ANTI-PROXY LOCK",
     title: "One Student. One Device.",
     meta: "Shared phones blocked automatically",
@@ -79,9 +79,9 @@ const STAGE_SLIDES: StageSlide[] = [
     id: "review",
     step: "04",
     label: "Review",
-    bg: "#d8e9f5",
-    stubBg: "#e6f2f9",
-    stubInk: "#133a54",
+    bg: "#eef4fc",
+    stubBg: "#f5f8ff",
+    stubInk: "#0e1b2e",
     eyebrow: "HUMAN-IN-THE-LOOP",
     title: "Fair to Every Student",
     meta: "Uncertain GPS is flagged, not failed",
@@ -97,10 +97,10 @@ const STAGE_SLIDES: StageSlide[] = [
     id: "reports",
     step: "05",
     label: "Reports",
-    bg: "#152338",
+    bg: "#0e1b2e",
     dark: true,
-    stubBg: "#ffffff",
-    stubInk: "#0b0b0c",
+    stubBg: "#1c3358",
+    stubInk: "#f5f8ff",
     eyebrow: "ONE-CLICK EXPORTS",
     title: "Audit-Ready Records",
     meta: "PDF, Excel & CSV in seconds",
@@ -138,8 +138,8 @@ const roles = [
     kicker: "PHONE CHECK-IN",
     title: "Fast, clear, fair.",
     desc: "Scan in seconds with no app download required and see your live standing in every course.",
-    bg: "#e4f76b",
-    ink: "#0b0b0c",
+    bg: "#2f5fc4",
+    ink: "#ffffff",
     items: ["Scan and you’re done", "Live percentage per course", "Alerts before you slip"],
   },
   {
@@ -147,7 +147,7 @@ const roles = [
     kicker: "LIVE WORKSPACE",
     title: "Less admin, more teaching.",
     desc: "Open a session in seconds, watch verified check-ins arrive, and review flagged edge cases.",
-    bg: "#1f4fff",
+    bg: "#1c3358",
     ink: "#ffffff",
     items: ["Start a session in seconds", "Review flagged check-ins", "Export PDF, CSV & Excel"],
   },
@@ -156,7 +156,7 @@ const roles = [
     kicker: "INSTITUTION CONTROL",
     title: "One view of campus.",
     desc: "Manage departments, venues, attendance policies, and audit trails across every faculty.",
-    bg: "#0b0b0c",
+    bg: "#0e1b2e",
     ink: "#ffffff",
     items: ["Departments, venues & policies", "Multi-university ready", "Complete audit trail"],
   },
@@ -303,7 +303,14 @@ export function LandingPage() {
       </div>
 
       {/* Color-shifting sticky-feel Hero Stage */}
-      <section className={`rl-stage ${slide.dark ? "is-dark" : ""}`} style={{ backgroundColor: slide.bg }}>
+      <section
+        className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
+        style={{
+          backgroundColor: slide.bg,
+          ["--stage-bg" as string]: slide.bg,
+          ["--stub-bg" as string]: slide.stubBg,
+        }}
+      >
         <header className="rl-header">
           <Link to="/" className="rl-wordmark" onClick={handleLogoClick} title="Acadience home">
             <BrandMark size={28} variant={slide.dark ? "light" : "dark"} />
