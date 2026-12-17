@@ -666,17 +666,17 @@ export function LandingPage() {
                       <defs>
                         <mask id="rl-book-spine-v">
                           <rect width="100%" height="100%" fill="#ffffff" />
-                          <circle cx="50%" cy="0" r="14" fill="#000000" />
-                          {Array.from({ length: 17 }).map((_, holeIdx) => (
+                          <circle cx="50%" cy="0" r="13" fill="#000000" />
+                          {Array.from({ length: 15 }).map((_, holeIdx) => (
                             <circle
                               key={holeIdx}
                               cx="50%"
-                              cy={`${8.5 + holeIdx * (83 / 16)}%`}
-                              r="4.5"
+                              cy={`${10 + holeIdx * (80 / 14)}%`}
+                              r="4.3"
                               fill="#000000"
                             />
                           ))}
-                          <circle cx="50%" cy="100%" r="14" fill="#000000" />
+                          <circle cx="50%" cy="100%" r="13" fill="#000000" />
                         </mask>
                       </defs>
                       <rect
@@ -738,10 +738,6 @@ export function LandingPage() {
                 )}
               </div>
             </div>
-
-            <p className="rl-hero-sub">
-              Flip through each page — Acadience verifies live QR, venue proximity, device lock, fair review, and audit exports.
-            </p>
 
             {/* Bottom pill scrubber */}
             <nav className="rl-scrubber" aria-label="Verification stages">
