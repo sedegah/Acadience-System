@@ -28,12 +28,12 @@
 .rl-bar {
   position: relative;
   z-index: 45;
-  min-height: 36px;
-  padding: 5px 18px;
+  min-height: 46px;
+  padding: 9px 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
   background:
     repeating-linear-gradient(
@@ -46,7 +46,7 @@
     var(--rl-ink);
   border-bottom: 1px solid rgba(143, 176, 217, 0.22);
   color: #f5f8ff;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-align: center;
@@ -56,13 +56,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 12px;
+  padding: 5px 14px;
   border: 1px solid rgba(143, 176, 217, 0.35);
   border-radius: 999px;
   background: var(--rl-blue);
   color: #ffffff;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.16s ease, background 0.16s ease;
@@ -260,13 +260,12 @@
 /* 3. Header & Wordmark */
 .rl-header {
   width: min(1240px, calc(100% - 48px));
-  height: clamp(50px, 6.8vh, 72px);
+  height: 88px;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  flex: none;
 }
 
 .rl-wordmark {
@@ -369,23 +368,13 @@
   border-color: currentColor;
 }
 
-/* 4. Dynamic Color-Shifting Hero Stage (Full Single-Screen Fit on Desktop) */
+/* 4. Dynamic Color-Shifting Hero Stage */
 .rl-stage {
   --stage-bg: #eaf1ff;
   --stub-bg: #ffffff;
   color: var(--rl-ink);
   transition: background-color 0.55s ease, color 0.35s ease;
-  padding-bottom: 40px;
-}
-
-@media (min-width: 761px) {
-  .rl-stage {
-    min-height: calc(100svh - 36px);
-    padding-bottom: clamp(12px, 2vh, 24px);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
+  padding-bottom: 72px;
 }
 
 .rl-stage.is-dark {
@@ -400,22 +389,20 @@
 
 .rl-stage__body {
   width: min(1120px, calc(100% - 48px));
-  flex: 1;
-  margin: 0 auto;
+  margin: 28px auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.8vh, 20px);
+  gap: 32px;
 }
 
 .rl-hero-title {
   margin: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: clamp(34px, min(5.5vw, 7.6vh), 76px);
+  font-size: clamp(44px, 7.2vw, 96px);
   font-weight: 700;
-  line-height: 0.93;
+  line-height: 0.94;
   letter-spacing: -0.05em;
   user-select: none;
 }
@@ -424,8 +411,8 @@
 .rl-book {
   position: relative;
   z-index: 2;
-  width: min(810px, 100%);
-  margin-top: clamp(4px, 1vh, 10px);
+  width: min(860px, 100%);
+  margin-top: 12px;
 }
 
 .rl-book__stack {
@@ -438,7 +425,7 @@
 .rl-book__back {
   position: absolute;
   inset: 0;
-  border-radius: 24px;
+  border-radius: 26px;
   transition:
     transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.45s ease,
@@ -448,38 +435,38 @@
 .rl-book__back--1 {
   background: #cfe0fa;
   border: 1px solid rgba(47, 95, 196, 0.2);
-  transform: translate(-8px, -12px) rotate(-2.1deg) scale(0.964);
+  transform: translate(-10px, -17px) rotate(-2.3deg) scale(0.962);
 }
 
 .rl-book__back--2 {
   background: var(--rl-ink);
-  transform: translate(-3px, -7px) rotate(-0.95deg) scale(0.986);
+  transform: translate(-4px, -9px) rotate(-1.05deg) scale(0.985);
 }
 
 .rl-book__back--3 {
   background: var(--rl-blue);
   box-shadow: 5px 2px 0 var(--rl-mint);
-  transform: translate(10px, -2px) rotate(1.75deg) scale(0.99);
+  transform: translate(11px, -3px) rotate(1.9deg) scale(0.99);
 }
 
 .rl-book.is-alt .rl-book__back--1 {
-  transform: translate(-5px, -11px) rotate(-1.5deg) scale(0.966);
+  transform: translate(-6px, -15px) rotate(-1.6deg) scale(0.965);
 }
 
 .rl-book.is-alt .rl-book__back--2 {
-  transform: translate(-6px, -8px) rotate(-1.65deg) scale(0.986);
+  transform: translate(-7px, -10px) rotate(-1.8deg) scale(0.985);
 }
 
 .rl-book.is-alt .rl-book__back--3 {
-  transform: translate(12px, -4px) rotate(2.3deg) scale(0.99);
+  transform: translate(13px, -5px) rotate(2.5deg) scale(0.99);
 }
 
 .rl-book:hover .rl-book__back--1 {
-  transform: translate(-11px, -15px) rotate(-2.6deg) scale(0.966);
+  transform: translate(-13px, -21px) rotate(-2.8deg) scale(0.965);
 }
 
 .rl-book:hover .rl-book__back--3 {
-  transform: translate(14px, -4px) rotate(2.3deg) scale(0.992);
+  transform: translate(15px, -5px) rotate(2.5deg) scale(0.992);
 }
 
 .rl-stage.is-dark .rl-book__back--1 {
@@ -506,11 +493,11 @@
 }
 
 .rl-book__base {
-  min-height: clamp(336px, 49vh, 424px);
+  min-height: 462px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
   filter:
-    drop-shadow(0 24px 42px rgba(14, 27, 46, 0.15))
+    drop-shadow(0 26px 46px rgba(14, 27, 46, 0.16))
     drop-shadow(0 2px 6px rgba(14, 27, 46, 0.06));
 }
 
@@ -524,17 +511,17 @@
 }
 
 .rl-book__page--left {
-  padding: clamp(14px, 2vh, 20px) 12px clamp(14px, 2vh, 20px) 22px;
+  padding: 20px 14px 20px 24px;
   margin-right: -1px;
-  border-radius: 24px 0 0 24px;
-  gap: clamp(8px, 1.2vh, 12px);
+  border-radius: 26px 0 0 26px;
+  gap: 14px;
 }
 
 .rl-book__page--right {
-  padding: clamp(16px, 2.2vh, 22px) 24px clamp(16px, 2.2vh, 22px) 12px;
+  padding: 24px 28px 24px 14px;
   margin-left: -1px;
-  border-radius: 0 24px 24px 0;
-  gap: clamp(8px, 1.2vh, 12px);
+  border-radius: 0 26px 26px 0;
+  gap: 14px;
 }
 
 /* Smooth 3D Two-Sided Turning Page Leaf (GPU Anti-Aliased, Zero Spine Overlap) */
@@ -604,10 +591,10 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(50% + 17px);
-  width: calc(50% - 17px);
+  left: calc(50% + 18px);
+  width: calc(50% - 18px);
   z-index: 8;
-  transform-origin: -17px 50%;
+  transform-origin: -18px 50%;
   transform-style: preserve-3d;
   pointer-events: none;
   will-change: transform;
@@ -627,7 +614,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(8px, 1.2vh, 12px);
+  gap: 14px;
   background-color: var(--book-paper);
   color: var(--book-ink);
   backface-visibility: hidden;
@@ -645,8 +632,8 @@
 }
 
 .rl-book__leaf-face--front {
-  padding: clamp(16px, 2.2vh, 22px) 24px clamp(16px, 2.2vh, 22px) 12px;
-  border-radius: 0 24px 24px 0;
+  padding: 24px 28px 24px 14px;
+  border-radius: 0 26px 26px 0;
 }
 
 .rl-book__leaf-face--front::after {
@@ -660,8 +647,8 @@
 
 .rl-book__leaf-face--back {
   transform: rotateY(180deg);
-  padding: clamp(14px, 2vh, 20px) 12px clamp(14px, 2vh, 20px) 22px;
-  border-radius: 24px 0 0 24px;
+  padding: 20px 14px 20px 24px;
+  border-radius: 26px 0 0 26px;
 }
 
 .rl-book__leaf-face--back::after {
@@ -775,9 +762,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(8px, 1.2vh, 12px);
-  padding: clamp(12px, 1.8vh, 16px);
-  border-radius: 16px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
   color: #ffffff;
   border: 1px solid rgba(143, 176, 217, 0.18);
   background:
@@ -820,11 +807,11 @@
 
 .rl-pass-poster__qr {
   position: relative;
-  width: clamp(130px, 19.5vh, 168px);
+  width: 184px;
   max-width: 100%;
   margin: 0 auto;
-  padding: clamp(9px, 1.3vh, 11px);
-  border-radius: 14px;
+  padding: 12px;
+  border-radius: 15px;
   background: #ffffff;
   box-shadow:
     0 14px 30px rgba(4, 10, 22, 0.42),
@@ -889,7 +876,7 @@
 .rl-book__spine {
   position: relative;
   z-index: 2;
-  width: 34px;
+  width: 36px;
   line-height: 0;
 }
 
@@ -915,8 +902,8 @@
 
 .rl-art-radar {
   position: relative;
-  width: clamp(134px, 20vh, 168px);
-  height: clamp(134px, 20vh, 168px);
+  width: 184px;
+  height: 184px;
   margin: 0 auto;
   border-radius: 999px;
   display: flex;
@@ -1005,9 +992,9 @@
 .rl-art-device {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border-radius: 11px;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(143, 176, 217, 0.18);
   text-align: left;
@@ -1024,28 +1011,9 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(143, 176, 217, 0.2);
-  color: #dce8fb;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12px;
   flex: none;
-}
-
-.rl-art-device--ok .rl-art-device__ico {
-  background: rgba(24, 201, 160, 0.18);
-  border-color: rgba(24, 201, 160, 0.36);
-  color: #7ef5d8;
-}
-
-.rl-art-device--off .rl-art-device__ico {
-  background: rgba(196, 69, 58, 0.24);
-  border-color: rgba(196, 69, 58, 0.4);
-  color: #ffb8b1;
-}
-
-.rl-art-device--warn .rl-art-device__ico {
-  background: rgba(217, 137, 11, 0.22);
-  border-color: rgba(217, 137, 11, 0.38);
-  color: #ffd996;
 }
 
 .rl-art-device b {
@@ -1250,26 +1218,26 @@
 
 .rl-book__num {
   font-family: var(--font-display);
-  font-size: clamp(46px, 6.8vh, 74px);
+  font-size: clamp(64px, 6.8vw, 86px);
   font-weight: 800;
   line-height: 0.85;
   letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
-  margin: -2px 0 0;
+  margin: -2px 0 2px;
 }
 
 .rl-book__headline h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(20px, min(2.3vw, 3.2vh), 28px);
+  font-size: clamp(24px, 2.5vw, 30px);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.035em;
 }
 
 .rl-book__headline p {
-  margin: 3px 0 0;
-  font-size: 13px;
+  margin: 5px 0 0;
+  font-size: 13.5px;
   opacity: 0.72;
 }
 
@@ -1284,9 +1252,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: clamp(6px, 0.95vh, 9px) 2px;
+  padding: 10px 2px;
   border-bottom: 1px solid var(--book-rule);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .rl-ledger-row__main {
@@ -1344,9 +1312,9 @@
 }
 
 .rl-book__actions .rl-pill-btn {
-  height: clamp(36px, 5vh, 40px);
-  padding: 0 18px;
-  font-size: 13px;
+  height: 42px;
+  padding: 0 20px;
+  font-size: 13.5px;
 }
 
 .is-dark-page .rl-book__actions .rl-pill-btn:not(.rl-pill-btn--outline) {
@@ -1366,13 +1334,13 @@
 
 /* Bottom Stage Scrubber */
 .rl-scrubber {
-  margin-top: 2px;
+  margin-top: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.76);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
   border: 1px solid var(--rl-line);
   backdrop-filter: blur(8px);
   max-width: 100%;
@@ -1388,9 +1356,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  min-width: 80px;
-  padding: clamp(6px, 0.9vh, 8px) 15px;
+  gap: 2px;
+  min-width: 84px;
+  padding: 9px 16px;
   border: 0;
   border-radius: 14px;
   background: transparent;
