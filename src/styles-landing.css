@@ -1,7 +1,20 @@
-/* Wild OS–inspired Atmospheric Editorial OS Showcase for Acadience */
+/* Wild OS–inspired Atmospheric Editorial OS Showcase for Acadience
+   Strictly isolated from workspace themes (chalkboard / whiteboard). */
+
+html:has(.wo-pg),
+body:has(.wo-pg) {
+  background-color: #07080a !important;
+  background-image: none !important;
+  font-family: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+}
+
+body:has(.wo-pg)::before,
+body:has(.wo-pg)::after {
+  display: none !important;
+}
 
 .wo-pg {
-  --wo-font: "Albert Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --wo-font: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --wo-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --wo-obsidian: #07080a;
   --wo-ink-lt: #14161b;
@@ -1721,13 +1734,131 @@
 }
 
 /* ==========================================================================
+   9B. ABOUT PAGE SUBPAGE COMPONENTS (.wo-about-hero, .wo-spec, .wo-roles-grid)
+   ========================================================================== */
+.wo-about-hero {
+  padding-top: 72px;
+}
+
+.wo-spec {
+  background: #171920;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 34px 90px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  text-shadow: none;
+}
+
+.wo-spec__head {
+  padding: 26px 34px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.wo-spec__head h3 {
+  margin: 0;
+  font-family: var(--wo-font);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.wo-spec__row {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) 1fr minmax(0, 15em);
+  gap: 24px;
+  align-items: baseline;
+  padding: 18px 34px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 16.5px;
+}
+
+.wo-spec__row:last-child {
+  border-bottom: 0;
+}
+
+.wo-spec__row b {
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.wo-spec__row span {
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.5;
+}
+
+.wo-spec__row em {
+  font-style: normal;
+  color: var(--wo-peri);
+  font-size: 15px;
+  text-align: right;
+}
+
+.wo-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.wo-role-win {
+  border-radius: 13px;
+  background: #ffffff;
+  color: #14161b;
+  overflow: hidden;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px rgba(20, 22, 27, 0.08),
+    0 30px 80px rgba(10, 18, 28, 0.2),
+    0 6px 18px rgba(10, 18, 28, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+.wo-role-win__body {
+  padding: 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wo-role-win__body h3 {
+  margin: 0;
+  font-family: var(--wo-font);
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #14161b;
+}
+
+.wo-role-win__body p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #4b5262;
+  flex: 1;
+}
+
+.wo-role-win__body small {
+  padding-top: 12px;
+  border-top: 1px solid rgba(20, 22, 27, 0.08);
+  font-size: 12.5px;
+  color: var(--wo-cobalt);
+  font-weight: 500;
+}
+
+/* ==========================================================================
    10. SCROLL-TRIGGERED STAGGERED REVEALS & REDUCED MOTION
    ========================================================================== */
 .wo-pg.has-rv .wo-say,
 .wo-pg.has-rv .wo-stage .wo-win,
 .wo-pg.has-rv .wo-ph,
 .wo-pg.has-rv .wo-tblw,
-.wo-pg.has-rv .wo-faq {
+.wo-pg.has-rv .wo-faq,
+.wo-pg.has-rv .wo-spec,
+.wo-pg.has-rv .wo-role-win {
   opacity: 0;
   transform: translateY(32px);
   transition:
@@ -1739,18 +1870,22 @@
 .wo-pg.has-rv .wo-stage .wo-win.is-in,
 .wo-pg.has-rv .wo-ph.is-in,
 .wo-pg.has-rv .wo-tblw.is-in,
-.wo-pg.has-rv .wo-faq.is-in {
+.wo-pg.has-rv .wo-faq.is-in,
+.wo-pg.has-rv .wo-spec.is-in,
+.wo-pg.has-rv .wo-role-win.is-in {
   opacity: 1;
   transform: none;
 }
 
 .wo-pg.has-rv .wo-stage .wo-win:nth-child(2),
-.wo-pg.has-rv .wo-ph:nth-child(2) {
+.wo-pg.has-rv .wo-ph:nth-child(2),
+.wo-pg.has-rv .wo-role-win:nth-child(2) {
   transition-delay: 0.12s;
 }
 
 .wo-pg.has-rv .wo-stage .wo-win:nth-child(3),
-.wo-pg.has-rv .wo-ph:nth-child(3) {
+.wo-pg.has-rv .wo-ph:nth-child(3),
+.wo-pg.has-rv .wo-role-win:nth-child(3) {
   transition-delay: 0.24s;
 }
 
@@ -1870,6 +2005,20 @@
   .wo-phones {
     justify-content: center;
     gap: 10px;
+  }
+  .wo-spec__head {
+    padding: 20px 22px 18px;
+  }
+  .wo-spec__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 16px 22px;
+  }
+  .wo-spec__row em {
+    text-align: left;
+  }
+  .wo-roles-grid {
+    grid-template-columns: 1fr;
   }
   .wo-ph {
     width: 32%;
