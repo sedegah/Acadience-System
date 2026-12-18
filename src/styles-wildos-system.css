@@ -3,8 +3,8 @@
    atmospheric Dawn auth canvas, and crisp 8px–12px control geometry. */
 
 :root {
-  --font-sans: "Albert Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Albert Sans", "Inter", system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --radius: 12px;
   --radius-sm: 8px;
 }
