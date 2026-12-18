@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import "../styles-landing.css";
 
 const PRINCIPLES = [
   [
@@ -48,8 +47,6 @@ const ROLES = [
 ];
 
 export function AboutPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   useEffect(() => {
     const prevTheme = document.documentElement.dataset.theme;
     const prevScheme = document.documentElement.style.colorScheme;
@@ -132,30 +129,13 @@ export function AboutPage() {
               <span>Acadience</span>
             </Link>
 
-            <nav className={`wo-nav ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
-              <Link to="/" onClick={() => setMenuOpen(false)}>Overview</Link>
-              <a href="#principles" onClick={() => setMenuOpen(false)}>Principles</a>
-              <a href="#workspaces" onClick={() => setMenuOpen(false)}>Workspaces</a>
-              <Link to="/login" className="wo-nav__mobile-cta" onClick={() => setMenuOpen(false)}>
-                Sign in to workspace
-              </Link>
-            </nav>
-
             <div className="wo-top__right">
+              <Link to="/" className="wo-btn sm ghost">
+                Overview
+              </Link>
               <Link to="/login" className="wo-btn sm">
                 Sign in
               </Link>
-              <button
-                type="button"
-                className="wo-nvb"
-                aria-label="Toggle navigation"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                <span />
-                <span />
-                <span />
-              </button>
             </div>
           </header>
 

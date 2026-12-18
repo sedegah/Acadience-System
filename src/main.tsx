@@ -11,6 +11,7 @@ import "./styles-webcheck.css";
 import "./styles-theme-light.css";
 import "./styles-brand.css";
 import "./styles-wildos-system.css";
+import "./styles-landing.css";
 import "./styles-chalkboard.css";
 import "./styles-whiteboard.css";
 

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import "../styles-landing.css";
 
 const COMPARE_ROWS = [
   ["Proxy check-ins", "Anyone signs for a friend", "Link shared in group chats", "Card passed around", "1-device lock + rotating QR"],
@@ -117,7 +116,6 @@ function resetStageOrder(stageEl: HTMLElement) {
 export function LandingPage() {
   const navigate = useNavigate();
   const [qrSvg, setQrSvg] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [eggVisible, setEggVisible] = useState(false);
   const [eggLeaving, setEggLeaving] = useState(false);
   const logoClicks = useRef(0);
@@ -273,30 +271,13 @@ export function LandingPage() {
               <span>Acadience</span>
             </Link>
 
-            <nav className={`wo-nav ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
-              <a href="#live" onClick={() => setMenuOpen(false)}>Features</a>
-              <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
-              <Link to="/about" onClick={() => setMenuOpen(false)}>About</Link>
-              <Link to="/login" className="wo-nav__mobile-cta" onClick={() => setMenuOpen(false)}>
-                Sign in to workspace
-              </Link>
-            </nav>
-
             <div className="wo-top__right">
+              <Link to="/about" className="wo-btn sm ghost">
+                About
+              </Link>
               <Link to="/login" className="wo-btn sm">
                 Sign in
               </Link>
-              <button
-                type="button"
-                className="wo-nvb"
-                aria-label="Toggle navigation"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                <span />
-                <span />
-                <span />
-              </button>
             </div>
           </header>
 
