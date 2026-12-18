@@ -1,0 +1,404 @@
+/* Wild OS–inspired System-Wide UI Language for Acadience
+   Applies Albert Sans typography, tonal OS surfaces, 3px vertical sidebar indicator,
+   atmospheric Dawn auth canvas, and crisp 8px–12px control geometry. */
+
+:root {
+  --font-sans: "Albert Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Albert Sans", "Inter", system-ui, sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+[data-theme="light"] {
+  --bg: #f2f4f8;
+  --bg-deep: #e8ecf3;
+  --sidebar: #f7f8fb;
+  --sidebar-2: #f1f3f8;
+  --panel: #ffffff;
+  --panel-2: #f5f7fb;
+  --panel-3: #e9eef8;
+  --field: #f2f4f9;
+  --line: #dfe3ec;
+  --line-soft: #e7ebf2;
+  --line-faint: #eff2f7;
+  --orange: #3062e0;
+  --orange-bright: #2451c7;
+  --orange-soft: rgba(48, 98, 224, 0.1);
+  --mint: #158455;
+  --mint-bright: #6ee7a8;
+  --mint-soft: rgba(21, 132, 85, 0.11);
+  --mint-ink: #ffffff;
+  --gold: #b87914;
+  --gold-soft: rgba(184, 121, 20, 0.12);
+  --ink: #14161b;
+  --muted: #565e6f;
+  --muted-2: #7b8395;
+  --dark: #14161b;
+  --flag: #d9890b;
+  --danger: #e5484d;
+  --success: #158455;
+  --info: #3062e0;
+  --accent-text: #3062e0;
+  --shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.035);
+}
+
+/* Remove SaaS background grid-line clutter for pure OS canvas */
+[data-theme="light"] body::before {
+  display: none !important;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Wild OS Typography: calm, confident 400–500 geometric headings */
+h1,
+h2,
+.page-head h1,
+.auth-brand h1,
+.auth-card__head h2,
+.modal__head h2,
+.webcheck-card h1,
+.webcheck-card h2,
+.webcheck-result h1,
+.report-cover h2 {
+  font-family: var(--font-sans);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+}
+
+h3,
+h4,
+.card__title {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.stat__value,
+.report-stat b,
+.qr-timer__value,
+.ring__text b,
+.integrity-score__value {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   SIDEBAR & TOPBAR CHROME (Wild OS Settings / Files Rail Language)
+   ========================================================================== */
+[data-theme="light"] .sidebar,
+[data-theme="light"] .student-sidebar {
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+}
+
+[data-theme="light"] .topbar,
+[data-theme="light"] .student-topbar,
+[data-theme="light"] .mobile-topbar,
+[data-theme="light"] .student-mobilebar {
+  background: rgba(242, 244, 248, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+[data-theme="light"] .sidebar__institution,
+[data-theme="light"] .sidebar__status {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+[data-theme="light"] .side-nav__item {
+  position: relative;
+  border-radius: 7px;
+  border-color: transparent;
+  font-weight: 450;
+  color: var(--muted);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+[data-theme="light"] .side-nav__item:hover {
+  background: rgba(20, 22, 27, 0.045);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* Wild OS Signature Active Rail Item: tonal fill + 3px left cobalt indicator */
+[data-theme="light"] .side-nav__item.is-active {
+  background: #e6ecf8 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #14161b !important;
+  font-weight: 500;
+}
+
+[data-theme="light"] .side-nav__item.is-active svg {
+  color: var(--orange) !important;
+}
+
+[data-theme="light"] .side-nav__item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--orange);
+}
+
+[data-theme="light"] .side-nav__item.is-active .side-nav__badge {
+  background: var(--orange);
+  color: #ffffff;
+}
+
+[data-theme="light"] .bottom-nav__item.is-active,
+[data-theme="light"] .bottom-nav__item.is-active svg {
+  color: var(--orange) !important;
+}
+
+/* ==========================================================================
+   BUTTONS, INPUTS, SEGMENTED CONTROLS & TABS (Wild OS 8px–9px Geometry)
+   ========================================================================== */
+.btn {
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+[data-theme="light"] .btn--primary {
+  --btn-bg: #3062e0;
+  --btn-border: #3062e0;
+  --btn-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+[data-theme="light"] .btn--primary:hover:not(:disabled) {
+  --btn-bg: #2451c7;
+  --btn-border: #2451c7;
+  box-shadow: 0 8px 20px rgba(48, 98, 224, 0.24);
+}
+
+.input,
+.select,
+.textarea {
+  border-radius: 8px;
+  font-family: var(--font-sans);
+}
+
+[data-theme="light"] .input,
+[data-theme="light"] .select,
+[data-theme="light"] .textarea {
+  background-color: var(--field);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-theme="light"] .input:focus,
+[data-theme="light"] .select:focus,
+[data-theme="light"] .textarea:focus {
+  background-color: #ffffff;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(48, 98, 224, 0.14);
+}
+
+[data-theme="light"] .segmented,
+[data-theme="light"] .auth-role {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+[data-theme="light"] .segmented button.is-active,
+[data-theme="light"] .auth-role button.is-active {
+  background: #ffffff !important;
+  color: var(--ink) !important;
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* ==========================================================================
+   FLAT TONAL OS CARDS, METRICS, TABLES & SEMANTIC PILLS
+   ========================================================================== */
+[data-theme="light"] .card,
+[data-theme="light"] .stat,
+[data-theme="light"] .phone-card,
+[data-theme="light"] .report-stat,
+[data-theme="light"] .course-tile,
+[data-theme="light"] .session-row,
+[data-theme="light"] .webcheck-card,
+[data-theme="light"] .webcheck-result,
+[data-theme="light"] .qr-card,
+[data-theme="light"] .auth-card {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Replace old neon lime hero stat with sleek dark Wild OS telemetry surface */
+[data-theme="light"] .stat--hero {
+  background: #1d1f26;
+  border-color: #1d1f26;
+  color: #ffffff;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+}
+
+[data-theme="light"] .stat--hero .stat__label,
+[data-theme="light"] .stat--hero .stat__meta {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+[data-theme="light"] .stat--hero .stat__icon {
+  background: rgba(143, 168, 255, 0.16);
+  border-color: rgba(143, 168, 255, 0.28);
+  color: #8fa8ff;
+}
+
+[data-theme="light"] .badge--verified,
+[data-theme="light"] .badge--on-track,
+[data-theme="light"] .badge--live {
+  background: #e6f6ee;
+  border-color: #bce6d1;
+  color: #117248;
+  font-weight: 500;
+}
+
+[data-theme="light"] .badge--live::before {
+  background: #158455;
+}
+
+[data-theme="light"] .badge--flagged,
+[data-theme="light"] .badge--watch {
+  background: #fef3dc;
+  border-color: #f3d293;
+  color: #8a5300;
+  font-weight: 500;
+}
+
+[data-theme="light"] .badge--rejected,
+[data-theme="light"] .badge--at-risk {
+  background: #fde8e8;
+  border-color: #f8c2c2;
+  color: #b42318;
+  font-weight: 500;
+}
+
+.data-table {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="light"] .data-table thead th {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--panel-2);
+}
+
+/* ==========================================================================
+   AUTH SPLIT SHELL — WILD OS DAWN ATMOSPHERIC CANVAS & TELEMETRY WINDOW
+   ========================================================================== */
+.auth-brand,
+[data-theme="light"] .auth-brand {
+  background:
+    radial-gradient(ellipse at 34% 58%, rgba(244, 179, 147, 0.28), transparent 52%),
+    radial-gradient(ellipse at 78% 18%, rgba(143, 168, 255, 0.22), transparent 48%),
+    linear-gradient(175deg, #1a3a73 0%, #355487 40%, #6d697d 66%, #132236 100%) !important;
+  border-right: 0 !important;
+}
+
+.auth-brand h1,
+[data-theme="light"] .auth-brand h1 {
+  font-family: var(--font-sans);
+  font-weight: 400 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1 !important;
+  text-shadow: 0 2px 36px rgba(0, 0, 0, 0.36);
+}
+
+.auth-brand h1 span,
+[data-theme="light"] .auth-brand h1 span {
+  color: #dbe4ff !important;
+}
+
+.auth-brand__eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.auth-signal {
+  background: #1d1f26 !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 28px 70px rgba(0, 0, 0, 0.42) !important;
+}
+
+.auth-signal .badge--live {
+  background: rgba(46, 160, 100, 0.2) !important;
+  border-color: transparent !important;
+  color: #6ee7a8 !important;
+}
+
+.auth-signal .badge--live::before,
+.auth-signal__row .status-dot {
+  background: #6ee7a8 !important;
+}
+
+[data-theme="light"] .auth-panel {
+  background: var(--bg);
+}
+
+/* ==========================================================================
+   ABOUT PAGE HARMONIZATION (.about-page)
+   ========================================================================== */
+[data-theme="light"] .about-page {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+[data-theme="light"] .about-page .about-hero {
+  background:
+    radial-gradient(ellipse at 30% 65%, rgba(244, 179, 147, 0.28), transparent 55%),
+    linear-gradient(170deg, #1a3a73 0%, #36568a 48%, #15263d 100%);
+  color: #ffffff;
+  padding: 88px 0 96px;
+}
+
+[data-theme="light"] .about-page .about-hero h1,
+[data-theme="light"] .about-page .about-hero h1 span,
+[data-theme="light"] .about-page .about-hero p,
+[data-theme="light"] .about-page .about-hero .landing-eyebrow {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .about-page .about-hero h1 {
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
