@@ -23,7 +23,13 @@ export function SecretThemeController() {
       push({ title, message, tone: "success" });
     };
 
+    const isMarketingPage = () =>
+      document.querySelector(".wo-pg") !== null ||
+      window.location.pathname === "/" ||
+      window.location.pathname === "/about";
+
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isMarketingPage()) return;
       const target = event.target as HTMLElement | null;
       if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -39,7 +45,10 @@ export function SecretThemeController() {
       progress.current = key === KONAMI[0] ? [key] : [];
     };
 
-    const onSecret = () => announce(cycleTheme());
+    const onSecret = () => {
+      if (isMarketingPage()) return;
+      announce(cycleTheme());
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener(CHALKBOARD_EVENT, onSecret);
     return () => {

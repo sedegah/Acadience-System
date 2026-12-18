@@ -126,6 +126,24 @@ export function LandingPage() {
   const eggTimers = useRef<number[]>([]);
 
   useEffect(() => {
+    const prevTheme = document.documentElement.dataset.theme;
+    const prevScheme = document.documentElement.style.colorScheme;
+    document.documentElement.dataset.theme = "light";
+    document.documentElement.style.colorScheme = "dark";
+    return () => {
+      let saved: string | null = null;
+      try {
+        saved = window.localStorage.getItem("acadience.theme");
+      } catch {
+        saved = prevTheme || "light";
+      }
+      const next = saved === "chalkboard" || saved === "whiteboard" ? saved : "light";
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next === "chalkboard" ? "dark" : (prevScheme || "light");
+    };
+  }, []);
+
+  useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
       type: "svg",
       errorCorrectionLevel: "M",
@@ -256,21 +274,15 @@ export function LandingPage() {
             </Link>
 
             <nav className={`wo-nav ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
-              <a href="#live" onClick={() => setMenuOpen(false)}>Live session</a>
-              <a href="#verification" onClick={() => setMenuOpen(false)}>Verification</a>
-              <a href="#geofence" onClick={() => setMenuOpen(false)}>Geofence</a>
-              <a href="#reports" onClick={() => setMenuOpen(false)}>Reports</a>
-              <a href="#mobile" onClick={() => setMenuOpen(false)}>Mobile</a>
+              <a href="#live" onClick={() => setMenuOpen(false)}>Features</a>
               <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
+              <Link to="/about" onClick={() => setMenuOpen(false)}>About</Link>
               <Link to="/login" className="wo-nav__mobile-cta" onClick={() => setMenuOpen(false)}>
                 Sign in to workspace
               </Link>
             </nav>
 
             <div className="wo-top__right">
-              <Link to="/about" className="wo-chip-btn" title="About Acadience">
-                Campus guide
-              </Link>
               <Link to="/login" className="wo-btn sm">
                 Sign in
               </Link>
@@ -1040,12 +1052,10 @@ export function LandingPage() {
 
           <footer className="wo-foot">
             <nav className="wo-foot__links" aria-label="Footer">
-              <a href="#live">Live session</a>
-              <a href="#verification">Verification</a>
-              <a href="#geofence">Geofence</a>
+              <a href="#live">Features</a>
               <a href="#reports">Reports</a>
-              <a href="#mobile">Mobile</a>
               <a href="#compare">Comparison</a>
+              <a href="#faq">FAQ</a>
               <Link to="/about">About</Link>
               <Link to="/login">Sign in</Link>
             </nav>

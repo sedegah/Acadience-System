@@ -51,6 +51,24 @@ export function AboutPage() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    const prevTheme = document.documentElement.dataset.theme;
+    const prevScheme = document.documentElement.style.colorScheme;
+    document.documentElement.dataset.theme = "light";
+    document.documentElement.style.colorScheme = "dark";
+    return () => {
+      let saved: string | null = null;
+      try {
+        saved = window.localStorage.getItem("acadience.theme");
+      } catch {
+        saved = prevTheme || "light";
+      }
+      const next = saved === "chalkboard" || saved === "whiteboard" ? saved : "light";
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next === "chalkboard" ? "dark" : (prevScheme || "light");
+    };
+  }, []);
+
+  useEffect(() => {
     window.scrollTo(0, 0);
     const page = document.querySelector<HTMLElement>(".wo-pg");
     if (!page) return;
@@ -116,19 +134,14 @@ export function AboutPage() {
 
             <nav className={`wo-nav ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
               <Link to="/" onClick={() => setMenuOpen(false)}>Overview</Link>
-              <a href="#story" onClick={() => setMenuOpen(false)}>Why we built it</a>
               <a href="#principles" onClick={() => setMenuOpen(false)}>Principles</a>
               <a href="#workspaces" onClick={() => setMenuOpen(false)}>Workspaces</a>
-              <Link to="/web-checkin" onClick={() => setMenuOpen(false)}>Camera check-in</Link>
               <Link to="/login" className="wo-nav__mobile-cta" onClick={() => setMenuOpen(false)}>
                 Sign in to workspace
               </Link>
             </nav>
 
             <div className="wo-top__right">
-              <Link to="/" className="wo-chip-btn">
-                Back home
-              </Link>
               <Link to="/login" className="wo-btn sm">
                 Sign in
               </Link>
@@ -302,9 +315,7 @@ export function AboutPage() {
           <footer className="wo-foot">
             <nav className="wo-foot__links" aria-label="Footer">
               <Link to="/">Overview</Link>
-              <a href="#story">Why we built it</a>
               <a href="#principles">Principles</a>
-              <a href="#workspaces">Workspaces</a>
               <Link to="/web-checkin">Camera check-in</Link>
               <Link to="/login">Sign in</Link>
               <Link to="/register">Create account</Link>
