@@ -1,293 +1,201 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import { Icon, type IconName } from "../components/Icon";
 import "../styles-landing.css";
 
-interface StageSlide {
-  id: string;
-  step: string;
-  label: string;
-  bg: string;
-  dark?: boolean;
-  stubBg: string;
-  stubInk: string;
-  eyebrow: string;
-  title: string;
-  meta: string;
-  badge: string;
-  rows: { name: string; time: string; tag: string; tone: "ok" | "warn" | "off" }[];
+const COMPARE_ROWS = [
+  ["Proxy check-ins", "Anyone signs for a friend", "Link shared in group chats", "Card passed around", "1-device lock + rotating QR"],
+  ["Physical presence", "Unverified", "Unverified", "Fixed doorway reader", "Venue GPS geofence"],
+  ["Indoor GPS drift", "N/A", "Auto-fails or ignored", "N/A", "Flagged for 1-click review"],
+  ["Class time lost", "8–15 min roll call", "2–4 min link issues", "Doorway bottleneck", "0 min — scan while teaching"],
+  ["Student app install", "None", "Often required", "Physical ID card", "None — phone camera"],
+  ["Audit & exports", "Manual typing", "Raw CSV cleanup", "Proprietary logs", "1-click PDF, 4-tab Excel & CSV"],
+];
+
+const FAQS = [
+  [
+    "Do students need to install an app?",
+    "No. Students point their phone camera at the projected code, sign in once in their mobile browser, and confirm location.",
+  ],
+  [
+    "What happens when lecture-hall walls weaken GPS?",
+    "Uncertain GPS accuracy is never silently marked absent. Acadience flags the check-in with its accuracy reading so the lecturer can approve or reject in one click.",
+  ],
+  [
+    "Does Acadience track student location in the background?",
+    "Never. Coordinates are checked once at the exact moment a student taps check-in, and nowhere else.",
+  ],
+  [
+    "Can a student screenshot the QR code and send it to an absent friend?",
+    "No. Session tokens rotate continuously so forwarded screenshots expire automatically, and each phone hardware profile is bound to one student per session.",
+  ],
+  [
+    "Can one deployment run across multiple departments or universities?",
+    "Yes. Acadience is multi-tenant out of the box with isolated institution workspaces, departments, venue geofences, attendance policies, and audit trails.",
+  ],
+];
+
+/**
+ * Wild OS tactile window-manager shuffle controller:
+ * Hovering or clicking any lower-z `.wo-win` computes the shortest escape vector
+ * clear of higher-z windows, slides it out via `@keyframes wo-wround`, promotes its
+ * z-index at the 45% midpoint, and glides it back on top of the stack.
+ */
+function shuffleWindowToFront(winEl: HTMLElement) {
+  const stage = winEl.closest<HTMLElement>(".wo-stage");
+  if (!stage || winEl.dataset.animating === "1") return;
+
+  const wins = Array.from(stage.querySelectorAll<HTMLElement>(".wo-win"));
+  if (wins.length < 2) return;
+
+  const myZ = Number(winEl.dataset.z || getComputedStyle(winEl).zIndex || 1);
+  const maxZ = Math.max(...wins.map((w) => Number(w.dataset.z || getComputedStyle(w).zIndex || 1)));
+  if (myZ >= maxZ) return;
+
+  const r1 = winEl.getBoundingClientRect();
+  let bestDx = 0;
+  let bestDy = 0;
+
+  for (const other of wins) {
+    if (other === winEl) continue;
+    const oz = Number(other.dataset.z || getComputedStyle(other).zIndex || 1);
+    if (oz <= myZ) continue;
+    const r2 = other.getBoundingClientRect();
+    const ox = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left);
+    const oy = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+    if (ox > 4 && oy > 4) {
+      const c1x = r1.left + r1.width / 2;
+      const c2x = r2.left + r2.width / 2;
+      const c1y = r1.top + r1.height / 2;
+      const c2y = r2.top + r2.height / 2;
+      if (ox < oy) {
+        const dirX = c1x <= c2x ? -1 : 1;
+        bestDx = dirX * Math.min(ox + 26, 150);
+        bestDy = (c1y <= c2y ? -1 : 1) * Math.min(ox * 0.26, 36);
+      } else {
+        const dirY = c1y <= c2y ? -1 : 1;
+        bestDy = dirY * Math.min(oy + 24, 130);
+        bestDx = (c1x <= c2x ? -1 : 1) * Math.min(oy * 0.26, 42);
+      }
+    }
+  }
+
+  if (bestDx === 0 && bestDy === 0) {
+    bestDx = 24;
+    bestDy = -16;
+  }
+
+  winEl.dataset.animating = "1";
+  winEl.style.setProperty("--dx", `${Math.round(bestDx)}px`);
+  winEl.style.setProperty("--dy", `${Math.round(bestDy)}px`);
+  winEl.classList.remove("is-moving");
+  void winEl.offsetWidth;
+  winEl.classList.add("is-moving");
+
+  window.setTimeout(() => {
+    const nextZ = maxZ + 1;
+    winEl.dataset.z = String(nextZ);
+    winEl.style.zIndex = String(nextZ);
+  }, 390);
+
+  window.setTimeout(() => {
+    winEl.classList.remove("is-moving");
+    winEl.dataset.animating = "0";
+  }, 880);
 }
 
-const STAGE_SLIDES: StageSlide[] = [
-  {
-    id: "live",
-    step: "01",
-    label: "Live QR",
-    bg: "#eaf1ff",
-    stubBg: "#ffffff",
-    stubInk: "#0e1b2e",
-    eyebrow: "DCIT 307 · LECTURE HALL A",
-    title: "Software Engineering",
-    meta: "Rotating QR · 50 m geofence",
-    badge: "ON NOW · LIVE",
-    rows: [
-      { name: "Ama Mensah", time: "10:04", tag: "Verified", tone: "ok" },
-      { name: "Kojo Asare", time: "10:06", tag: "Verified", tone: "ok" },
-      { name: "Nana Boateng", time: "10:08", tag: "GPS ±40 m", tone: "warn" },
-      { name: "Akeelah Sedegah", time: "10:09", tag: "Verified", tone: "ok" },
-    ],
-  },
-  {
-    id: "geo",
-    step: "02",
-    label: "Geofence",
-    bg: "#e6f5f2",
-    stubBg: "#ffffff",
-    stubInk: "#0e1b2e",
-    eyebrow: "VENUE BOUNDARY · 6 M INSIDE",
-    title: "Physical Presence",
-    meta: "Coordinates checked at scan time",
-    badge: "GPS VERIFIED",
-    rows: [
-      { name: "Within 50 m radius", time: "±7 m", tag: "Verified", tone: "ok" },
-      { name: "Weak indoor signal", time: "±42 m", tag: "Flagged", tone: "warn" },
-      { name: "Outside lecture hall", time: "184 m", tag: "Rejected", tone: "off" },
-      { name: "Background tracking", time: "Never", tag: "Privacy", tone: "ok" },
-    ],
-  },
-  {
-    id: "device",
-    step: "03",
-    label: "1-Device",
-    bg: "#f6f5fa",
-    stubBg: "#ffffff",
-    stubInk: "#0e1b2e",
-    eyebrow: "ANTI-PROXY LOCK",
-    title: "One Student. One Device.",
-    meta: "Shared phones blocked automatically",
-    badge: "DEVICE BOUND",
-    rows: [
-      { name: "Primary phone scan", time: "10:04", tag: "Accepted", tone: "ok" },
-      { name: "Second account attempt", time: "10:05", tag: "Blocked", tone: "off" },
-      { name: "Forwarded screenshot", time: "Expired", tag: "Stale QR", tone: "off" },
-      { name: "Roster enrolment check", time: "Matched", tag: "Verified", tone: "ok" },
-    ],
-  },
-  {
-    id: "review",
-    step: "04",
-    label: "Review",
-    bg: "#eef4fc",
-    stubBg: "#ffffff",
-    stubInk: "#0e1b2e",
-    eyebrow: "HUMAN-IN-THE-LOOP",
-    title: "Fair to Every Student",
-    meta: "Uncertain GPS is flagged, not failed",
-    badge: "LECTURER REVIEW",
-    rows: [
-      { name: "Nana Boateng", time: "±40 m", tag: "Approve", tone: "warn" },
-      { name: "Kwesi Mensah", time: "Late +12m", tag: "Recorded", tone: "warn" },
-      { name: "Efua Asante", time: "±6 m", tag: "Clean", tone: "ok" },
-      { name: "Audit log entry", time: "Signed", tag: "Immutable", tone: "ok" },
-    ],
-  },
-  {
-    id: "reports",
-    step: "05",
-    label: "Reports",
-    bg: "#0e1b2e",
-    dark: true,
-    stubBg: "#ffffff",
-    stubInk: "#0e1b2e",
-    eyebrow: "ONE-CLICK EXPORTS",
-    title: "Audit-Ready Records",
-    meta: "PDF, Excel & CSV in seconds",
-    badge: "EXPORT READY",
-    rows: [
-      { name: "Session attendance sheet", time: "PDF", tag: "Branded", tone: "ok" },
-      { name: "Course standing & risk", time: "Excel", tag: "4 sheets", tone: "ok" },
-      { name: "Registry & department", time: "CSV", tag: "Raw data", tone: "ok" },
-      { name: "At-risk student alerts", time: "< 75%", tag: "Notified", tone: "warn" },
-    ],
-  },
-];
-
-const problems = [
-  ["Proxy attendance", "Friends sign for absent friends.", "Login, live QR and location on every check-in."],
-  ["Time wasted", "Lectures open with roll call.", "Students check in while you teach."],
-  ["Paper and spreadsheets", "Records nobody fully trusts.", "One central, current record."],
-  ["Static codes and links", "Easy to share, easy to abuse.", "Codes refresh throughout the session."],
-  ["No transparency", "Students can’t see their standing.", "A live percentage for every course."],
-  ["Admin overhead", "Hard to monitor across courses.", "Department and institution dashboards."],
-];
-
-const features: [IconName, string, string, string][] = [
-  ["Scan QR", "Dynamic QR codes", "Short-lived codes. One valid check-in per student per session.", "rl-span-4"],
-  ["Geofence", "Geofence verification", "Check-ins outside the chosen radius are rejected, with the reason shown.", "rl-span-2"],
-  ["Integrity", "Integrity score", "Verified, Flagged or Rejected. Uncertain location is flagged, never silently absent.", "rl-span-2"],
-  ["Analytics", "Live dashboard", "Watch present, late, flagged and rejected check-ins arrive in real time.", "rl-span-2"],
-  ["Alerts", "At-risk alerts", "Students hear before they fall below the threshold, not after.", "rl-span-2"],
-  ["Report", "One-click reports", "Export course, student and session reports as PDF, CSV or Excel.", "rl-span-6"],
-];
-
-const roles = [
-  {
-    key: "Students",
-    kicker: "PHONE CHECK-IN",
-    title: "Fast, clear, fair.",
-    desc: "Scan in seconds with no app download required and see your live standing in every course.",
-    bg: "#2f5fc4",
-    ink: "#ffffff",
-    items: ["Scan and you’re done", "Live percentage per course", "Alerts before you slip"],
-  },
-  {
-    key: "Lecturers",
-    kicker: "LIVE WORKSPACE",
-    title: "Less admin, more teaching.",
-    desc: "Open a session in seconds, watch verified check-ins arrive, and review flagged edge cases.",
-    bg: "#1c3358",
-    ink: "#ffffff",
-    items: ["Start a session in seconds", "Review flagged check-ins", "Export PDF, CSV & Excel"],
-  },
-  {
-    key: "Administrators",
-    kicker: "INSTITUTION CONTROL",
-    title: "One view of campus.",
-    desc: "Manage departments, venues, attendance policies, and audit trails across every faculty.",
-    bg: "#0e1b2e",
-    ink: "#ffffff",
-    items: ["Departments, venues & policies", "Multi-university ready", "Complete audit trail"],
-  },
-];
+function resetStageOrder(stageEl: HTMLElement) {
+  const wins = Array.from(stageEl.querySelectorAll<HTMLElement>(".wo-win"));
+  wins.forEach((w, idx) => {
+    const base = idx + 1;
+    w.dataset.z = String(base);
+    w.style.zIndex = String(base);
+  });
+}
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [qrSvg, setQrSvg] = useState("");
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [flip, setFlip] = useState<{
-    from: number;
-    to: number;
-    dir: "forward" | "backward";
-    id: number;
-  } | null>(null);
-  const [shutterOpen, setShutterOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [eggVisible, setEggVisible] = useState(false);
   const [eggLeaving, setEggLeaving] = useState(false);
-  const [geoPulse, setGeoPulse] = useState(false);
-  const activeSlideRef = useRef(0);
-  const flipIdRef = useRef(0);
-  const flipTimerRef = useRef<number | null>(null);
-  const bookHoverRef = useRef(false);
   const logoClicks = useRef(0);
   const clickReset = useRef<number | null>(null);
   const navReset = useRef<number | null>(null);
   const eggTimers = useRef<number[]>([]);
 
-  const flipToSlide = (
-    nextIdx: number,
-    opts?: { dir?: "forward" | "backward" }
-  ) => {
-    const total = STAGE_SLIDES.length;
-    const target = ((nextIdx % total) + total) % total;
-    const current = activeSlideRef.current;
-    if (target === current) return;
-
-    const dir =
-      opts?.dir ??
-      (current === total - 1 && target === 0
-        ? "forward"
-        : current === 0 && target === total - 1
-        ? "backward"
-        : target > current
-        ? "forward"
-        : "backward");
-
-    flipIdRef.current += 1;
-    const nextFlipId = flipIdRef.current;
-    activeSlideRef.current = target;
-    setActiveSlide(target);
-    setFlip({ from: current, to: target, dir, id: nextFlipId });
-
-    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-    flipTimerRef.current = window.setTimeout(() => {
-      setFlip((cur) => (cur && cur.id === nextFlipId ? null : cur));
-    }, 860);
-  };
-
-  const handleLeafAnimationEnd = (flipId: number, e: React.AnimationEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-    setFlip((cur) => (cur && cur.id === flipId ? null : cur));
-  };
-
   useEffect(() => {
     QRCode.toString(`${window.location.origin}/about`, {
       type: "svg",
-      errorCorrectionLevel: "H",
+      errorCorrectionLevel: "M",
       margin: 1,
-      color: { dark: "#0b0b0c", light: "#ffffff" },
-    }).then(setQrSvg).catch(() => setQrSvg(""));
+      color: { dark: "#0C0D0F", light: "#FFFFFF" },
+    })
+      .then(setQrSvg)
+      .catch(() => setQrSvg(""));
+
     return () => {
       if (clickReset.current) window.clearTimeout(clickReset.current);
       if (navReset.current) window.clearTimeout(navReset.current);
-      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-      eggTimers.current.forEach((timer) => window.clearTimeout(timer));
+      eggTimers.current.forEach((t) => window.clearTimeout(t));
     };
   }, []);
 
   useEffect(() => {
-    if (shutterOpen) return;
-    const timer = window.setInterval(() => {
-      if (bookHoverRef.current) return;
-      flipToSlide(activeSlideRef.current + 1, { dir: "forward" });
-    }, 5400);
-    return () => window.clearInterval(timer);
-  }, [shutterOpen]);
-
-  useEffect(() => {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>(".rl .rl-sec"));
-    if (!sections.length) return;
-    if (typeof IntersectionObserver === "undefined") {
-      sections.forEach((sec) => sec.classList.add("is-revealed"));
+    const page = document.querySelector<HTMLElement>(".wo-pg");
+    if (!page) return;
+    const targets = Array.from(
+      page.querySelectorAll<HTMLElement>(".wo-say, .wo-stage .wo-win, .wo-ph, .wo-tblw, .wo-faq")
+    );
+    if (
+      typeof IntersectionObserver === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      targets.forEach((el) => el.classList.add("is-in"));
       return;
     }
-    const observer = new IntersectionObserver(
+    page.classList.add("has-rv");
+    const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
-            observer.unobserve(entry.target);
+            entry.target.classList.add("is-in");
+            io.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
     );
-    sections.forEach((sec) => observer.observe(sec));
-    return () => observer.disconnect();
+    targets.forEach((el) => io.observe(el));
+    return () => io.disconnect();
   }, []);
 
-  const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleLogoClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     logoClicks.current += 1;
     if (clickReset.current) window.clearTimeout(clickReset.current);
     if (navReset.current) window.clearTimeout(navReset.current);
-    clickReset.current = window.setTimeout(() => { logoClicks.current = 0; }, 2200);
+    clickReset.current = window.setTimeout(() => {
+      logoClicks.current = 0;
+    }, 2200);
+
     if (logoClicks.current >= 5) {
       logoClicks.current = 0;
       window.clearTimeout(clickReset.current);
-      eggTimers.current.forEach((timer) => window.clearTimeout(timer));
+      eggTimers.current.forEach((t) => window.clearTimeout(t));
       setEggVisible(true);
       setEggLeaving(false);
-      setGeoPulse(true);
       eggTimers.current = [
-        window.setTimeout(() => setGeoPulse(false), 1700),
-        window.setTimeout(() => setEggLeaving(true), 4300),
-        window.setTimeout(() => { setEggVisible(false); setEggLeaving(false); }, 4800),
+        window.setTimeout(() => setEggLeaving(true), 4200),
+        window.setTimeout(() => {
+          setEggVisible(false);
+          setEggLeaving(false);
+        }, 4700),
       ];
       return;
     }
+
     navReset.current = window.setTimeout(() => {
       if (logoClicks.current === 1) {
         logoClicks.current = 0;
@@ -296,658 +204,859 @@ export function LandingPage() {
     }, 300);
   };
 
-  const slide = STAGE_SLIDES[activeSlide];
-  const isDesktopBook = typeof window === "undefined" || window.innerWidth > 760;
-  const leftBaseSlide =
-    flip && isDesktopBook && flip.dir === "forward" ? STAGE_SLIDES[flip.from] : slide;
-  const rightBaseSlide =
-    flip && isDesktopBook && flip.dir === "backward" ? STAGE_SLIDES[flip.from] : slide;
-  const leafFrontSlide = flip
-    ? STAGE_SLIDES[flip.dir === "forward" ? flip.from : flip.to]
-    : slide;
-  const leafBackSlide = flip
-    ? STAGE_SLIDES[flip.dir === "forward" ? flip.to : flip.from]
-    : slide;
-
-  const renderPosterArtwork = (item: StageSlide) => {
-    if (item.id === "geo") {
-      return (
-        <div className="rl-art-radar">
-          <span className="rl-art-radar__ring rl-art-radar__ring--outer" />
-          <span className="rl-art-radar__ring rl-art-radar__ring--mid" />
-          <span className="rl-art-radar__ring rl-art-radar__ring--core" />
-          <span className="rl-art-radar__sweep" />
-          <div className="rl-art-radar__center">
-            <i />
-            <b>HALL A · 50m</b>
-          </div>
-          <span className="rl-art-pin rl-art-pin--ok" style={{ top: "27%", left: "58%" }}>
-            <i />6m · Verified
-          </span>
-          <span className="rl-art-pin rl-art-pin--warn" style={{ bottom: "22%", left: "20%" }}>
-            <i />±42m · Flag
-          </span>
-          <span className="rl-art-pin rl-art-pin--off" style={{ top: "14%", right: "10%" }}>
-            <i />184m · Out
-          </span>
-        </div>
-      );
-    }
-    if (item.id === "device") {
-      return (
-        <div className="rl-art-stack">
-          <div className="rl-art-device rl-art-device--ok">
-            <span className="rl-art-device__ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="5" y="11" width="14" height="10" rx="2.5" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                <circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
-            <div>
-              <b>Primary Phone · #9F2A</b>
-              <small>Ama Mensah · Session bound</small>
-            </div>
-            <em>LOCKED</em>
-          </div>
-          <div className="rl-art-device rl-art-device--off">
-            <span className="rl-art-device__ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="8.5" />
-                <path d="m6.2 6.2 11.6 11.6" />
-              </svg>
-            </span>
-            <div>
-              <b>2nd Account on #9F2A</b>
-              <small>Shared-device proxy attempt</small>
-            </div>
-            <em>BLOCKED</em>
-          </div>
-          <div className="rl-art-device rl-art-device--warn">
-            <span className="rl-art-device__ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="8.5" />
-                <path d="M12 7.5V12l3 1.8" />
-              </svg>
-            </span>
-            <div>
-              <b>Forwarded Screenshot</b>
-              <small>Previous QR token window</small>
-            </div>
-            <em>EXPIRED</em>
-          </div>
-        </div>
-      );
-    }
-    if (item.id === "review") {
-      return (
-        <div className="rl-art-review">
-          <div className="rl-art-review__card">
-            <div className="rl-art-review__top">
-              <b>Nana Boateng</b>
-              <span>GPS ±40 m</span>
-            </div>
-            <p>Indoor lecture-hall drift flagged for lecturer decision instead of auto-failing.</p>
-            <div className="rl-art-review__stamp">
-              <span>✓ Approved Present</span>
-              <small>Signed · 10:14</small>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    if (item.id === "reports") {
-      return (
-        <div className="rl-art-reports">
-          <div className="rl-art-sheets">
-            <div className="rl-art-sheet rl-art-sheet--back">CSV · Registry</div>
-            <div className="rl-art-sheet rl-art-sheet--mid">XLSX · 4 Worksheets</div>
-            <div className="rl-art-sheet rl-art-sheet--front">
-              <div className="rl-art-sheet__head">
-                <b>PDF · DCIT 307</b>
-                <span>92.4%</span>
-              </div>
-              <div className="rl-art-meter"><span style={{ width: "92%" }} /></div>
-              <small>44 Verified · 2 Reviewed · 1 Alert sent</small>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div className="rl-pass-poster__qr">
-        <span className="rl-qr-corner rl-qr-corner--tl" aria-hidden="true" />
-        <span className="rl-qr-corner rl-qr-corner--tr" aria-hidden="true" />
-        <span className="rl-qr-corner rl-qr-corner--bl" aria-hidden="true" />
-        <span className="rl-qr-corner rl-qr-corner--br" aria-hidden="true" />
-        {qrSvg ? (
-          <div className="rl-pass-poster__svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-        ) : (
-          <div className="rl-pass-poster__svg" />
-        )}
-        <span className="rl-scanline" />
-      </div>
-    );
-  };
-
-  const renderLeftPageContent = (item: StageSlide, interactive = true) => (
-    <>
-      <div className="rl-page-folio">
-        <span>FIELD PASS · {item.label.toUpperCase()}</span>
-        <b>P. {item.step} / 05</b>
-      </div>
-
-      <div className={`rl-pass-poster rl-pass-poster--${item.id}`}>
-        <div className="rl-pass-poster__head">
-          <span>{item.eyebrow}</span>
-          <b><i />LIVE</b>
-        </div>
-
-        {renderPosterArtwork(item)}
-
-        <div className="rl-pass-poster__chips">
-          <span className="rl-pass-chip">
-            <i className="rl-token-dot" aria-hidden="true" />
-            {item.id === "live"
-              ? "Rotates every 10m"
-              : item.id === "geo"
-              ? "50m Venue Radius"
-              : item.id === "device"
-              ? "1 Student · 1 Phone"
-              : item.id === "review"
-              ? "Flagged ≠ Failed"
-              : "PDF · XLSX · CSV"}
-          </span>
-          <span className="rl-pass-chip">{item.badge}</span>
-        </div>
-      </div>
-
-      <div className="rl-page-caption">
-        {interactive ? (
-          <button
-            type="button"
-            className="rl-page-flip-btn"
-            onClick={() => flipToSlide(activeSlide - 1, { dir: "backward" })}
-          >
-            ← Prev page
-          </button>
-        ) : (
-          <span>← Prev page</span>
-        )}
-        <b>No app required</b>
-      </div>
-    </>
-  );
-
-  const renderRightPageContent = (item: StageSlide, interactive = true) => (
-    <>
-      <div className="rl-book__top">
-        <span className="rl-book__kicker">Stage · {item.label}</span>
-        <span className="rl-book__badge">{item.badge}</span>
-      </div>
-
-      <div className="rl-book__num">{item.step}</div>
-
-      <div className="rl-book__headline">
-        <h2>{item.title}</h2>
-        <p>{item.meta}</p>
-      </div>
-
-      <div className="rl-book__ledger">
-        {item.rows.slice(0, 3).map((row) => (
-          <div className="rl-ledger-row" key={row.name}>
-            <span className="rl-ledger-row__main">
-              <i className={`rl-ledger-dot rl-ledger-dot--${row.tone}`} aria-hidden="true" />
-              <b>{row.name}</b>
-              <small>{row.time}</small>
-            </span>
-            <em className={`rl-tag rl-tag--${row.tone}`}>{row.tag}</em>
-          </div>
-        ))}
-      </div>
-
-      <div className="rl-book__actions">
-        {interactive ? (
-          <>
-            <a href="#demo" className="rl-pill-btn">Book a demo →</a>
-            <button
-              type="button"
-              className="rl-pill-btn rl-pill-btn--outline rl-flip-trigger"
-              onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
-            >
-              Flip page ↻
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="rl-pill-btn">Book a demo →</span>
-            <span className="rl-pill-btn rl-pill-btn--outline">Flip page ↻</span>
-          </>
-        )}
-      </div>
-    </>
-  );
-
   return (
-    <div className={`rl ${geoPulse ? "is-geofence-hit" : ""}`}>
+    <div className="wo-pg">
       {eggVisible && (
-        <div className={`nl-geofence-popup ${eggLeaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
-          <span className="nl-geofence-popup__icon">
-            <svg viewBox="0 0 32 32" aria-hidden="true">
-              <circle cx="16" cy="15" r="12.5" fill="none" stroke="currentColor" strokeWidth="1" opacity=".28" />
-              <path d="M16 28.5c4.8-4.5 8.5-9 8.5-14.1a8.5 8.5 0 1 0-17 0c0 5.1 3.7 9.6 8.5 14.1Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="m11.4 14.1 3.2 3.2 6.2-6.4" fill="none" stroke="#2f5fc4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <div className="nl-geofence-popup__copy"><small>Geofence verified</small><b>You are exactly where you should be.</b></div>
-          <span className="nl-geofence-popup__progress" />
+        <div className={`wo-egg ${eggLeaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
+          <span className="wo-egg__dot" aria-hidden="true" />
+          <div>
+            <b>Geofence verified · 6 m inside</b>
+            <span>You are right where you should be.</span>
+          </div>
         </div>
       )}
 
-      {/* Top ribbed announcement bar + roll-down shutter (Ralli signature) */}
-      <div className="rl-bar">
-        <span>Rotating QR + GPS geofencing + 1-device lock are live.</span>
-        <button type="button" className="rl-bar__btn" onClick={() => setShutterOpen(true)}>
-          Peek ↓
-        </button>
-      </div>
+      {/* SCENE 1 — DAWN LAKE HERO (Dark Atmospheric Canvas) */}
+      <section className="wo-scn dk s-dawn">
+        <svg className="wo-scn__bg-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="wo-dawn-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1A3A73" />
+              <stop offset="34%" stopColor="#3B5A8E" />
+              <stop offset="62%" stopColor="#9B8488" />
+              <stop offset="76%" stopColor="#5D6E86" />
+              <stop offset="100%" stopColor="#102033" />
+            </linearGradient>
+            <linearGradient id="wo-dawn-glow" x1="0.3" y1="0.2" x2="0.6" y2="0.9">
+              <stop offset="0%" stopColor="#F4B393" stopOpacity="0.38" />
+              <stop offset="55%" stopColor="#8FA8FF" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#0D1A2B" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#wo-dawn-sky)" />
+          <ellipse cx="520" cy="520" rx="560" ry="210" fill="url(#wo-dawn-glow)" />
+          <path
+            d="M0 590 Q210 535 410 562 T820 530 T1240 558 T1600 525 L1600 900 L0 900 Z"
+            fill="#243854"
+            opacity="0.58"
+          />
+          <path
+            d="M0 638 Q280 598 540 626 T1080 604 T1600 630 L1600 900 L0 900 Z"
+            fill="#16283F"
+            opacity="0.82"
+          />
+          <rect y="675" width="1600" height="225" fill="#0F1E30" opacity="0.76" />
+        </svg>
 
-      <div className={`rl-shutter ${shutterOpen ? "is-open" : ""}`} aria-hidden={!shutterOpen}>
-        <div className="rl-shutter__inner">
-          <div className="rl-shutter__top">
-            <span>Built for campus integrity</span>
-            <button type="button" className="rl-shutter__close" onClick={() => setShutterOpen(false)}>
-              Roll up ↑
-            </button>
-          </div>
-          <h2 className="rl-shutter__title">Verified presence</h2>
-          <p className="rl-shutter__sub">
-            Every check-in passes three physical checks before it ever lands on the roster.
-          </p>
-          <div className="rl-posters">
-            <article className="rl-poster rl-poster--blue" style={{ ["--tilt" as string]: "-3deg" }}>
-              <span className="rl-tape" aria-hidden="true" />
-              <small>01 · LIVE CODE</small>
-              <h3>Rotating QR</h3>
-              <p>Refreshes throughout class so forwarded screenshots expire automatically.</p>
-              <div className="rl-poster__pills">
-                <span>Signed tokens</span><span>Live feed</span><span>Zero roll call</span>
-              </div>
-            </article>
-            <article className="rl-poster rl-poster--white" style={{ ["--tilt" as string]: "2deg" }}>
-              <span className="rl-tape" aria-hidden="true" />
-              <span className="rl-ribbon">VERIFIED</span>
-              <small>02 · PROXIMITY</small>
-              <h3>GPS Geofence</h3>
-              <p>Confirms students are physically at the venue. Uncertain GPS is flagged, not failed.</p>
-              <div className="rl-poster__pills">
-                <span>Venue radius</span><span>Flagged review</span>
-              </div>
-            </article>
-            <article className="rl-poster rl-poster--dark" style={{ ["--tilt" as string]: "-2.2deg" }}>
-              <span className="rl-tape" aria-hidden="true" />
-              <small>03 · HARDWARE</small>
-              <h3>1-Device Lock</h3>
-              <p>One student, one device per session. Shared-phone proxy check-ins are blocked.</p>
-              <div className="rl-poster__pills">
-                <span>Anti-proxy</span><span>Audit trail</span>
-              </div>
-            </article>
-          </div>
-          <div className="rl-shutter__foot">
-            <span>Ready to see it in a real lecture hall?</span>
-            <button type="button" className="rl-pill-btn" onClick={() => setShutterOpen(false)}>
-              Back to Acadience ↑
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Interactive 3D page-flipping Hero Stage */}
-      <section
-        className={`rl-stage ${slide.dark ? "is-dark" : ""}`}
-        style={{
-          backgroundColor: slide.bg,
-          ["--stage-bg" as string]: slide.bg,
-          ["--stub-bg" as string]: slide.stubBg,
-          ["--stub-ink" as string]: slide.stubInk,
-        }}
-      >
-          <header className="rl-header">
-            <Link to="/" className="rl-wordmark" onClick={handleLogoClick} title="Acadience home">
-              <BrandMark size={28} variant={slide.dark ? "light" : "dark"} />
-              <span>acadience<i className="rl-wordmark__dot">.</i></span>
+        <div className="wo-wrap">
+          <header className="wo-top">
+            <Link to="/" className="wo-brand" onClick={handleLogoClick} title="Acadience">
+              <BrandMark size={32} variant="light" />
+              <span>Acadience</span>
             </Link>
-            <nav className="rl-nav" aria-label="Primary">
-              <a href="#features" className="rl-nav__link">
-                Features <span className="rl-new">LIVE</span>
-              </a>
-              <Link to="/login" className="rl-nav__link">Sign in</Link>
-              <a href="#demo" className="rl-pill-btn rl-pill-btn--sm">Book a demo</a>
+
+            <nav className={`wo-nav ${menuOpen ? "is-open" : ""}`} aria-label="Primary">
+              <a href="#live" onClick={() => setMenuOpen(false)}>Live session</a>
+              <a href="#verification" onClick={() => setMenuOpen(false)}>Verification</a>
+              <a href="#geofence" onClick={() => setMenuOpen(false)}>Geofence</a>
+              <a href="#reports" onClick={() => setMenuOpen(false)}>Reports</a>
+              <a href="#mobile" onClick={() => setMenuOpen(false)}>Mobile</a>
+              <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
+              <Link to="/login" className="wo-nav__mobile-cta" onClick={() => setMenuOpen(false)}>
+                Sign in to workspace
+              </Link>
             </nav>
+
+            <div className="wo-top__right">
+              <Link to="/about" className="wo-chip-btn" title="About Acadience">
+                Campus guide
+              </Link>
+              <Link to="/login" className="wo-btn sm">
+                Sign in
+              </Link>
+              <button
+                type="button"
+                className="wo-nvb"
+                aria-label="Toggle navigation"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                <span />
+                <span />
+                <span />
+              </button>
+            </div>
           </header>
 
-          <div className="rl-stage__body">
-            <h1 className="rl-hero-title">
-              Attendance,<br />intelligently verified.
-            </h1>
-
-            {/* Tactile spiral-punched open field book with 3D turning pages */}
-            <div
-              className={`rl-book ${activeSlide % 2 === 1 ? "is-alt" : ""} ${flip ? `is-flipping is-flipping--${flip.dir}` : ""}`}
-              role="region"
-              aria-label="Interactive attendance verification book"
-              onMouseEnter={() => { bookHoverRef.current = true; }}
-              onMouseLeave={() => { bookHoverRef.current = false; }}
-            >
-              {/* Fanned background spreads peeking behind the open book */}
-              <div
-                className="rl-book__stack"
-                aria-hidden="true"
-                onClick={() => flipToSlide(activeSlide + 1, { dir: "forward" })}
-                title="Flip to next page"
-              >
-                <span className="rl-book__back rl-book__back--1" />
-                <span className="rl-book__back rl-book__back--2" />
-                <span className="rl-book__back rl-book__back--3" />
-              </div>
-
-              <div className="rl-book__viewport">
-                <div className="rl-book__base">
-                  {/* Left Book Page */}
-                  <div className="rl-book__page rl-book__page--left">
-                    {renderLeftPageContent(leftBaseSlide, true)}
-                    <span className="rl-page-cast rl-page-cast--left" aria-hidden="true" />
-                  </div>
-
-                  {/* Vector-Smooth Die-Cut Punched Center Book Spine */}
-                  <div className="rl-book__spine" aria-hidden="true">
-                    <svg className="rl-spine-svg rl-spine-svg--v" width="100%" height="100%">
-                      <defs>
-                        <mask id="rl-book-spine-v">
-                          <rect width="100%" height="100%" fill="#ffffff" />
-                          <circle cx="50%" cy="0" r="14" fill="#000000" />
-                          {Array.from({ length: 17 }).map((_, holeIdx) => (
-                            <circle
-                              key={holeIdx}
-                              cx="50%"
-                              cy={`${8.5 + holeIdx * (83 / 16)}%`}
-                              r="4.5"
-                              fill="#000000"
-                            />
-                          ))}
-                          <circle cx="50%" cy="100%" r="14" fill="#000000" />
-                        </mask>
-                      </defs>
-                      <rect
-                        width="100%"
-                        height="100%"
-                        className="rl-spine-paper"
-                        mask="url(#rl-book-spine-v)"
-                      />
-                    </svg>
-
-                    <svg className="rl-spine-svg rl-spine-svg--h" width="100%" height="100%">
-                      <defs>
-                        <mask id="rl-book-spine-h">
-                          <rect width="100%" height="100%" fill="#ffffff" />
-                          <circle cx="0" cy="50%" r="12" fill="#000000" />
-                          {Array.from({ length: 11 }).map((_, holeIdx) => (
-                            <circle
-                              key={holeIdx}
-                              cx={`${10 + holeIdx * 8}%`}
-                              cy="50%"
-                              r="4.3"
-                              fill="#000000"
-                            />
-                          ))}
-                          <circle cx="100%" cy="50%" r="12" fill="#000000" />
-                        </mask>
-                      </defs>
-                      <rect
-                        width="100%"
-                        height="100%"
-                        className="rl-spine-paper"
-                        mask="url(#rl-book-spine-h)"
-                      />
-                    </svg>
-                  </div>
-
-                  {/* Right Book Page */}
-                  <div className="rl-book__page rl-book__page--right">
-                    {renderRightPageContent(rightBaseSlide, true)}
-                    <span className="rl-page-cast rl-page-cast--right" aria-hidden="true" />
-                  </div>
-                </div>
-
-                {/* 3D Two-Sided Turning Page Leaf Hinged at Center Spine */}
-                {flip && isDesktopBook && (
-                  <div
-                    key={flip.id}
-                    className={`rl-book__leaf rl-book__leaf--${flip.dir}`}
-                    aria-hidden="true"
-                    onAnimationEnd={(e) => handleLeafAnimationEnd(flip.id, e)}
-                  >
-                    <div className="rl-book__leaf-face rl-book__leaf-face--front">
-                      {renderRightPageContent(leafFrontSlide, false)}
-                    </div>
-                    <div className="rl-book__leaf-face rl-book__leaf-face--back">
-                      {renderLeftPageContent(leafBackSlide, false)}
-                    </div>
-                  </div>
-                )}
+          <div id="main" className="wo-two wo-hero">
+            <div className="wo-say">
+              <h1>Verified attendance for lecture halls and phones</h1>
+              <p>
+                Rotating QR codes, GPS venue checks, and one-device lock. Students scan with their
+                camera and need no app.
+              </p>
+              <div className="wo-btns">
+                <Link to="/login" className="wo-btn">
+                  Open workspace
+                </Link>
+                <a href="#demo" className="wo-btn line">
+                  Book a campus demo
+                </a>
               </div>
             </div>
 
-            <p className="rl-hero-sub">
-              Flip through each page — Acadience verifies live QR, venue proximity, device lock, fair review, and audit exports.
+            <div className="wo-hero__visual">
+              <div className="wo-stage wo-stage--hero">
+                <div className="wo-win d is-in" style={{ width: "100%", position: "relative" }}>
+                  <div className="wo-start">
+                    <div className="wo-start__search">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                      </svg>
+                      <span>DCIT 307 · Software Engineering — Lecture Hall A</span>
+                      <em className="wo-pill-run"><i />Live</em>
+                    </div>
+
+                    <div className="wo-start__mid">
+                      <div className="wo-start__qr-card">
+                        <div className="wo-start__qr-box">
+                          {qrSvg ? (
+                            <div className="wo-start__qr-svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                          ) : (
+                            <div className="wo-start__qr-svg" />
+                          )}
+                          <span className="wo-qr-beam" aria-hidden="true" />
+                        </div>
+                        <div className="wo-start__qr-meta">
+                          <b>Token #A84F</b>
+                          <span>Refreshes in 09:42</span>
+                        </div>
+                      </div>
+
+                      <div className="wo-start__pins">
+                        <div className="wo-start__label">
+                          <span>Active checks</span>
+                          <small>All layers ›</small>
+                        </div>
+                        <div className="wo-pin-grid">
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-blue">QR</span>
+                            <small>Rotating QR</small>
+                          </div>
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-mint">50m</span>
+                            <small>Geofence</small>
+                          </div>
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-peri">1:1</span>
+                            <small>Device lock</small>
+                          </div>
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-amber">±m</span>
+                            <small>Fair review</small>
+                          </div>
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-rose">75%</span>
+                            <small>Risk alerts</small>
+                          </div>
+                          <div className="wo-pin">
+                            <span className="wo-pin__ico c-slate">PDF</span>
+                            <small>Exports</small>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="wo-start__recent">
+                      <div className="wo-start__label">
+                        <span>Arriving right now</span>
+                        <small>44 present ›</small>
+                      </div>
+                      <div className="wo-recent-grid">
+                        <div className="wo-recent-item">
+                          <span className="wo-dot ok" />
+                          <div>
+                            <b>Ama Mensah</b>
+                            <small>Verified · 6 m from hall centre</small>
+                          </div>
+                        </div>
+                        <div className="wo-recent-item">
+                          <span className="wo-dot ok" />
+                          <div>
+                            <b>Kojo Asare</b>
+                            <small>Verified · Device #9F2A bound</small>
+                          </div>
+                        </div>
+                        <div className="wo-recent-item">
+                          <span className="wo-dot warn" />
+                          <div>
+                            <b>Nana Boateng</b>
+                            <small>Indoor GPS ±40 m · Queued for review</small>
+                          </div>
+                        </div>
+                        <div className="wo-recent-item">
+                          <span className="wo-dot ok" />
+                          <div>
+                            <b>Akeelah Sedegah</b>
+                            <small>Verified · 10:04:18 GMT</small>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="wo-start__foot">
+                      <div className="wo-start__user">
+                        <span className="wo-avatar">KM</span>
+                        <span>Dr. K. Mensah · Computer Science</span>
+                      </div>
+                      <div className="wo-start__actions" aria-hidden="true">
+                        <span>50 m radius</span>
+                        <span>No app needed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SCENE 2 — ESTUARY DAYLIGHT AQUA (Light Scene: Lecturer Live Workspace + Quick Controls) */}
+      <section id="live" className="wo-scn lt s-estuary">
+        <div className="wo-wrap wo-two">
+          <div className="wo-col-stage">
+            <div
+              className="wo-stage"
+              style={{ aspectRatio: "740 / 500" }}
+              onMouseLeave={(e) => resetStageOrder(e.currentTarget)}
+            >
+              {/* Background Light OS Window: Lecturer Live Roster */}
+              <div
+                className="wo-win l"
+                data-z="1"
+                style={{ width: "90%", left: "10%", top: "0%", zIndex: 1 }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-os-bar l">
+                  <span className="wo-os-bar__title">DCIT 307 · Live session — Week 08</span>
+                  <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+                </div>
+                <div className="wo-os-split l">
+                  <aside className="wo-os-rail l">
+                    <div className="wo-os-rail__item">Dashboard</div>
+                    <div className="wo-os-rail__item">Courses</div>
+                    <div className="wo-os-rail__item is-on">Live session</div>
+                    <div className="wo-os-rail__item">Flagged (2)</div>
+                    <div className="wo-os-rail__item">Reports</div>
+                  </aside>
+                  <div className="wo-os-pane l">
+                    <div className="wo-os-metrics l">
+                      <div><small>Present</small><b>44</b></div>
+                      <div><small>Flagged</small><b>2</b></div>
+                      <div><small>Standing</small><b>93.6%</b></div>
+                    </div>
+                    <div className="wo-os-list l">
+                      <div className="wo-os-row">
+                        <b>22237205 · Akeelah Sedegah</b>
+                        <span>7 m · 10:04</span>
+                        <em className="ok">Verified</em>
+                      </div>
+                      <div className="wo-os-row">
+                        <b>22241019 · Ama Mensah</b>
+                        <span>6 m · 10:04</span>
+                        <em className="ok">Verified</em>
+                      </div>
+                      <div className="wo-os-row">
+                        <b>22241908 · Nana Boateng</b>
+                        <span>±40 m · 10:08</span>
+                        <em className="warn">Review</em>
+                      </div>
+                      <div className="wo-os-row">
+                        <b>22239812 · Proxy attempt</b>
+                        <span>184 m · Outside</span>
+                        <em className="off">Blocked</em>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Foreground Light Quick Settings Popover */}
+              <div
+                className="wo-win l"
+                data-z="2"
+                style={{ width: "44%", left: "0%", top: "46%", zIndex: 2 }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-qs">
+                  <div className="wo-qs__tiles">
+                    <div className="wo-qs__tile is-on">
+                      <b>Rotating QR</b>
+                      <small>Every 10m</small>
+                    </div>
+                    <div className="wo-qs__tile is-on">
+                      <b>Geofence</b>
+                      <small>50 m Hall A</small>
+                    </div>
+                    <div className="wo-qs__tile is-on">
+                      <b>Device lock</b>
+                      <small>1:1 strict</small>
+                    </div>
+                    <div className="wo-qs__tile">
+                      <b>Late cutoff</b>
+                      <small>15 mins</small>
+                    </div>
+                  </div>
+                  <div className="wo-qs__sliders">
+                    <div className="wo-slider-row">
+                      <span>50 m</span>
+                      <div className="wo-slider"><i style={{ width: "58%" }} /></div>
+                    </div>
+                    <div className="wo-slider-row">
+                      <span>15 min</span>
+                      <div className="wo-slider"><i style={{ width: "36%" }} /></div>
+                    </div>
+                  </div>
+                  <div className="wo-qs__foot">
+                    <span>● Session active · 00:18 elapsed</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="wo-col-copy">
+            <div className="wo-say">
+              <h2>Open a session in seconds, teach while they scan</h2>
+              <p>
+                Project the live code at the front of the room. Verified check-ins stream onto your
+                roster in real time while paper sheets disappear.
+              </p>
+              <Link to="/login" className="wo-lnk">
+                Open the lecturer workspace
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SCENE 3 — EMBER DUSK (Dark Scene: Anti-Proxy & Hardware Device Lock) */}
+      <section id="verification" className="wo-scn dk s-ember">
+        <div className="wo-wrap wo-two">
+          <div className="wo-col-copy">
+            <div className="wo-say">
+              <h2>Being able to scan never means being there</h2>
+              <p>
+                Forwarded screenshots expire automatically, shared phones are blocked from signing
+                in a second friend, and venue distance is checked at scan time.
+              </p>
+              <a href="#geofence" className="wo-lnk">
+                How geofence verification works
+              </a>
+            </div>
+          </div>
+
+          <div className="wo-col-stage">
+            <div
+              className="wo-stage"
+              style={{ aspectRatio: "740 / 490" }}
+              onMouseLeave={(e) => resetStageOrder(e.currentTarget)}
+            >
+              {/* Background Dark OS Window: Integrity & Device Binding */}
+              <div
+                className="wo-win d"
+                data-z="1"
+                style={{ width: "84%", left: "0%", top: "0%", zIndex: 1 }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-os-bar d">
+                  <span className="wo-os-bar__title">Security · Anti-proxy verification</span>
+                  <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+                </div>
+                <div className="wo-os-pane d">
+                  <div className="wo-os-metrics d">
+                    <div><small>Token window</small><b>Signed · Rotating</b></div>
+                    <div><small>Hardware lock</small><b>1 student / phone</b></div>
+                    <div><small>Proxy attempts</small><b>3 blocked today</b></div>
+                  </div>
+                  <div className="wo-os-list d">
+                    <div className="wo-os-row">
+                      <div>
+                        <b>Primary phone · Profile #9F2A</b>
+                        <small>Bound to 22241019 for session #408</small>
+                      </div>
+                      <em className="ok">Locked</em>
+                    </div>
+                    <div className="wo-os-row">
+                      <div>
+                        <b>Second student ID on #9F2A</b>
+                        <small>Same device attempted a proxy check-in</small>
+                      </div>
+                      <em className="off">Blocked</em>
+                    </div>
+                    <div className="wo-os-row">
+                      <div>
+                        <b>Forwarded group-chat screenshot</b>
+                        <small>Previous QR token expired 4 minutes ago</small>
+                      </div>
+                      <em className="warn">Stale QR</em>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Foreground Dark Telemetry Widget */}
+              <div
+                className="wo-win d glass"
+                data-z="2"
+                style={{ width: "44%", left: "56%", top: "32%", zIndex: 2 }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-telem">
+                  <div className="wo-telem__head">
+                    <div>
+                      <b>Venue boundary</b>
+                      <small>Lecture Hall A · 50 m</small>
+                    </div>
+                    <em className="wo-pill-run"><i />Active</em>
+                  </div>
+                  <div className="wo-telem__spark">
+                    <div className="wo-telem__row">
+                      <span>Median scan distance</span>
+                      <b>8.4 m</b>
+                    </div>
+                    <svg viewBox="0 0 220 44" width="100%" height="44" aria-hidden="true">
+                      <path
+                        d="M0 34 L28 28 L56 31 L84 18 L112 22 L140 12 L168 19 L196 14 L220 16 L220 44 L0 44 Z"
+                        fill="rgba(143, 168, 255, 0.16)"
+                      />
+                      <path
+                        d="M0 34 L28 28 L56 31 L84 18 L112 22 L140 12 L168 19 L196 14 L220 16"
+                        fill="none"
+                        stroke="#8FA8FF"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                  </div>
+                  <div className="wo-telem__bar-block">
+                    <div className="wo-telem__row">
+                      <span>Verified inside radius</span>
+                      <b>44 of 47</b>
+                    </div>
+                    <div className="wo-pbar"><i style={{ width: "93.6%" }} /></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SCENE 4 — GRAPHITE WAVES (Dark Scene: Fair Indoor GPS & Human-in-the-Loop Review) */}
+      <section id="geofence" className="wo-scn dk s-graphite">
+        <div className="wo-wrap wo-two">
+          <div className="wo-col-stage">
+            <div
+              className="wo-stage"
+              style={{ aspectRatio: "740 / 490" }}
+              onMouseLeave={(e) => resetStageOrder(e.currentTarget)}
+            >
+              {/* Main Dark Settings Window */}
+              <div
+                className="wo-win d"
+                data-z="1"
+                style={{ width: "85%", left: "0%", top: "0%", zIndex: 1 }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-os-bar d">
+                  <span className="wo-os-bar__title">Policies · Geofence & privacy</span>
+                  <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+                </div>
+                <div className="wo-os-split d">
+                  <aside className="wo-os-rail d">
+                    <div className="wo-os-rail__item">Institutions</div>
+                    <div className="wo-os-rail__item">Venues</div>
+                    <div className="wo-os-rail__item is-on">Geofence rules</div>
+                    <div className="wo-os-rail__item">Audit trail</div>
+                  </aside>
+                  <div className="wo-os-pane d">
+                    <div className="wo-os-metrics d">
+                      <div><small>Inside radius</small><b>Auto-verified</b></div>
+                      <div><small>Weak indoor GPS</small><b>Flagged, not failed</b></div>
+                    </div>
+                    <div className="wo-os-list d">
+                      <div className="wo-os-row">
+                        <div>
+                          <b>One-shot coordinate check</b>
+                          <small>Checked only at scan tap — zero background tracking</small>
+                        </div>
+                        <em className="ok">Enforced</em>
+                      </div>
+                      <div className="wo-os-row">
+                        <div>
+                          <b>Immutable review audit log</b>
+                          <small>Every manual approval records lecturer & timestamp</small>
+                        </div>
+                        <em className="ok">Signed</em>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Foreground OS Prompt Card (Wild OS Firewall Prompt Style) */}
+              <div
+                className="wo-win d"
+                data-z="2"
+                style={{ width: "46%", left: "54%", top: "40%", zIndex: 2, borderRadius: "16px" }}
+                onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+                onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+              >
+                <div className="wo-prompt">
+                  <div className="wo-prompt__head">
+                    <span className="wo-dot warn" />
+                    <b>Flagged indoor GPS reading</b>
+                  </div>
+                  <p>
+                    <b>Nana Boateng</b> scanned the live code inside the time window, with indoor
+                    signal accuracy of <b>±40 m</b> at Lecture Hall A.
+                  </p>
+                  <div className="wo-prompt__btns">
+                    <span className="wo-pbtn">Mark absent</span>
+                    <span className="wo-pbtn primary">Approve present</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="wo-col-copy">
+            <div className="wo-say">
+              <h2>Fair when indoor GPS drifts, private by design</h2>
+              <p>
+                Concrete walls weaken phone signals. Uncertain accuracy is queued for a one-click
+                lecturer decision instead of silently failing a student, and location is never
+                read in the background.
+              </p>
+              <a href="#compare" className="wo-lnk">
+                Compare with paper and static QR
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SCENE 5 — ORCHARD DAYLIGHT MESH (Light Scene: Full-Width 3-Window Report Cascade) */}
+      <section id="reports" className="wo-scn lt s-orchard">
+        <div className="wo-wrap wo-stack">
+          <div className="wo-say wo-say--wide">
+            <h2>Exports PDF, Excel and CSV in one click</h2>
+            <p>
+              Official session attendance sheets, four-worksheet Excel course workbooks, and
+              institution-wide summaries ready for department review.
             </p>
+            <Link to="/login" className="wo-lnk">
+              See reports in the workspace
+            </Link>
+          </div>
 
-            {/* Bottom pill scrubber */}
-            <nav className="rl-scrubber" aria-label="Verification stages">
-              {STAGE_SLIDES.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`rl-scrubber__item ${activeSlide === idx ? "is-active" : ""}`}
-                  onClick={() => flipToSlide(idx)}
-                >
-                  <small>{item.step}</small>
-                  <b>{item.label}</b>
-                </button>
-              ))}
-            </nav>
-          </div>
-        </section>
-
-      {/* Editorial Problem Section */}
-      <section className="rl-sec rl-sec--white">
-        <div className="rl-wrap">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">The problem</span>
-            <h2>Being able to scan a code should not mean being present.</h2>
-            <p>Traditional attendance breaks in six places. Acadience fixes each one.</p>
-          </div>
-          <div className="rl-grid rl-grid--3">
-            {problems.map(([title, bad, good]) => (
-              <article className="rl-card" key={title}>
-                <h3>{title}</h3>
-                <p className="rl-bad">✕ {bad}</p>
-                <p className="rl-good">✓ {good}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how" className="rl-sec rl-sec--cloud">
-        <div className="rl-wrap">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">How it works</span>
-            <h2>Four steps. Under a minute.</h2>
-          </div>
-          <div className="rl-grid rl-grid--4">
-            {[
-              ["01", "Lecturer starts a session", "Choose the course, capture your location and set the radius."],
-              ["02", "A live QR appears", "The code refreshes throughout the session, so screenshots go stale."],
-              ["03", "Students scan and verify", "Login, enrolment, timing, duplicates and location are all checked."],
-              ["04", "Records and reports", "Attendance lands on the dashboard, ready to export as PDF, CSV or Excel."],
-            ].map(([num, title, text]) => (
-              <article className="rl-card rl-card--white" key={num}>
-                <span className="rl-step">{num}</span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Bento */}
-      <section id="features" className="rl-sec rl-sec--white">
-        <div className="rl-wrap">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">Capabilities</span>
-            <h2>Built around verification, not just scanning.</h2>
-          </div>
-          <div className="rl-bento">
-            {features.map(([icon, title, text, span]) => (
-              <article className={`rl-card rl-card--cloud ${span}`} key={title}>
-                <span className="rl-ico"><Icon name={icon} size={22} /></span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                {title === "One-click reports" && (
-                  <div className="rl-tags"><span>PDF</span><span>CSV</span><span>Excel</span></div>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Three Roles Perforated Cards (Ralli "After that" 3-col stub style) */}
-      <section className="rl-sec rl-sec--cloud">
-        <div className="rl-wrap">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">One platform, three roles</span>
-            <h2>From lecture hall to registry.</h2>
-          </div>
-          <div className="rl-grid rl-grid--3">
-            {roles.map((r) => (
-              <article className="rl-stub-card" key={r.key}>
-                <div className="rl-stub-card__top" style={{ backgroundColor: r.bg, color: r.ink }}>
-                  <small>{r.kicker}</small>
-                  <h3>{r.key}</h3>
-                  <p>{r.title}</p>
+          <div
+            className="wo-stage wo-stage--cascade"
+            onMouseLeave={(e) => resetStageOrder(e.currentTarget)}
+          >
+            {/* Window 1: Excel 4-Sheet Workbook */}
+            <div
+              className="wo-win l wo-cas-1"
+              data-z="1"
+              style={{ zIndex: 1 }}
+              onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+              onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+            >
+              <div className="wo-os-bar l">
+                <span className="wo-os-bar__title">acadience-DCIT307-report.xlsx — Tables</span>
+                <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+              <div className="wo-sheet">
+                <div className="wo-sheet__ribbon">
+                  <span className="wo-file-pill">File</span>
+                  <span>Summary</span>
+                  <span>Sessions</span>
+                  <span>Students</span>
+                  <span>Flagged</span>
+                  <code>=AVERAGE(D2:D48) → 92.4%</code>
                 </div>
-                <div className="rl-stub-card__tear" aria-hidden="true" />
-                <div className="rl-stub-card__body">
-                  <p>{r.desc}</p>
-                  <ul>
-                    {r.items.map((item) => <li key={item}>{item}</li>)}
-                  </ul>
+                <table className="wo-sheet__grid">
+                  <thead>
+                    <tr>
+                      <th>Student ID</th>
+                      <th>Full Name</th>
+                      <th>Attended</th>
+                      <th>Standing</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>22237205</td><td>Akeelah Sedegah</td><td>12 / 12</td><td>100%</td><td>On track</td></tr>
+                    <tr><td>22241019</td><td>Ama Mensah</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
+                    <tr><td>22240551</td><td>Kojo Asare</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
+                    <tr className="is-watch"><td>22238190</td><td>Kwesi Mensah</td><td>8 / 12</td><td>66.7%</td><td>At risk (&lt;75%)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Window 2: Branded PDF Attendance Sheet */}
+            <div
+              className="wo-win l wo-cas-2"
+              data-z="2"
+              style={{ zIndex: 2 }}
+              onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+              onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+            >
+              <div className="wo-os-bar l">
+                <span className="wo-os-bar__title">DCIT307_Week08_Official_Sheet.pdf — Viewer</span>
+                <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+              <div className="wo-pdf">
+                <div className="wo-pdf__paper">
+                  <div className="wo-pdf__head">
+                    <div>
+                      <b>DEPARTMENT OF COMPUTER SCIENCE</b>
+                      <small>DCIT 307 · Software Engineering · Lecture Hall A</small>
+                    </div>
+                    <span className="wo-pdf__seal">VERIFIED PDF</span>
+                  </div>
+                  <div className="wo-pdf__stats">
+                    <div><small>Enrolled</small><b>47</b></div>
+                    <div><small>Verified</small><b>44</b></div>
+                    <div><small>Reviewed</small><b>2</b></div>
+                    <div><small>Attendance</small><b>97.8%</b></div>
+                  </div>
+                  <div className="wo-pdf__lines">
+                    <span>22237205 · Akeelah Sedegah — Present (QR + 7 m GPS)</span>
+                    <span>22241019 · Ama Mensah — Present (QR + 6 m GPS)</span>
+                    <span>22241908 · Nana Boateng — Approved by Dr. K. Mensah</span>
+                  </div>
                 </div>
-              </article>
-            ))}
+              </div>
+            </div>
+
+            {/* Window 3: Multi-University Admin Control Centre */}
+            <div
+              className="wo-win d wo-cas-3"
+              data-z="3"
+              style={{ zIndex: 3 }}
+              onMouseEnter={(e) => shuffleWindowToFront(e.currentTarget)}
+              onClick={(e) => shuffleWindowToFront(e.currentTarget)}
+            >
+              <div className="wo-os-bar d">
+                <span className="wo-os-bar__title">Administration · Multi-institution overview</span>
+                <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+              <div className="wo-os-pane d">
+                <div className="wo-os-metrics d">
+                  <div><small>Active campuses</small><b>Multi-tenant</b></div>
+                  <div><small>Threshold policy</small><b>75% minimum</b></div>
+                  <div><small>Early warnings</small><b>Automatic</b></div>
+                </div>
+                <div className="wo-bars-mini">
+                  <div className="wo-bar-row"><span>Computer Science</span><div><i style={{ width: "94%" }} /></div><b>94%</b></div>
+                  <div className="wo-bar-row"><span>Business School</span><div><i style={{ width: "89%" }} /></div><b>89%</b></div>
+                  <div className="wo-bar-row"><span>Engineering</span><div><i style={{ width: "91%" }} /></div><b>91%</b></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Compare */}
-      <section id="compare" className="rl-sec rl-sec--white">
-        <div className="rl-wrap">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">Compare</span>
-            <h2>Why scanning alone isn’t enough.</h2>
+      {/* SCENE 6 — MIDNIGHT GRAPHITE (Dark Scene: 3 Staggered Student Phones + Comparison + FAQ) */}
+      <section id="mobile" className="wo-scn dk s-midnight">
+        <div className="wo-wrap wo-two">
+          <div className="wo-col-copy">
+            <div className="wo-say">
+              <h2>Works on every student’s phone</h2>
+              <p>
+                Students scan with their normal camera, confirm venue presence in seconds, and see
+                their exact attendance percentage and early threshold alerts in every course.
+              </p>
+              <Link to="/register" className="wo-lnk">
+                Create a student or staff account
+              </Link>
+            </div>
           </div>
-          <div className="rl-compare-wrap">
-            <table className="rl-compare">
+
+          <div className="wo-col-stage">
+            <div className="wo-phones">
+              {/* Phone 1: Camera Scan & Geofence Check */}
+              <div className="wo-ph wo-ph--side">
+                <div className="wo-ph__screen">
+                  <div className="wo-ph__status"><span>09:41</span><span>5G · 98%</span></div>
+                  <div className="wo-ph__title">
+                    <small>LIVE CHECK-IN</small>
+                    <b>DCIT 307 · Hall A</b>
+                  </div>
+                  <div className="wo-ph__ring">
+                    <div className="wo-ph__ring-core">
+                      <b>6 m</b>
+                      <small>Inside 50 m</small>
+                    </div>
+                  </div>
+                  <div className="wo-ph__checks">
+                    <span>✓ Rotating QR valid</span>
+                    <span>✓ Device #9F2A bound</span>
+                  </div>
+                  <div className="wo-ph__cta">Attendance verified</div>
+                </div>
+              </div>
+
+              {/* Phone 2 (Center Elevated): Live Course Standing */}
+              <div className="wo-ph wo-ph--center">
+                <div className="wo-ph__screen">
+                  <div className="wo-ph__status"><span>09:41</span><span>5G · 98%</span></div>
+                  <div className="wo-ph__title">
+                    <small>SEMESTER STANDING</small>
+                    <b>92.8% overall</b>
+                  </div>
+                  <div className="wo-ph__courses">
+                    <div className="wo-ph__course">
+                      <div><b>DCIT 307</b><span>96%</span></div>
+                      <div className="wo-pbar"><i style={{ width: "96%" }} /></div>
+                    </div>
+                    <div className="wo-ph__course">
+                      <div><b>DCIT 303</b><span>92%</span></div>
+                      <div className="wo-pbar"><i style={{ width: "92%" }} /></div>
+                    </div>
+                    <div className="wo-ph__course">
+                      <div><b>DCIT 305</b><span className="warn">76%</span></div>
+                      <div className="wo-pbar warn"><i style={{ width: "76%" }} /></div>
+                    </div>
+                    <div className="wo-ph__course">
+                      <div><b>MATH 351</b><span>90%</span></div>
+                      <div className="wo-pbar"><i style={{ width: "90%" }} /></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Phone 3: Proactive Threshold Alerts */}
+              <div className="wo-ph wo-ph--side">
+                <div className="wo-ph__screen">
+                  <div className="wo-ph__status"><span>09:41</span><span>5G · 98%</span></div>
+                  <div className="wo-ph__title">
+                    <small>STUDENT ALERTS</small>
+                    <b>Early warnings</b>
+                  </div>
+                  <div className="wo-ph__alerts">
+                    <div className="wo-ph__alert warn">
+                      <b>Approaching 75% policy</b>
+                      <span>DCIT 305 is at 76%. Attend Thursday’s lecture to stay clear.</span>
+                    </div>
+                    <div className="wo-ph__alert ok">
+                      <b>Verified · DCIT 307</b>
+                      <span>Recorded at 10:04 in Lecture Hall A.</span>
+                    </div>
+                    <div className="wo-ph__alert ok">
+                      <b>Review approved</b>
+                      <span>Dr. Mensah approved Tuesday’s flagged check-in.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Comparison Table inside Midnight Scene (Wild OS .tblw flat slate architecture) */}
+        <div id="compare" className="wo-wrap wo-subblock">
+          <div className="wo-say wo-say--wide">
+            <h2>Why universities replace paper and static QR</h2>
+          </div>
+          <div className="wo-tblw">
+            <table>
               <thead>
                 <tr>
-                  <th><span className="sr-only">Capability</span></th>
-                  <th>Paper roll call</th>
-                  <th>Static QR code</th>
-                  <th className="is-us">Acadience</th>
+                  <th>Capability</th>
+                  <th>Paper sheets</th>
+                  <th>Static QR / forms</th>
+                  <th>Door hardware</th>
+                  <th className="me">Acadience</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><th>Stops friends signing in for friends</th><td>✕ No</td><td>✕ Codes get forwarded</td><td className="is-us">✓ Login plus a live QR</td></tr>
-                <tr><th>Resists shared codes and screenshots</th><td>— Not applicable</td><td>✕ Same code every time</td><td className="is-us">✓ Expires throughout session</td></tr>
-                <tr><th>Confirms physical location</th><td>✕ No</td><td>✕ No</td><td className="is-us">✓ Geofence check</td></tr>
-                <tr><th>Flags uncertain check-ins for review</th><td>✕ No</td><td>✕ No</td><td className="is-us">✓ Verified, Flagged or Rejected</td></tr>
-                <tr><th>Reports and at-risk alerts</th><td>✕ Manual</td><td>Varies by tool</td><td className="is-us">✓ Built in, PDF export</td></tr>
+                {COMPARE_ROWS.map(([cap, paper, form, door, us]) => (
+                  <tr key={cap}>
+                    <th>{cap}</th>
+                    <td>{paper}</td>
+                    <td>{form}</td>
+                    <td>{door}</td>
+                    <td className="me">{us}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
-      </section>
 
-      {/* Honest GPS Split */}
-      <section className="rl-sec rl-sec--cloud">
-        <div className="rl-wrap rl-split">
-          <div>
-            <span className="rl-kicker">Attendance integrity</span>
-            <h2>Honest about GPS. Fair to students.</h2>
-            <p className="rl-split__lead">
-              GPS shows proximity to a venue, not presence in a specific room. So Acadience records how each check-in was verified and lets lecturers review the uncertain ones.
-            </p>
+        {/* Hairline FAQ Accordions (Wild OS .faq architecture) */}
+        <div id="faq" className="wo-wrap wo-subblock">
+          <div className="wo-say wo-say--wide">
+            <h2>Common questions</h2>
           </div>
-          <div className="rl-statuses">
-            <div className="rl-status"><div><b>QR valid, inside geofence</b><small>GPS accuracy within limits</small></div><span className="rl-pill-tag rl-pill-tag--ok">Verified</span></div>
-            <div className="rl-status"><div><b>QR valid, weak GPS signal</b><small>Sent to the lecturer for review</small></div><span className="rl-pill-tag rl-pill-tag--warn">Flagged</span></div>
-            <div className="rl-status"><div><b>QR valid, outside the radius</b><small>Student sees how far and what to try</small></div><span className="rl-pill-tag rl-pill-tag--off">Rejected</span></div>
+          <div className="wo-faq">
+            {FAQS.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section id="faq" className="rl-sec rl-sec--white">
-        <div className="rl-wrap rl-faq">
-          <div className="rl-sec__head">
-            <span className="rl-kicker">FAQ</span>
-            <h2>Questions, answered.</h2>
+      {/* SCENE 7 — OBSIDIAN FINAL CTA & SINGLE-ROW FOOTER (Wild OS .fin) */}
+      <section id="demo" className="wo-scn dk fin">
+        <div className="wo-wrap wo-fin">
+          <h2 className="wo-big">Bring Acadience to your campus</h2>
+          <p className="wo-fin__sub">
+            Set up a department in minutes or deploy across multiple universities. No student app
+            install needed.
+          </p>
+          <div className="wo-btns">
+            <Link to="/login" className="wo-btn">
+              Sign in to workspace
+            </Link>
+            <Link to="/register" className="wo-btn line">
+              Create an account
+            </Link>
           </div>
-          <details><summary>Can students fake their location?</summary><p>Location can be uncertain, so Acadience records accuracy and flags suspicious readings for lecturer review instead of trusting a single number.</p></details>
-          <details><summary>Does it need an app?</summary><p>Students check in straight from their phone browser, and lecturers and admins use the web dashboard.</p></details>
-          <details><summary>What if a student’s signal is poor?</summary><p>Uncertain readings are flagged for review, not silently marked absent.</p></details>
-          <details><summary>Can we export our records?</summary><p>Yes. Export course, student and session reports as PDF, CSV or Excel.</p></details>
-          <details><summary>Where does location data go?</summary><p>Coordinates are captured only when a student scans, never tracked in between.</p></details>
+
+          <footer className="wo-foot">
+            <nav className="wo-foot__links" aria-label="Footer">
+              <a href="#live">Live session</a>
+              <a href="#verification">Verification</a>
+              <a href="#geofence">Geofence</a>
+              <a href="#reports">Reports</a>
+              <a href="#mobile">Mobile</a>
+              <a href="#compare">Comparison</a>
+              <Link to="/about">About</Link>
+              <Link to="/login">Sign in</Link>
+            </nav>
+
+            <Link to="/about" className="wo-credit" title="Acadience verified attendance">
+              <BrandMark size={16} variant="light" />
+              <span>Acadience</span>
+            </Link>
+          </footer>
         </div>
       </section>
-
-      {/*  style Split Organizer CTA Row */}
-      <section id="demo" className="rl-sec rl-sec--cloud rl-cta-sec">
-        <div className="rl-wrap rl-cta-row">
-          <div>
-            <h2>Bring Acadience to your campus.</h2>
-            <p>See a live session, a geofence, and a flagged check-in in a 20-minute walkthrough.</p>
-          </div>
-          <div className="rl-cta-row__actions">
-            <Link to="/register" className="rl-pill-btn">Create workspace →</Link>
-            <Link to="/login" className="rl-pill-btn rl-pill-btn--outline">Sign in</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Ralli-style ultra-clean single-row footer */}
-      <footer className="rl-footer">
-        <div className="rl-wrap rl-footer__inner">
-          <Link to="/" className="rl-wordmark">
-            <span>acadience<i className="rl-wordmark__dot">.</i></span>
-          </Link>
-          <div className="rl-footer__links">
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <a href="#compare">Compare</a>
-            <a href="#faq">FAQ</a>
-            <Link to="/login">Sign in</Link>
-            <Link to="/register">Create account</Link>
-            <Link to="/about">About</Link>
-            <span>© {new Date().getFullYear()} Acadience</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
