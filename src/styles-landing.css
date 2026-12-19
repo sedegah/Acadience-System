@@ -27,7 +27,7 @@ body:has(.wo-pg)::after {
   --wo-win-l: #f2f4f8;
   background-color: var(--wo-obsidian);
   color: #ffffff;
-  font-family: var(--wo-font);
+  font-family: var(--wo-font) !important;
   font-size: 19px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -38,14 +38,12 @@ body:has(.wo-pg)::after {
 .wo-wrap {
   position: relative;
   z-index: 2;
-  max-width: 1320px;
+  width: min(1224px, calc(100% - 96px));
   margin: 0 auto;
-  padding-left: 48px;
-  padding-right: 48px;
 }
 
 /* ==========================================================================
-   1. FULL-BLEED ATMOSPHERIC SCENES & 11-STOP 400PX SEAMLESS CROSS-DISSOLVES
+   1. FULL-BLEED ATMOSPHERIC SCENES & 11-STOP SEAMLESS CROSS-DISSOLVES
    ========================================================================== */
 .wo-scn {
   position: relative;
@@ -53,7 +51,7 @@ body:has(.wo-pg)::after {
 }
 
 .wo-scn.s-dawn {
-  padding: 0 0 380px;
+  padding: 0 0 430px;
   background: #13253e;
 }
 
@@ -68,33 +66,33 @@ body:has(.wo-pg)::after {
 }
 
 .wo-scn + .wo-scn {
-  margin-top: -400px;
-  padding: 450px 0 390px;
+  margin-top: -320px;
+  padding: 430px 0 430px;
   -webkit-mask-image: linear-gradient(
     rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0.02) 40px,
-    rgba(0, 0, 0, 0.07) 80px,
-    rgba(0, 0, 0, 0.16) 120px,
-    rgba(0, 0, 0, 0.3) 160px,
-    rgba(0, 0, 0, 0.5) 200px,
-    rgba(0, 0, 0, 0.7) 240px,
-    rgba(0, 0, 0, 0.84) 280px,
-    rgba(0, 0, 0, 0.93) 320px,
-    rgba(0, 0, 0, 0.98) 360px,
-    rgb(0, 0, 0) 400px
+    rgba(0, 0, 0, 0.02) 32px,
+    rgba(0, 0, 0, 0.07) 64px,
+    rgba(0, 0, 0, 0.16) 96px,
+    rgba(0, 0, 0, 0.3) 128px,
+    rgba(0, 0, 0, 0.5) 160px,
+    rgba(0, 0, 0, 0.7) 192px,
+    rgba(0, 0, 0, 0.84) 224px,
+    rgba(0, 0, 0, 0.93) 256px,
+    rgba(0, 0, 0, 0.98) 288px,
+    rgb(0, 0, 0) 320px
   );
   mask-image: linear-gradient(
     rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0.02) 40px,
-    rgba(0, 0, 0, 0.07) 80px,
-    rgba(0, 0, 0, 0.16) 120px,
-    rgba(0, 0, 0, 0.3) 160px,
-    rgba(0, 0, 0, 0.5) 200px,
-    rgba(0, 0, 0, 0.7) 240px,
-    rgba(0, 0, 0, 0.84) 280px,
-    rgba(0, 0, 0, 0.93) 320px,
-    rgba(0, 0, 0, 0.98) 360px,
-    rgb(0, 0, 0) 400px
+    rgba(0, 0, 0, 0.02) 32px,
+    rgba(0, 0, 0, 0.07) 64px,
+    rgba(0, 0, 0, 0.16) 96px,
+    rgba(0, 0, 0, 0.3) 128px,
+    rgba(0, 0, 0, 0.5) 160px,
+    rgba(0, 0, 0, 0.7) 192px,
+    rgba(0, 0, 0, 0.84) 224px,
+    rgba(0, 0, 0, 0.93) 256px,
+    rgba(0, 0, 0, 0.98) 288px,
+    rgb(0, 0, 0) 320px
   );
 }
 
@@ -147,7 +145,7 @@ body:has(.wo-pg)::after {
 
 .wo-scn.fin {
   background: var(--wo-obsidian);
-  padding: 460px 0 110px;
+  padding: 440px 0 110px;
 }
 
 /* Dark vs Light Foreground Polarity */
@@ -173,10 +171,11 @@ body:has(.wo-pg)::after {
 .wo-top {
   position: relative;
   z-index: 30;
-  height: 92px;
+  height: 96px;
   display: flex;
   align-items: center;
-  gap: 28px;
+  justify-content: space-between;
+  gap: 20px;
   text-shadow: 0 1px 20px rgba(0, 0, 0, 0.4);
 }
 
@@ -291,9 +290,9 @@ body:has(.wo-pg)::after {
 .wo-pg h1,
 .wo-pg h2 {
   margin: 0;
-  font-family: var(--wo-font);
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  font-family: var(--wo-font) !important;
+  font-weight: 450 !important;
+  letter-spacing: -0.035em !important;
   text-wrap: balance;
 }
 
@@ -377,9 +376,23 @@ body:has(.wo-pg)::after {
 
 .wo-btn.sm {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 20px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15.5px;
+}
+
+.wo-btn.sm.ghost {
+  background: rgba(12, 13, 15, 0.34);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+}
+
+.wo-btn.sm.ghost:hover {
+  background: rgba(12, 13, 15, 0.56);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78),
+    0 10px 24px rgba(0, 0, 0, 0.25);
 }
 
 .wo-btn.line {
@@ -1737,7 +1750,7 @@ body:has(.wo-pg)::after {
    9B. ABOUT PAGE SUBPAGE COMPONENTS (.wo-about-hero, .wo-spec, .wo-roles-grid)
    ========================================================================== */
 .wo-about-hero {
-  padding-top: 72px;
+  padding: 92px 0 36px;
 }
 
 .wo-spec {
@@ -1956,18 +1969,20 @@ body:has(.wo-pg)::after {
 
 @media (max-width: 900px) {
   .wo-wrap {
-    padding-left: max(18px, env(safe-area-inset-left, 0px));
-    padding-right: max(18px, env(safe-area-inset-right, 0px));
+    width: calc(100% - 40px);
   }
   .wo-scn.s-dawn {
     padding-bottom: 320px;
   }
   .wo-scn + .wo-scn {
-    margin-top: -300px;
-    padding: 360px 0 320px;
+    margin-top: -240px;
+    padding: 320px 0 320px;
   }
   .wo-scn.fin {
-    padding: 380px 0 88px;
+    padding: 330px 0 88px;
+  }
+  .wo-about-hero {
+    padding: 48px 0 16px;
   }
   .wo-two {
     flex-direction: column !important;
@@ -2036,16 +2051,17 @@ body:has(.wo-pg)::after {
 }
 
 @media (max-width: 560px) {
-  .wo-chip-btn,
-  .wo-top__right .wo-btn.sm {
-    display: none;
+  .wo-top {
+    height: 76px;
+    padding: 0;
   }
-  .wo-nav__mobile-cta {
-    display: block;
-    margin-top: 4px;
-    background: rgba(143, 168, 255, 0.16) !important;
-    color: #ffffff !important;
-    font-weight: 500 !important;
+  .wo-top__right {
+    gap: 8px;
+  }
+  .wo-top__right .wo-btn.sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
   }
   .wo-start__mid {
     grid-template-columns: 1fr;
