@@ -1635,144 +1635,78 @@ body:has(.wo-pg)::after {
 
 .wo-footer {
   width: 100%;
-  margin-top: 92px;
-  padding-top: 56px;
+  margin-top: 84px;
+  padding-top: 28px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
-  gap: 48px;
+  gap: 22px;
   text-shadow: none;
 }
 
-.wo-footer__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) repeat(3, minmax(0, 1fr));
-  gap: 40px;
-  align-items: start;
-}
-
-.wo-footer__brand {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  max-width: 370px;
-}
-
-.wo-footer__brand p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.68);
-}
-
-.wo-footer__email {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-  color: var(--wo-peri);
-  font-size: 13.5px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.wo-footer__email:hover {
-  background: rgba(143, 168, 255, 0.14);
-  color: #ffffff;
-}
-
-.wo-footer__col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 11px;
-}
-
-.wo-footer__col h4 {
-  margin: 0 0 4px;
-  font-family: var(--wo-font);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: #ffffff;
-}
-
-.wo-footer__col a {
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 15px;
-  font-weight: 400;
-  text-decoration: none;
-  transition: color 0.18s ease, transform 0.18s ease;
-}
-
-.wo-footer__col a:hover {
-  color: #ffffff;
-  transform: translateX(2px);
-}
-
-.wo-footer__bottom {
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+.wo-footer__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
   flex-wrap: wrap;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.56);
 }
 
-.wo-footer__builder {
-  color: rgba(255, 255, 255, 0.72);
+.wo-footer__row .wo-brand {
+  font-size: 18px;
 }
 
-.wo-footer__builder b {
-  color: #ffffff;
-  font-weight: 500;
+.wo-footer__links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  flex-wrap: wrap;
 }
 
-.wo-footer__builder a {
-  color: var(--wo-peri);
+.wo-footer__links a {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15.5px;
   text-decoration: none;
   transition: color 0.18s ease;
 }
 
-.wo-footer__builder a:hover {
+.wo-footer__links a:hover {
+  color: #ffffff;
+}
+
+.wo-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.wo-footer__bottom b {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.wo-footer__bottom a {
+  color: var(--wo-peri);
+  text-decoration: none;
+}
+
+.wo-footer__bottom a:hover {
   color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-@media (max-width: 900px) {
-  .wo-footer {
-    margin-top: 64px;
-    padding-top: 42px;
-    gap: 36px;
-  }
-  .wo-footer__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 24px;
-  }
-  .wo-footer__brand {
-    grid-column: 1 / -1;
-    max-width: none;
-  }
-}
-
 @media (max-width: 560px) {
-  .wo-footer__grid {
-    grid-template-columns: 1fr;
-    gap: 26px;
+  .wo-footer {
+    margin-top: 60px;
   }
   .wo-footer__bottom {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
   }
 }
 
@@ -2186,4 +2120,43 @@ body:has(.wo-pg)::after {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ==========================================================================
+   NAVBAR — matches system chrome: glass pill rail, 8px controls, tonal hover
+   ========================================================================== */
+@media (min-width: 1001px) {
+  .wo-top .wo-nav {
+    flex: 0 0 auto;
+    margin-left: 22px;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 11px;
+    background: rgba(12, 13, 15, 0.32);
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+
+  .wo-top .wo-nav a {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 450;
+    opacity: 0.92;
+    background-image: none;
+    transition: background-color 0.18s ease, opacity 0.18s ease;
+  }
+
+  .wo-top .wo-nav a:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.wo-top .wo-btn.sm {
+  height: 40px;
+  border-radius: 9px;
 }
