@@ -988,10 +988,10 @@ export function LandingPage() {
                 {COMPARE_ROWS.map(([cap, paper, form, door, us]) => (
                   <tr key={cap}>
                     <th>{cap}</th>
-                    <td>{paper}</td>
-                    <td>{form}</td>
-                    <td>{door}</td>
-                    <td className="me">{us}</td>
+                    <td data-label="Paper sheets">{paper}</td>
+                    <td data-label="Static QR / forms">{form}</td>
+                    <td data-label="Door hardware">{door}</td>
+                    <td className="me" data-label="Acadience">{us}</td>
                   </tr>
                 ))}
               </tbody>
