@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
+import { MarketingFooter } from "../components/MarketingFooter";
 
 const COMPARE_ROWS = [
   ["Proxy check-ins", "Anyone signs for a friend", "Link shared in group chats", "Card passed around", "1-device lock + rotating QR"],
@@ -1031,21 +1032,7 @@ export function LandingPage() {
             </Link>
           </div>
 
-          <footer className="wo-foot">
-            <nav className="wo-foot__links" aria-label="Footer">
-              <a href="#live">Features</a>
-              <a href="#reports">Reports</a>
-              <a href="#compare">Comparison</a>
-              <a href="#faq">FAQ</a>
-              <Link to="/about">About</Link>
-              <Link to="/login">Sign in</Link>
-            </nav>
-
-            <Link to="/about" className="wo-credit" title="Acadience verified attendance">
-              <BrandMark size={16} variant="light" />
-              <span>Acadience</span>
-            </Link>
-          </footer>
+          <MarketingFooter />
         </div>
       </section>
     </div>

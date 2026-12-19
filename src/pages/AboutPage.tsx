@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
+import { MarketingFooter } from "../components/MarketingFooter";
 
 const PRINCIPLES = [
   [
@@ -292,20 +293,7 @@ export function AboutPage() {
             </Link>
           </div>
 
-          <footer className="wo-foot">
-            <nav className="wo-foot__links" aria-label="Footer">
-              <Link to="/">Overview</Link>
-              <a href="#principles">Principles</a>
-              <Link to="/web-checkin">Camera check-in</Link>
-              <Link to="/login">Sign in</Link>
-              <Link to="/register">Create account</Link>
-            </nav>
-
-            <Link to="/" className="wo-credit" title="Acadience home">
-              <BrandMark size={16} variant="light" />
-              <span>Acadience</span>
-            </Link>
-          </footer>
+          <MarketingFooter />
         </div>
       </section>
     </div>
