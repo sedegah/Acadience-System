@@ -402,3 +402,99 @@ h4,
   font-weight: 400;
   letter-spacing: -0.03em;
 }
+
+/* ==========================================================================
+   LOADING SCREEN — WILD OS ATMOSPHERIC OBSIDIAN BOOT CANVAS
+   ========================================================================== */
+.loading-screen,
+[data-theme="light"] .loading-screen {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(56, 92, 168, 0.28), transparent 52%),
+    radial-gradient(ellipse at 44% 62%, rgba(244, 179, 147, 0.1), transparent 48%),
+    linear-gradient(180deg, #0f1c34 0%, #090d16 58%, #07080a 100%) !important;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.loading-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transform: translateY(-2vh);
+}
+
+.loading-brand__tile {
+  width: 82px;
+  height: 82px;
+  border-radius: 20px;
+  background: rgba(23, 25, 32, 0.88);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 26px 64px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+}
+
+.loading-brand__mark {
+  width: 46px !important;
+  height: 46px !important;
+  object-fit: contain;
+}
+
+.loading-brand__name {
+  font-family: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif !important;
+  font-size: clamp(26px, 4vw, 32px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1;
+  color: #ffffff !important;
+}
+
+.loading-brand__line {
+  width: 152px !important;
+  height: 3px !important;
+  margin-top: 4px !important;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.11) !important;
+  border-radius: 999px !important;
+}
+
+.loading-brand__line span {
+  display: block;
+  height: 100%;
+  width: 38% !important;
+  background: linear-gradient(90deg, #5f82f3, #8fa8ff) !important;
+  border-radius: 999px !important;
+  animation: loadingSlide 1.2s cubic-bezier(0.45, 0, 0.2, 1) infinite !important;
+}
+
+.loading-brand__caption {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: clamp(26px, 5vh, 42px) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-family: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.62) !important;
+  font-size: 13.5px !important;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.loading-brand__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #6ee7a8;
+  box-shadow: 0 0 0 3px rgba(110, 231, 168, 0.18);
+}

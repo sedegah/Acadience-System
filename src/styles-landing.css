@@ -1624,7 +1624,7 @@ body:has(.wo-pg)::after {
 }
 
 /* ==========================================================================
-   9. OBSIDIAN FINAL CTA & MINIMAL SINGLE-ROW FOOTER (.wo-fin, .wo-foot)
+   9. OBSIDIAN FINAL CTA & STRUCTURED PLATFORM FOOTER (.wo-fin, .wo-footer)
    ========================================================================== */
 .wo-fin {
   display: flex;
@@ -1633,73 +1633,147 @@ body:has(.wo-pg)::after {
   gap: 28px;
 }
 
-.wo-foot {
+.wo-footer {
   width: 100%;
-  margin-top: 68px;
+  margin-top: 92px;
+  padding-top: 56px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
-  align-items: center;
-  gap: 28px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 48px;
+  text-shadow: none;
 }
 
-.wo-foot__links {
+.wo-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  align-items: start;
+}
+
+.wo-footer__brand {
   display: flex;
-  align-items: center;
-  gap: 26px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 370px;
 }
 
-.wo-foot__links a {
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 400;
-  opacity: 0.74;
-  text-decoration: none;
-  transition: opacity 0.2s ease;
+.wo-footer__brand p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.68);
 }
 
-.wo-foot__links a:hover {
-  opacity: 1;
-}
-
-.wo-credit {
-  margin-inline-start: auto;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+.wo-footer__email {
   display: inline-flex;
   align-items: center;
-  gap: 0;
-  color: #ffffff;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: var(--wo-peri);
+  font-size: 13.5px;
+  font-weight: 500;
   text-decoration: none;
-  overflow: hidden;
-  transition: border-color 0.3s ease, padding 0.3s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.wo-credit span {
-  max-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  opacity: 0;
-  transition:
-    max-width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.3s ease,
-    margin-left 0.3s ease;
+.wo-footer__email:hover {
+  background: rgba(143, 168, 255, 0.14);
+  color: #ffffff;
 }
 
-.wo-credit:hover {
-  border-color: rgba(143, 168, 255, 0.55);
-  padding: 0 11px;
+.wo-footer__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
 }
 
-.wo-credit:hover span {
-  max-width: 90px;
-  opacity: 1;
-  margin-left: 7px;
+.wo-footer__col h4 {
+  margin: 0 0 4px;
+  font-family: var(--wo-font);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.wo-footer__col a {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: none;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.wo-footer__col a:hover {
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.wo-footer__bottom {
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.wo-footer__builder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.wo-footer__builder b {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.wo-footer__builder a {
+  color: var(--wo-peri);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.wo-footer__builder a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+  .wo-footer {
+    margin-top: 64px;
+    padding-top: 42px;
+    gap: 36px;
+  }
+  .wo-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+  .wo-footer__brand {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .wo-footer__grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .wo-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 }
 
 /* Easter egg toast */
