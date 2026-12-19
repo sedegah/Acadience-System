@@ -6000,3 +6000,18 @@ html.landing-scroll body::-webkit-scrollbar {
   border-radius: 6px;
   background: #fff;
 }
+
+/* Mobile landing: remove the large product mockup */
+@media (max-width: 700px) {
+  .nl-visual {
+    display: none !important;
+  }
+  .nl-hero {
+    gap: 0;
+  }
+  .nl-phone-float,
+  .nl-orbit,
+  .nl-dash {
+    display: none !important;
+  }
+}
