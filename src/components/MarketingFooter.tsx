@@ -6,51 +6,23 @@ export function MarketingFooter() {
 
   return (
     <footer className="wo-footer">
-      <div className="wo-footer__grid">
-        <div className="wo-footer__brand">
-          <Link to="/" className="wo-brand">
-            <BrandMark size={30} variant="light" />
-            <span>Acadience</span>
-          </Link>
-          <p>
-            Verified academic attendance for universities, departments, and lecturers — combining
-            rotating QR tokens, GPS venue geofencing, one-device binding, and audit-ready exports.
-          </p>
-          <a href="mailto:sedkim370@gmail.com" className="wo-footer__email">
-            sedkim370@gmail.com
-          </a>
-        </div>
+      <div className="wo-footer__row">
+        <Link to="/" className="wo-brand" aria-label="Acadience home">
+          <BrandMark size={26} variant="light" />
+          <span>Acadience</span>
+        </Link>
 
-        <div className="wo-footer__col">
-          <h4>Platform</h4>
-          <a href="/#live">Live sessions</a>
-          <a href="/#verification">Anti-proxy lock</a>
-          <a href="/#geofence">Geofence &amp; privacy</a>
-          <a href="/#reports">PDF &amp; Excel exports</a>
-          <a href="/#mobile">Mobile check-in</a>
-        </div>
-
-        <div className="wo-footer__col">
-          <h4>Workspaces</h4>
+        <nav className="wo-footer__links" aria-label="Footer">
+          <Link to="/about">About</Link>
           <Link to="/login">Sign in</Link>
           <Link to="/register">Create account</Link>
-          <Link to="/web-checkin">Camera check-in</Link>
-          <a href="/#compare">System comparison</a>
-          <a href="/#faq">Common questions</a>
-        </div>
-
-        <div className="wo-footer__col">
-          <h4>Resources &amp; Contact</h4>
-          <Link to="/about">About Acadience</Link>
-          <a href="/about#principles">Core principles</a>
-          <a href="/about#workspaces">Role overview</a>
-          <a href="mailto:sedkim370@gmail.com">sedkim370@gmail.com</a>
-        </div>
+          <a href="mailto:sedkim370@gmail.com">Contact</a>
+        </nav>
       </div>
 
       <div className="wo-footer__bottom">
-        <span>© {year} Acadience. Verified university attendance.</span>
-        <span className="wo-footer__builder">
+        <span>© {year} Acadience</span>
+        <span>
           Built by <b>Kimathi Elikplim Sedegah</b> ·{" "}
           <a href="mailto:sedkim370@gmail.com">sedkim370@gmail.com</a>
         </span>
