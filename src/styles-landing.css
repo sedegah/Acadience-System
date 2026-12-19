@@ -2198,3 +2198,53 @@ body:has(.wo-pg)::after {
     margin-top: 72px;
   }
 }
+
+@media (max-width: 900px) {
+  /* Every window / phone mockup, wherever it is nested */
+  .wo-pg .wo-win,
+  .wo-pg .wo-ph,
+  .wo-pg .wo-os-bar,
+  .wo-pg .wo-tblw,
+  .wo-pg #compare {
+    display: none !important;
+  }
+
+  /* About: role "windows" become plain, flat text blocks */
+  .wo-roles-grid {
+    gap: 0;
+    border-top: 1px solid rgba(20, 22, 27, 0.18);
+  }
+
+  .wo-role-win {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(20, 22, 27, 0.18);
+  }
+
+  .wo-role-win__body {
+    padding: 22px 0;
+  }
+
+  /* About: spec sheet becomes a flat hairline list */
+  .wo-spec {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+  }
+
+  .wo-spec__head {
+    padding: 20px 0 10px;
+    border-bottom: 0;
+  }
+
+  .wo-spec__row {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  }
+
+  .wo-spec__row em {
+    display: none;
+  }
+}
