@@ -2160,3 +2160,41 @@ body:has(.wo-pg)::after {
   height: 40px;
   border-radius: 9px;
 }
+
+/* ==========================================================================
+   MOBILE: SIMPLE, COPY-FIRST LAYOUT — product mockups are desktop-only
+   ========================================================================== */
+@media (max-width: 900px) {
+  .wo-hero__visual,
+  .wo-col-stage,
+  .wo-stage,
+  .wo-phones {
+    display: none !important;
+  }
+
+  .wo-scn.s-dawn {
+    padding-bottom: 200px;
+  }
+
+  .wo-scn + .wo-scn {
+    margin-top: -200px;
+    padding: 340px 0 220px;
+  }
+
+  .wo-scn.fin {
+    padding: 340px 0 72px;
+  }
+
+  .wo-two,
+  .wo-stack {
+    gap: 28px;
+  }
+
+  .wo-hero {
+    padding-top: 20px;
+  }
+
+  .wo-subblock {
+    margin-top: 72px;
+  }
+}
