@@ -12,7 +12,7 @@ const COMPARE_ROWS = [
   ["Student app install", "None", "Often required", "Physical ID card", "None — phone camera"],
   ["Audit & exports", "Manual typing", "Raw CSV cleanup", "Proprietary logs", "1-click PDF, 4-tab Excel & CSV"],
 ];
-
+0
 const FAQS = [
   [
     "Do students need to install an app?",
@@ -284,7 +284,7 @@ export function LandingPage() {
 
           <div id="main" className="wo-two wo-hero">
             <div className="wo-say">
-              <h1>Verified attendance for lecture halls and phones</h1>
+              <h1>Verified attendance for lectures using phones</h1>
               <p>
                 Rotating QR codes, GPS venue checks, and one-device lock. Students scan with their
                 camera and need no app.
