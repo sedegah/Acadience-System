@@ -141,7 +141,7 @@ export function CourseSettingsPage({ scope }: { scope: "lecturer" | "admin" }) {
             </span>
             <span className="info-chip">
               <Icon name="Course" size={13} />
-              <b>{courses ? courses.length : "—"}</b> courses in view
+              <b>{courses ? courses.length : "-"}</b> courses in view
             </span>
             <span className="info-chip">
               <Icon name="Integrity" size={13} />

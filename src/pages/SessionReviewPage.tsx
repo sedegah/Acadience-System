@@ -195,9 +195,9 @@ export function SessionReviewPage() {
                           <div><b>{record.studentName}</b><span>{record.studentNumber}</span></div>
                         </div>
                       </td>
-                      <td>{record.checkedInAt ? formatTime(record.checkedInAt) : "—"}</td>
-                      <td className="num">{record.distanceM != null ? `${record.distanceM} m` : "—"}</td>
-                      <td className="num">{record.accuracyM != null ? `±${record.accuracyM} m` : "—"}</td>
+                      <td>{record.checkedInAt ? formatTime(record.checkedInAt) : "-"}</td>
+                      <td className="num">{record.distanceM != null ? `${record.distanceM} m` : "-"}</td>
+                      <td className="num">{record.accuracyM != null ? `±${record.accuracyM} m` : "-"}</td>
                       <td><StatusBadge status={record.status} /></td>
                       <td><div className="table-actions"><button className="btn btn--small" onClick={(event) => { event.stopPropagation(); setSelectedId(record.id); }}>Inspect</button></div></td>
                     </tr>

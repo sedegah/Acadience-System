@@ -20,7 +20,7 @@ const rgb = (color, stroke = false) => `${color.map((value) => value.toFixed(3))
 const text = (value) =>
   String(value ?? "")
     .replace(/·/g, " - ")
-    .replace(/[—–]/g, "-")
+    .replace(/[-–]/g, "-")
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
     .replace(/\)/g, "\\)")
@@ -38,9 +38,9 @@ function dateTime(value) {
 }
 
 function shortTime(value) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 }
 
@@ -137,7 +137,7 @@ function drawRow(doc, stream, row, y, index) {
   doc.rule(stream, 40, y - 24, PAGE_W - 40, y - 24, COLORS.line, 0.4);
   const statusColor = row.status === "present" ? COLORS.green : row.status === "late" ? COLORS.amber : row.status === "flagged" ? COLORS.blue : COLORS.red;
   doc.write(stream, 52, y - 15, row.name.slice(0, 38), 9, { bold: true, color: COLORS.ink });
-  doc.write(stream, 300, y - 15, row.studentId || "—", 9, { color: COLORS.muted });
+  doc.write(stream, 300, y - 15, row.studentId || "-", 9, { color: COLORS.muted });
   doc.write(stream, 390, y - 15, label(row.status), 8, { bold: true, color: statusColor });
   doc.write(stream, 468, y - 15, shortTime(row.checkedInAt), 8, { color: COLORS.muted });
   return y - 24;

@@ -40,16 +40,16 @@ const H = 1123;
 const SCALE = 2;
 
 function dateLabel(value?: string | null) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function timeLabel(value?: string | null) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -187,14 +187,14 @@ function drawRow(ctx: CanvasRenderingContext2D, row: { name: string; id: string;
   ctx.fillText(fit(ctx, row.name, 330), 54, y + 19);
   ctx.fillStyle = MUTED;
   ctx.font = '500 9px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(row.id || "—", 410, y + 19);
+  ctx.fillText(row.id || "-", 410, y + 19);
   const color = row.status === "present" ? "#0E8C5B" : row.status === "late" ? "#B77905" : row.status === "flagged" ? BLUE : "#B83232";
   ctx.fillStyle = color;
   ctx.font = '700 9px "Bricolage Grotesque", sans-serif';
   ctx.fillText(row.status.charAt(0).toUpperCase() + row.status.slice(1), 535, y + 19);
   ctx.fillStyle = MUTED;
   ctx.font = '500 9px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(row.time ? timeLabel(row.time) : "—", 648, y + 19);
+  ctx.fillText(row.time ? timeLabel(row.time) : "-", 648, y + 19);
 }
 
 export async function downloadAttendancePdf(data: ReportData) {

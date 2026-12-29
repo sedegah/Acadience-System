@@ -90,7 +90,7 @@ export function AdminVenuesPage() {
       {error && <div className="notice notice--error">{error}</div>}
 
       <div className="stat-grid">
-        <div className="stat"><div className="stat__top"><span className="stat__label">Venues</span><span className="stat__icon"><Icon name="University" size={14} /></span></div><div><div className="stat__value">{venues?.length ?? "—"}</div><div className="stat__meta">Registered spaces</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Venues</span><span className="stat__icon"><Icon name="University" size={14} /></span></div><div><div className="stat__value">{venues?.length ?? "-"}</div><div className="stat__meta">Registered spaces</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Sessions hosted</span><span className="stat__icon"><Icon name="Schedule" size={14} /></span></div><div><div className="stat__value">{totalSessions}</div><div className="stat__meta">Across all time</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Average radius</span><span className="stat__icon"><Icon name="Geofence" size={14} /></span></div><div><div className="stat__value">{avgRadius} m</div><div className="stat__meta">Reusable default</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Buildings</span><span className="stat__icon"><Icon name="Location" size={14} /></span></div><div><div className="stat__value">{new Set(venues?.map((venue) => venue.building)).size || 0}</div><div className="stat__meta">Campus coverage</div></div></div>

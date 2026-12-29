@@ -199,7 +199,7 @@ export function AdminUsersPage() {
     const courses = enrollment?.courses || [];
     const map = new Map<string, { code: string; name: string; courses: EnrollmentData["courses"] }>();
     for (const course of courses) {
-      const code = course.department_code || "—";
+      const code = course.department_code || "-";
       const group = map.get(code) || {
         code,
         name: course.department_name || "Unassigned department",

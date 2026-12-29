@@ -153,7 +153,7 @@ export function StudentScanPage() {
           response.result === "verified"
             ? "Attendance verified"
             : response.result === "flagged"
-              ? "Attendance recorded — needs review"
+              ? "Attendance recorded - needs review"
               : response.result === "duplicate"
                 ? "Already checked in"
                 : "Check-in rejected",
@@ -251,7 +251,7 @@ export function StudentScanPage() {
           {result.result === "flagged" && (
             <div className="notice">
               <Icon name="Flagged" size={15} />
-              <span>Your attendance is recorded. Your lecturer can review the GPS uncertainty — it is not an absence.</span>
+              <span>Your attendance is recorded. Your lecturer can review the GPS uncertainty - it is not an absence.</span>
             </div>
           )}
 

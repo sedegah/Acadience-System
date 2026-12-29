@@ -27,9 +27,9 @@ interface ReportData {
 }
 
 function dateTime(value?: string | null) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -118,7 +118,7 @@ export function AttendanceReportPage() {
             </div>
             <div className="attendance-report-head__meta">
               <span>ATTENDANCE</span>
-              <b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</b>
+              <b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "-"}</b>
             </div>
           </div>
           <div className="attendance-report-title">
@@ -129,8 +129,8 @@ export function AttendanceReportPage() {
 
         <div className="attendance-report-meta">
           <div><span>DATE</span><b>{dateTime(data.session.startsAt).split(",")[0]}</b></div>
-          <div><span>STARTED</span><b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"} UTC</b></div>
-          <div><span>ENDED</span><b>{data.session.endedAt || data.session.endsAt ? new Date(data.session.endedAt || data.session.endsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"} UTC</b></div>
+          <div><span>STARTED</span><b>{data.session.startsAt ? new Date(data.session.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "-"} UTC</b></div>
+          <div><span>ENDED</span><b>{data.session.endedAt || data.session.endsAt ? new Date(data.session.endedAt || data.session.endsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "-"} UTC</b></div>
           <div><span>LECTURER</span><b>{data.session.lecturerName || "Lecturer"}</b></div>
           <div><span>LOCATION</span><b>{data.session.venueName || "Lecturer location"}</b></div>
         </div>
@@ -156,9 +156,9 @@ export function AttendanceReportPage() {
               {rows.map((row, index) => (
                 <tr key={`${row.id}-${index}`}>
                   <td><b>{row.name}</b></td>
-                  <td>{row.id || "—"}</td>
+                  <td>{row.id || "-"}</td>
                   <td><span className={`attendance-report-status is-${row.status}`}>{row.status}</span></td>
-                  <td>{row.checkedInAt ? new Date(row.checkedInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
+                  <td>{row.checkedInAt ? new Date(row.checkedInAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
                 </tr>
               ))}
               {!rows.length && <tr><td colSpan={4}>No attendance records for this session.</td></tr>}

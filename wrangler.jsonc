@@ -4,13 +4,14 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "acadience.obliquesuite.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   },
   "vars": {
-    "PUBLIC_URL": "https://acadience.sedegahkimathi.workers.dev",
+    "PUBLIC_URL": "https://acadience.obliquesuite.com",
     "SASUSYNC_SENDER_ID": "Acadience",
     "SASUSYNC_BASE_URL": "https://sms.sasusync.com",
     "HEALTH_REPORT_EMAIL": "sedkim370@gmail.com"

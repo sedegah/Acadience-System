@@ -14,16 +14,16 @@ function escape(value) {
 }
 
 function timeLabel(value) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 }
 
 function dateLabel(value) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
@@ -115,7 +115,7 @@ export async function sendSessionStartedEmail({ lecturer, session, course }) {
   });
   return sendEmail({
     to: lecturer.email,
-    subject: `Attendance started — ${course.code}`,
+    subject: `Attendance started - ${course.code}`,
     html,
     text: `${course.code} attendance session started at ${timeLabel(session.startsAt)} UTC. Location: ${session.venueName || "Lecturer location"}.`,
   });
@@ -155,7 +155,7 @@ export async function sendSessionEndedEmail({ lecturer, session, course, pdfUrl 
   });
   return sendEmail({
     to: lecturer.email,
-    subject: `Attendance ended — ${course.code}`,
+    subject: `Attendance ended - ${course.code}`,
     html,
     text: `${course.code} attendance session ended. Present: ${session.present}, late: ${session.late}, absent: ${session.absent}. Download PDF: ${pdfUrl}`,
   });

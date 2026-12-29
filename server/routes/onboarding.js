@@ -265,7 +265,7 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
       const domain = `${slug}.individual.acadience`;
       const inserted = run(
         "INSERT INTO universities (name, short_name, slug, domain, tenant_type, owner_user_id, onboarding_completed) VALUES (?, ?, ?, ?, 'individual', ?, 1)",
-        `${fullName} — Independent`,
+        `${fullName} - Independent`,
         initials,
         slug,
         domain,

@@ -25,7 +25,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
           </h1>
           <p className="auth-brand__sub">
             The QR code is only the beginning. Acadience verifies the session, the student, the
-            device and the distance to the room — so being able to scan never automatically means
+            device and the distance to the room - so being able to scan never automatically means
             being present.
           </p>
           <div className="auth-brand__features">

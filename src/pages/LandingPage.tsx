@@ -8,8 +8,8 @@ const COMPARE_ROWS = [
   ["Proxy check-ins", "Anyone signs for a friend", "Link shared in group chats", "Card passed around", "1-device lock + rotating QR"],
   ["Physical presence", "Unverified", "Unverified", "Fixed doorway reader", "Venue GPS geofence"],
   ["Indoor GPS drift", "N/A", "Auto-fails or ignored", "N/A", "Flagged for 1-click review"],
-  ["Class time lost", "8–15 min roll call", "2–4 min link issues", "Doorway bottleneck", "0 min — scan while teaching"],
-  ["Student app install", "None", "Often required", "Physical ID card", "None — phone camera"],
+  ["Class time lost", "8–15 min roll call", "2–4 min link issues", "Doorway bottleneck", "0 min - scan while teaching"],
+  ["Student app install", "None", "Often required", "Physical ID card", "None - phone camera"],
   ["Audit & exports", "Manual typing", "Raw CSV cleanup", "Proprietary logs", "1-click PDF, 4-tab Excel & CSV"],
 ];
 0
@@ -233,7 +233,7 @@ export function LandingPage() {
         </div>
       )}
 
-      {/* SCENE 1 — DAWN LAKE HERO (Dark Atmospheric Canvas) */}
+      {/* SCENE 1 - DAWN LAKE HERO (Dark Atmospheric Canvas) */}
       <section className="wo-scn dk s-dawn">
         <svg className="wo-scn__bg-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -308,7 +308,7 @@ export function LandingPage() {
                         <circle cx="11" cy="11" r="7" />
                         <path d="m20 20-3.5-3.5" />
                       </svg>
-                      <span>DCIT 307 · Software Engineering — Lecture Hall A</span>
+                      <span>DCIT 307 · Software Engineering - Lecture Hall A</span>
                       <em className="wo-pill-run"><i />Live</em>
                     </div>
 
@@ -417,7 +417,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 2 — ESTUARY DAYLIGHT AQUA (Light Scene: Lecturer Live Workspace + Quick Controls) */}
+      {/* SCENE 2 - ESTUARY DAYLIGHT AQUA (Light Scene: Lecturer Live Workspace + Quick Controls) */}
       <section id="live" className="wo-scn lt s-estuary">
         <div className="wo-wrap wo-two">
           <div className="wo-col-stage">
@@ -435,7 +435,7 @@ export function LandingPage() {
                 onClick={(e) => shuffleWindowToFront(e.currentTarget)}
               >
                 <div className="wo-os-bar l">
-                  <span className="wo-os-bar__title">DCIT 307 · Live session — Week 08</span>
+                  <span className="wo-os-bar__title">DCIT 307 · Live session - Week 08</span>
                   <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
                 </div>
                 <div className="wo-os-split l">
@@ -538,7 +538,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 3 — EMBER DUSK (Dark Scene: Anti-Proxy & Hardware Device Lock) */}
+      {/* SCENE 3 - EMBER DUSK (Dark Scene: Anti-Proxy & Hardware Device Lock) */}
       <section id="verification" className="wo-scn dk s-ember">
         <div className="wo-wrap wo-two">
           <div className="wo-col-copy">
@@ -652,7 +652,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 4 — GRAPHITE WAVES (Dark Scene: Fair Indoor GPS & Human-in-the-Loop Review) */}
+      {/* SCENE 4 - GRAPHITE WAVES (Dark Scene: Fair Indoor GPS & Human-in-the-Loop Review) */}
       <section id="geofence" className="wo-scn dk s-graphite">
         <div className="wo-wrap wo-two">
           <div className="wo-col-stage">
@@ -689,7 +689,7 @@ export function LandingPage() {
                       <div className="wo-os-row">
                         <div>
                           <b>One-shot coordinate check</b>
-                          <small>Checked only at scan tap — zero background tracking</small>
+                          <small>Checked only at scan tap - zero background tracking</small>
                         </div>
                         <em className="ok">Enforced</em>
                       </div>
@@ -747,7 +747,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 5 — ORCHARD DAYLIGHT MESH (Light Scene: Full-Width 3-Window Report Cascade) */}
+      {/* SCENE 5 - ORCHARD DAYLIGHT MESH (Light Scene: Full-Width 3-Window Report Cascade) */}
       <section id="reports" className="wo-scn lt s-orchard">
         <div className="wo-wrap wo-stack">
           <div className="wo-say wo-say--wide">
@@ -774,7 +774,7 @@ export function LandingPage() {
               onClick={(e) => shuffleWindowToFront(e.currentTarget)}
             >
               <div className="wo-os-bar l">
-                <span className="wo-os-bar__title">acadience-DCIT307-report.xlsx — Tables</span>
+                <span className="wo-os-bar__title">acadience-DCIT307-report.xlsx - Tables</span>
                 <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
               </div>
               <div className="wo-sheet">
@@ -815,7 +815,7 @@ export function LandingPage() {
               onClick={(e) => shuffleWindowToFront(e.currentTarget)}
             >
               <div className="wo-os-bar l">
-                <span className="wo-os-bar__title">DCIT307_Week08_Official_Sheet.pdf — Viewer</span>
+                <span className="wo-os-bar__title">DCIT307_Week08_Official_Sheet.pdf - Viewer</span>
                 <span className="wo-os-bar__btns" aria-hidden="true"><i /><i /><i /></span>
               </div>
               <div className="wo-pdf">
@@ -834,9 +834,9 @@ export function LandingPage() {
                     <div><small>Attendance</small><b>97.8%</b></div>
                   </div>
                   <div className="wo-pdf__lines">
-                    <span>22237205 · Akeelah Sedegah — Present (QR + 7 m GPS)</span>
-                    <span>22241019 · Ama Mensah — Present (QR + 6 m GPS)</span>
-                    <span>22241908 · Nana Boateng — Approved by Dr. K. Mensah</span>
+                    <span>22237205 · Akeelah Sedegah - Present (QR + 7 m GPS)</span>
+                    <span>22241019 · Ama Mensah - Present (QR + 6 m GPS)</span>
+                    <span>22241908 · Nana Boateng - Approved by Dr. K. Mensah</span>
                   </div>
                 </div>
               </div>
@@ -871,7 +871,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 6 — MIDNIGHT GRAPHITE (Dark Scene: 3 Staggered Student Phones + Comparison + FAQ) */}
+      {/* SCENE 6 - MIDNIGHT GRAPHITE (Dark Scene: 3 Staggered Student Phones + Comparison + FAQ) */}
       <section id="mobile" className="wo-scn dk s-midnight">
         <div className="wo-wrap wo-two">
           <div className="wo-col-copy">
@@ -1015,7 +1015,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* SCENE 7 — OBSIDIAN FINAL CTA & SINGLE-ROW FOOTER (Wild OS .fin) */}
+      {/* SCENE 7 - OBSIDIAN FINAL CTA & SINGLE-ROW FOOTER (Wild OS .fin) */}
       <section id="demo" className="wo-scn dk fin">
         <div className="wo-wrap wo-fin">
           <h2 className="wo-big">Bring Acadience to your campus</h2>

@@ -79,7 +79,7 @@ export function SessionsPage() {
       <div className="stat-grid">
         <div className="stat">
           <div className="stat__top"><span className="stat__label">Total sessions</span><span className="stat__icon"><Icon name="Schedule" size={14} /></span></div>
-          <div><div className="stat__value">{sessions?.length ?? "—"}</div><div className="stat__meta">Across your courses</div></div>
+          <div><div className="stat__value">{sessions?.length ?? "-"}</div><div className="stat__meta">Across your courses</div></div>
         </div>
         <div className="stat">
           <div className="stat__top"><span className="stat__label">Live now</span><span className="stat__icon"><Icon name="Scan QR" size={14} /></span></div>

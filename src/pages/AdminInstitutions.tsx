@@ -222,7 +222,7 @@ export function AdminInstitutionsPage() {
             <span className="stat__icon"><Icon name="University" size={14} /></span>
           </div>
           <div>
-            <div className="stat__value">{data ? tenants.length : "—"}</div>
+            <div className="stat__value">{data ? tenants.length : "-"}</div>
             <div className="stat__meta">
               {summary.universities} {summary.universities === 1 ? "university" : "universities"}
               {summary.individuals ? ` · ${summary.individuals} independent` : ""}
@@ -236,7 +236,7 @@ export function AdminInstitutionsPage() {
             <span className="stat__icon"><Icon name="Students" size={14} /></span>
           </div>
           <div>
-            <div className="stat__value">{data ? summary.activeUsers : "—"}</div>
+            <div className="stat__value">{data ? summary.activeUsers : "-"}</div>
             <div className="stat__meta">{summary.students} students · {summary.lecturers} lecturers</div>
           </div>
         </div>
@@ -247,7 +247,7 @@ export function AdminInstitutionsPage() {
             <span className="stat__icon"><Icon name="Course" size={14} /></span>
           </div>
           <div>
-            <div className="stat__value">{data ? summary.classes : "—"}</div>
+            <div className="stat__value">{data ? summary.classes : "-"}</div>
             <div className="stat__meta">
               {summary.sessions} sessions{summary.activeSessions ? ` · ${summary.activeSessions} live now` : ""}
             </div>
@@ -260,7 +260,7 @@ export function AdminInstitutionsPage() {
             <span className="stat__icon"><Icon name={summary.openIssues ? "Flagged" : "Verified"} size={14} /></span>
           </div>
           <div>
-            <div className="stat__value">{data ? summary.openIssues : "—"}</div>
+            <div className="stat__value">{data ? summary.openIssues : "-"}</div>
             <div className="stat__meta">
               {summary.openIssues ? "Across active institutions" : "All tenants clear"}
             </div>
@@ -421,7 +421,7 @@ export function AdminInstitutionsPage() {
                     <b className="inst-metric__time">
                       {tenant.lastActivity ? timeAgo(tenant.lastActivity) : "Idle"}
                     </b>
-                    <small>{tenant.createdAt ? formatDate(tenant.createdAt) : "—"}</small>
+                    <small>{tenant.createdAt ? formatDate(tenant.createdAt) : "-"}</small>
                   </div>
                 </div>
 

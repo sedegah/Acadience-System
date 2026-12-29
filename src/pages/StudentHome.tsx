@@ -112,7 +112,7 @@ export function StudentHome() {
                   </div>
                   <span className="tiny muted">ends {formatTime(live.endsAt)}</span>
                 </div>
-                <p>{live.courseName} · {live.venueName}. The lecturer’s code is rotating — get the current code from the front of the room.</p>
+                <p>{live.courseName} · {live.venueName}. The lecturer’s code is rotating - get the current code from the front of the room.</p>
                 <Link to="/student/scan" className="btn btn--primary btn--small btn--block" style={{ marginTop: 2 }}>
                   <Icon name="Scan QR" size={15} /> Scan attendance code
                 </Link>

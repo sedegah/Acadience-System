@@ -577,7 +577,7 @@ export function CourseDetail() {
             <div className="card__head"><div><div className="card__title">Venue</div><div className="card__sub">Registered room for this course</div></div></div>
             <div className="card__body">
               <div className="kv"><span>Room</span><b>{course.room || "Not set"}</b></div>
-              <div className="kv"><span>Department</span><b>{course.departmentName || "—"}</b></div>
+              <div className="kv"><span>Department</span><b>{course.departmentName || "-"}</b></div>
               <div className="kv"><span>Level</span><b>{course.level}</b></div>
               <div className="kv"><span>Enrolled</span><b>{course.enrolled} students</b></div>
             </div>

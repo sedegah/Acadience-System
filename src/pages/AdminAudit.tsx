@@ -137,7 +137,7 @@ export function AdminAuditPage() {
       />
 
       <div className="stat-grid">
-        <div className="stat"><div className="stat__top"><span className="stat__label">Events shown</span><span className="stat__icon"><Icon name="Integrity" size={14} /></span></div><div><div className="stat__value">{logs?.length ?? "—"}</div><div className="stat__meta">Newest first</div></div></div>
+        <div className="stat"><div className="stat__top"><span className="stat__label">Events shown</span><span className="stat__icon"><Icon name="Integrity" size={14} /></span></div><div><div className="stat__value">{logs?.length ?? "-"}</div><div className="stat__meta">Newest first</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Flagged / rejected</span><span className="stat__icon"><Icon name="Flagged" size={14} /></span></div><div><div className="stat__value">{warnings}</div><div className="stat__meta">In this view</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Action types</span><span className="stat__icon"><Icon name="Analytics" size={14} /></span></div><div><div className="stat__value">{actions.length}</div><div className="stat__meta">Distinct event categories</div></div></div>
         <div className="stat"><div className="stat__top"><span className="stat__label">Retention</span><span className="stat__icon"><Icon name="University" size={14} /></span></div><div><div className="stat__value" style={{ fontSize: 23 }}>Platform</div><div className="stat__meta">Platform-wide</div></div></div>

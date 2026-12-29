@@ -7,7 +7,7 @@ const PRINCIPLES = [
   [
     "Honest by default",
     "Every check-in carries its verification evidence",
-    "Token signature, device profile, and venue distance are recorded together — nothing is marked confirmed without proof.",
+    "Token signature, device profile, and venue distance are recorded together - nothing is marked confirmed without proof.",
   ],
   [
     "Fair to students",
@@ -98,7 +98,7 @@ export function AboutPage() {
 
   return (
     <div className="wo-pg">
-      {/* SCENE 1 — DAWN ATMOSPHERIC HERO */}
+      {/* SCENE 1 - DAWN ATMOSPHERIC HERO */}
       <section className="wo-scn dk s-dawn">
         <svg className="wo-scn__bg-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
@@ -162,7 +162,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* SCENE 2 — ESTUARY DAYLIGHT AQUA: WHY WE BUILT IT */}
+      {/* SCENE 2 - ESTUARY DAYLIGHT AQUA: WHY WE BUILT IT */}
       <section id="story" className="wo-scn lt s-estuary">
         <div className="wo-wrap wo-two">
           <div className="wo-col-copy">
@@ -203,7 +203,7 @@ export function AboutPage() {
                     <div className="wo-os-row">
                       <div>
                         <b>Weak indoor signal inside concrete hall</b>
-                        <small>Queued for lecturer review — never silently marked absent</small>
+                        <small>Queued for lecturer review - never silently marked absent</small>
                       </div>
                       <em className="warn">Flagged</em>
                     </div>
@@ -222,7 +222,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* SCENE 3 — GRAPHITE DARK: PRINCIPLES SPECIFICATION SHEET (Wild OS .spec architecture) */}
+      {/* SCENE 3 - GRAPHITE DARK: PRINCIPLES SPECIFICATION SHEET (Wild OS .spec architecture) */}
       <section id="principles" className="wo-scn dk s-graphite">
         <div className="wo-wrap wo-stack">
           <div className="wo-say wo-say--wide">
@@ -248,7 +248,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* SCENE 4 — ORCHARD DAYLIGHT MESH: THREE WORKSPACES */}
+      {/* SCENE 4 - ORCHARD DAYLIGHT MESH: THREE WORKSPACES */}
       <section id="workspaces" className="wo-scn lt s-orchard">
         <div className="wo-wrap wo-stack">
           <div className="wo-say wo-say--wide">
@@ -277,7 +277,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* SCENE 5 — OBSIDIAN FINAL CTA & SINGLE-ROW FOOTER */}
+      {/* SCENE 5 - OBSIDIAN FINAL CTA & SINGLE-ROW FOOTER */}
       <section className="wo-scn dk fin">
         <div className="wo-wrap wo-fin">
           <h2 className="wo-big">Bring honest attendance to your campus</h2>

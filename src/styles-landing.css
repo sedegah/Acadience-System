@@ -1175,7 +1175,7 @@ body:has(.wo-pg)::after {
 }
 
 /* ==========================================================================
-   6. SCENE 5 — 3-WINDOW DIAGONAL CASCADE (.wo-stage--cascade)
+   6. SCENE 5 - 3-WINDOW DIAGONAL CASCADE (.wo-stage--cascade)
    ========================================================================== */
 .wo-stage--cascade {
   aspect-ratio: 100 / 44;
@@ -1370,7 +1370,7 @@ body:has(.wo-pg)::after {
 }
 
 /* ==========================================================================
-   7. SCENE 6 — 3 STAGGERED HARDWARE PHONE FRAMES (.wo-phones, .wo-ph)
+   7. SCENE 6 - 3 STAGGERED HARDWARE PHONE FRAMES (.wo-phones, .wo-ph)
    ========================================================================== */
 .wo-phones {
   display: flex;
@@ -2123,7 +2123,7 @@ body:has(.wo-pg)::after {
 }
 
 /* ==========================================================================
-   NAVBAR — matches system chrome: glass pill rail, 8px controls, tonal hover
+   NAVBAR - matches system chrome: glass pill rail, 8px controls, tonal hover
    ========================================================================== */
 @media (min-width: 1001px) {
   .wo-top .wo-nav {
@@ -2162,7 +2162,7 @@ body:has(.wo-pg)::after {
 }
 
 /* ==========================================================================
-   MOBILE: SIMPLE, COPY-FIRST LAYOUT — product mockups are desktop-only
+   MOBILE: SIMPLE, COPY-FIRST LAYOUT - product mockups are desktop-only
    ========================================================================== */
 @media (max-width: 900px) {
   .wo-hero__visual,

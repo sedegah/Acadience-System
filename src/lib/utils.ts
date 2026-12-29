@@ -1,7 +1,7 @@
 export function formatDate(value: string | Date | null | undefined, options?: Intl.DateTimeFormatOptions) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat(
     "en-GB",
     options || { day: "2-digit", month: "short", year: "numeric" },
@@ -9,9 +9,9 @@ export function formatDate(value: string | Date | null | undefined, options?: In
 }
 
 export function formatTime(value: string | Date | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
@@ -20,14 +20,14 @@ export function formatTime(value: string | Date | null | undefined) {
 }
 
 export function formatDateTime(value: string | Date | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "-";
   return `${formatDate(value, { day: "2-digit", month: "short" })} · ${formatTime(value)}`;
 }
 
 export function formatDay(value: string | Date | null | undefined) {
-  if (!value) return { day: "—", month: "", weekday: "—", time: "—" };
+  if (!value) return { day: "-", month: "", weekday: "-", time: "-" };
   const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return { day: "—", month: "", weekday: "—", time: "—" };
+  if (Number.isNaN(date.getTime())) return { day: "-", month: "", weekday: "-", time: "-" };
   return {
     day: new Intl.DateTimeFormat("en-GB", { day: "2-digit" }).format(date),
     month: new Intl.DateTimeFormat("en-GB", { month: "short" }).format(date),
@@ -37,7 +37,7 @@ export function formatDay(value: string | Date | null | undefined) {
 }
 
 export function timeAgo(value: string | Date | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = typeof value === "string" ? new Date(value) : value;
   const seconds = Math.round((Date.now() - date.getTime()) / 1000);
   if (seconds < 30) return "Just now";
@@ -86,7 +86,7 @@ export function greeting() {
 }
 
 export function pct(value: number | null | undefined) {
-  if (value == null || Number.isNaN(value)) return "—";
+  if (value == null || Number.isNaN(value)) return "-";
   return `${Math.round(value)}%`;
 }
 

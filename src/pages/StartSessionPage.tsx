@@ -251,7 +251,7 @@ export function StartSessionPage() {
 
           <div className="notice">
             <Icon name="Geofence" size={16} />
-            <span>GPS proves proximity, not presence inside a specific room. Use attendance review for uncertain readings — never silently mark them absent.</span>
+            <span>GPS proves proximity, not presence inside a specific room. Use attendance review for uncertain readings - never silently mark them absent.</span>
           </div>
         </div>
       </form>

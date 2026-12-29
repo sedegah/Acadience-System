@@ -407,7 +407,7 @@ function seed() {
   const studentId = studentIds[0];
   const now = new Date();
   const notifications = [
-    ["success", "Attendance verified", "CS 301 · Software Engineering — you were marked present in Lecture Hall A.", "attendance", liveSessionId, "2 hours ago"],
+    ["success", "Attendance verified", "CS 301 · Software Engineering - you were marked present in Lecture Hall A.", "attendance", liveSessionId, "2 hours ago"],
     ["warning", "Your CS 305 attendance is 64%", "You are 11 percentage points below the 75% requirement. Attend the next two sessions to get back on track.", "course", String(courseRows["CS 305"]), "1 day ago"],
     ["info", "New session starting", "Dr. Amara Mensah started a CS 301 attendance session at Lecture Hall A. It closes in 60 minutes.", "session", liveSessionId, "4 minutes ago"],
     ["info", "Monthly attendance summary", "You attended 8 of 10 sessions across your courses last month. View your full history for details.", null, null, "5 days ago"],

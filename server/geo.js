@@ -53,7 +53,7 @@ export function classifyLocation({ distance, radius, accuracy, minAccuracy = 30,
     if (accuracyRounded == null) {
       return {
         status: "flagged",
-        reason: "GPS accuracy unavailable — flagged for lecturer review",
+        reason: "GPS accuracy unavailable - flagged for lecturer review",
         distance: distanceRounded,
         accuracy: null,
         outside: false,

@@ -537,7 +537,7 @@ adminRouter.get("/admin/enrollments", (req, res) => {
   ).map((course) => ({
     ...course,
     department_name: course.department_name || "Unassigned department",
-    department_code: course.department_code || "—",
+    department_code: course.department_code || "-",
   }));
   const students = all(
     "SELECT id, full_name, student_id, email FROM users WHERE university_id = ? AND role = 'student' AND active = 1 ORDER BY full_name",

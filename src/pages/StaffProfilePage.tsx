@@ -46,7 +46,7 @@ export function StaffProfilePage() {
           </div>
           <div>
             <span>Member since</span>
-            <b>{user?.createdAt ? formatDate(user.createdAt) : "—"}</b>
+            <b>{user?.createdAt ? formatDate(user.createdAt) : "-"}</b>
           </div>
         </div>
       </section>
@@ -63,11 +63,11 @@ export function StaffProfilePage() {
           <div className="profile-rows">
             <div className="profile-row">
               <span>Full name</span>
-              <b>{user?.fullName || "—"}</b>
+              <b>{user?.fullName || "-"}</b>
             </div>
             <div className="profile-row">
               <span>Email address</span>
-              <b>{user?.email || "—"}</b>
+              <b>{user?.email || "-"}</b>
             </div>
             <div className="profile-row">
               <span>Workspace</span>
