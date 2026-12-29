@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
 import { MarketingFooter } from "../components/MarketingFooter";
+import { useMarketingScroll } from "../lib/useMarketingScroll";
 
 const COMPARE_ROWS = [
   ["Proxy check-ins", "Anyone signs for a friend", "Link shared in group chats", "Card passed around", "1-device lock + rotating QR"],
@@ -12,7 +13,7 @@ const COMPARE_ROWS = [
   ["Student app install", "None", "Often required", "Physical ID card", "None - phone camera"],
   ["Audit & exports", "Manual typing", "Raw CSV cleanup", "Proprietary logs", "1-click PDF, 4-tab Excel & CSV"],
 ];
-0
+
 const FAQS = [
   [
     "Do students need to install an app?",
@@ -159,34 +160,7 @@ export function LandingPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const page = document.querySelector<HTMLElement>(".wo-pg");
-    if (!page) return;
-    const targets = Array.from(
-      page.querySelectorAll<HTMLElement>(".wo-say, .wo-stage .wo-win, .wo-ph, .wo-tblw, .wo-faq")
-    );
-    if (
-      typeof IntersectionObserver === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      targets.forEach((el) => el.classList.add("is-in"));
-      return;
-    }
-    page.classList.add("has-rv");
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
-    );
-    targets.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+  useMarketingScroll(false);
 
   const handleLogoClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -223,6 +197,9 @@ export function LandingPage() {
 
   return (
     <div className="wo-pg">
+      <div className="wo-scroll-progress" aria-hidden="true">
+        <span className="wo-scroll-progress__bar" />
+      </div>
       {eggVisible && (
         <div className={`wo-egg ${eggLeaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
           <span className="wo-egg__dot" aria-hidden="true" />
@@ -414,6 +391,13 @@ export function LandingPage() {
               </div>
             </div>
           </div>
+
+          <a href="#live" className="wo-scroll-cue" aria-label="Scroll to explore">
+            <span>Scroll to explore</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 6.25 8 10.75l4.5-4.5" />
+            </svg>
+          </a>
         </div>
       </section>
 

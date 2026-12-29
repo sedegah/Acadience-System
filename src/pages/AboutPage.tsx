@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
 import { MarketingFooter } from "../components/MarketingFooter";
+import { useMarketingScroll } from "../lib/useMarketingScroll";
 
 const PRINCIPLES = [
   [
@@ -66,38 +67,13 @@ export function AboutPage() {
     };
   }, []);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    const page = document.querySelector<HTMLElement>(".wo-pg");
-    if (!page) return;
-    const targets = Array.from(
-      page.querySelectorAll<HTMLElement>(".wo-say, .wo-stage .wo-win, .wo-spec, .wo-role-win")
-    );
-    if (
-      typeof IntersectionObserver === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      targets.forEach((el) => el.classList.add("is-in"));
-      return;
-    }
-    page.classList.add("has-rv");
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 }
-    );
-    targets.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
+  useMarketingScroll(true);
 
   return (
     <div className="wo-pg">
+      <div className="wo-scroll-progress" aria-hidden="true">
+        <span className="wo-scroll-progress__bar" />
+      </div>
       {/* SCENE 1 - DAWN ATMOSPHERIC HERO */}
       <section className="wo-scn dk s-dawn">
         <svg className="wo-scn__bg-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
