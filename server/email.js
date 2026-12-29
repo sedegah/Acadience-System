@@ -29,7 +29,7 @@ function dateLabel(value) {
 
 function shell({ eyebrow, title, intro, content, footerNote }) {
   const env = globalThis.__ACADIENCE_ENV || process.env || {};
-  const brandUrl = String(env.PUBLIC_URL || "https://acadience-system.vercel.app").replace(/\/+$/, "");
+  const brandUrl = String(env.PUBLIC_URL || "https://acadience.sedegahkimathi.workers.dev").replace(/\/+$/, "");
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:${NAVY};">
@@ -160,3 +160,4 @@ export async function sendSessionEndedEmail({ lecturer, session, course, pdfUrl 
     text: `${course.code} attendance session ended. Present: ${session.present}, late: ${session.late}, absent: ${session.absent}. Download PDF: ${pdfUrl}`,
   });
 }
+

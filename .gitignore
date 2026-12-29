@@ -61,9 +61,10 @@ test-results/
 .vercel-deploy/
 .vercel-deploy2/
 .wrangler/
-cloudflare/
+cloudflare/.vercel/
 promo/
 *.mp4
 *.mov
 *.webm
 *.mkv
+wrangler.jsonc

@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "start": "node server/index.js",
+    "cf:dev": "vite build && wrangler dev",
+    "cf:deploy": "vite build && wrangler deploy",
     "backup": "node scripts/backup-db.mjs",
     "seed:demo": "node server/seed.js --force"
   },
@@ -32,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "^4.177.0"
   }
 }
