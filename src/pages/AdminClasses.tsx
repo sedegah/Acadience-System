@@ -224,22 +224,30 @@ export function AdminClassesPage() {
 
       {platform && (
         <div className="card" style={{ padding: 16, marginBottom: 16 }}>
-          <div className="field" style={{ margin: 0, maxWidth: 460 }}>
+          <div className="field" style={{ margin: 0, maxWidth: 480 }}>
             <label htmlFor="classes-institution">Institution</label>
-            <select
-              id="classes-institution"
-              className="select"
-              value={universityId}
-              onChange={(event) => {
-                setUniversityId(event.target.value);
-                setQuery("");
-              }}
-            >
-              <option value="">Choose an institution…</option>
-              {institutions.map((institution) => (
-                <option key={institution.id} value={institution.id}>{institution.name}</option>
-              ))}
-            </select>
+            <div className="inline" style={{ gap: 10 }}>
+              {selectedInstitution && (
+                <span className="tenant-mark" style={{ flex: "none" }}>
+                  {selectedInstitution.logoUrl ? <img src={selectedInstitution.logoUrl} alt="" /> : selectedInstitution.shortName}
+                </span>
+              )}
+              <select
+                id="classes-institution"
+                className="select"
+                style={{ flex: 1 }}
+                value={universityId}
+                onChange={(event) => {
+                  setUniversityId(event.target.value);
+                  setQuery("");
+                }}
+              >
+                <option value="">Choose an institution…</option>
+                {institutions.map((institution) => (
+                  <option key={institution.id} value={institution.id}>{institution.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       )}

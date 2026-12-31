@@ -489,9 +489,19 @@ export function OnboardingPage() {
                 {!individualMode && (
                   <div className="field">
                     <label htmlFor="ob-university">Institution</label>
-                    <select id="ob-university" className="select" value={profile.universityId} onChange={(event) => changeInstitution(event.target.value)}>
-                      {universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
-                    </select>
+                    <div className="inline" style={{ gap: 10 }}>
+                      {(() => {
+                        const chosen = universities.find((u) => String(u.id) === String(profile.universityId));
+                        return chosen ? (
+                          <span className="tenant-mark" style={{ flex: "none" }}>
+                            {chosen.logoUrl ? <img src={chosen.logoUrl} alt="" /> : chosen.shortName}
+                          </span>
+                        ) : null;
+                      })()}
+                      <select id="ob-university" className="select" style={{ flex: 1 }} value={profile.universityId} onChange={(event) => changeInstitution(event.target.value)}>
+                        {universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
+                      </select>
+                    </div>
                   </div>
                 )}
                 {!individualMode && (

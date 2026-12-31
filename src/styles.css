@@ -6093,8 +6093,10 @@ html.landing-scroll body::-webkit-scrollbar {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  padding: 3px;
   border-radius: 6px;
   background: #fff;
+  image-rendering: -webkit-optimize-contrast;
 }
 
 /* Mobile landing: remove the large product mockup */
