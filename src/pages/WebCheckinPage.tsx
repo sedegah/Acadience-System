@@ -3,8 +3,14 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
-import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
-import { isTransientNetworkError, useResilientCheckin } from "../lib/useResilientCheckin";
+import { getHighAccuracyPosition, locationErrorMessage, startLocationWarmup } from "../lib/geolocation";
+import {
+  clearOfflineCheckin,
+  isTransientNetworkError,
+  loadOfflineCheckin,
+  saveOfflineCheckin,
+  useResilientCheckin,
+} from "../lib/useResilientCheckin";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Brand";
@@ -127,8 +133,23 @@ export function WebCheckinPage() {
   };
 
   useEffect(() => {
+    const stopWarmup = startLocationWarmup();
     const queryToken = searchParams.get("token");
     if (queryToken) loadPreview(queryToken);
+    // Replay any offline check-in saved from an earlier dead-zone attempt
+    const queued = loadOfflineCheckin();
+    if (queued && navigator.onLine) {
+      api<CheckInResponse>("/public/check-in", { method: "POST", retry: false, body: queued })
+        .then((res) => {
+          clearOfflineCheckin();
+          setResult(res);
+          push({ title: "Saved offline check-in submitted", message: res.message, tone: "success" });
+        })
+        .catch(() => {
+          // Keep queued if still unreachable; user can retry normally
+        });
+    }
+    return () => stopWarmup();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -154,24 +175,27 @@ export function WebCheckinPage() {
     if (!preview || !coords) return false;
     setSubmitting(true);
     setSubmitError(null);
+    const payload = {
+      token,
+      studentId: identity.studentId,
+      fullName: identity.fullName,
+      rosterToken: rosterToken || undefined,
+      courseCode: identity.courseCode,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      accuracy: coords.accuracy,
+      deviceId: device.deviceId,
+      deviceLabel: device.label,
+      capturedAt: new Date().toISOString(),
+    };
     try {
       const response = await api<CheckInResponse>("/public/check-in", {
         method: "POST",
         retry: false,
-        body: {
-          token,
-          studentId: identity.studentId,
-          fullName: identity.fullName,
-          rosterToken: rosterToken || undefined,
-          courseCode: identity.courseCode,
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          accuracy: coords.accuracy,
-          deviceId: device.deviceId,
-          deviceLabel: device.label,
-        },
+        body: payload,
       });
       clearRetry();
+      clearOfflineCheckin();
       setResult(response);
       push({
         title:
@@ -191,7 +215,8 @@ export function WebCheckinPage() {
         return true;
       }
       if (isTransientNetworkError(err)) {
-        setSubmitError("Weak hall Wi-Fi - your scan and GPS are saved and retrying automatically.");
+        saveOfflineCheckin(payload);
+        setSubmitError("Weak hall signal — your check-in and GPS are saved on this device and will submit automatically once signal returns.");
         return false;
       }
       clearRetry();

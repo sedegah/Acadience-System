@@ -2,6 +2,54 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "./api";
 
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 12000];
+const OFFLINE_QUEUE_KEY = "acadience.offlineCheckin.v1";
+const OFFLINE_MAX_AGE_MS = 2 * 60 * 60_000;
+
+export interface QueuedCheckinPayload {
+  token: string;
+  studentId: string;
+  fullName: string;
+  rosterToken?: string;
+  courseCode: string;
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  deviceId: string;
+  deviceLabel: string;
+  capturedAt: string;
+}
+
+export function saveOfflineCheckin(payload: QueuedCheckinPayload) {
+  try {
+    window.localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadOfflineCheckin(): QueuedCheckinPayload | null {
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_QUEUE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as QueuedCheckinPayload;
+    if (!parsed?.token || !parsed?.capturedAt) return null;
+    if (Date.now() - new Date(parsed.capturedAt).getTime() > OFFLINE_MAX_AGE_MS) {
+      window.localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearOfflineCheckin() {
+  try {
+    window.localStorage.removeItem(OFFLINE_QUEUE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export function isTransientNetworkError(err: unknown): boolean {
   if (typeof navigator !== "undefined" && !navigator.onLine) return true;

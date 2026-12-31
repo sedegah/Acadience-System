@@ -56,9 +56,10 @@ playwright-report/
 test-results/
 *.log
 
-# local server & cloudflare deploy directories
+# local server, cloudflare & scripts directories
 server/
 cloudflare/
+scripts/
 
 # deploy caches, videos, and local project links
 .vercel/

@@ -14,6 +14,7 @@ export function MarketingFooter() {
 
         <nav className="wo-footer__links" aria-label="Footer">
           <Link to="/about">About</Link>
+          <Link to="/demo">Book demo</Link>
           <Link to="/login">Sign in</Link>
           <Link to="/register">Create account</Link>
           <a href="mailto:sedkim370@gmail.com">Contact</a>

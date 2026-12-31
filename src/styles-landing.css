@@ -2494,56 +2494,104 @@ body:has(.wo-pg)::after {
   }
 }
 
-.wo-demo-card {
-  width: 100%;
-  max-width: 760px;
-  margin: 34px auto 8px;
-  padding: 24px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  text-align: left;
+.wo-demo-scene {
+  min-height: calc(100dvh - 140px);
+  padding-bottom: 72px;
 }
 
-.wo-demo-card__head {
+.wo-demo-fin {
+  padding-top: 32px !important;
+  padding-bottom: 40px !important;
+}
+
+.wo-demo-layout {
+  align-items: center;
+  padding-top: 56px;
+  gap: 52px;
+}
+
+.wo-demo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: rgba(143, 168, 255, 0.14);
+  border: 1px solid rgba(143, 168, 255, 0.3);
+  color: #cdd9ff;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.wo-demo-points {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-top: 28px;
 }
 
-.wo-demo-card__head b {
-  font-size: 16px;
+.wo-demo-point {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wo-demo-point .wo-dot {
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.wo-demo-point b {
+  display: block;
+  font-size: 15px;
   font-weight: 600;
   color: #f5f8ff;
+  margin-bottom: 2px;
 }
 
-.wo-demo-card__head span {
+.wo-demo-point small {
+  display: block;
   font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.66);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.wo-demo-stage {
+  width: 100%;
+}
+
+.wo-demo-win-body {
+  padding: 24px;
 }
 
 .wo-demo-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 
 .wo-demo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
-.wo-demo-row {
+.wo-demo-field {
   display: flex;
-  gap: 10px;
-  align-items: stretch;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wo-demo-field > span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 .wo-demo-input {
   width: 100%;
-  padding: 11px 14px;
+  padding: 11px 13px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(10, 14, 22, 0.72);
@@ -2551,29 +2599,91 @@ body:has(.wo-pg)::after {
   font-size: 14px;
   font-family: inherit;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .wo-demo-input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.38);
 }
 
 .wo-demo-input:focus {
-  border-color: rgba(143, 168, 255, 0.7);
+  border-color: rgba(143, 168, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(143, 168, 255, 0.14);
 }
 
-.wo-demo-row .wo-btn {
-  flex-shrink: 0;
-  white-space: nowrap;
+.wo-demo-textarea {
+  resize: vertical;
+  min-height: 82px;
 }
 
-.wo-demo-card__ok {
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: rgba(35, 226, 160, 0.12);
-  border: 1px solid rgba(35, 226, 160, 0.34);
+.wo-demo-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wo-demo-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.wo-demo-pill:hover {
+  border-color: rgba(143, 168, 255, 0.5);
+  color: #fff;
+}
+
+.wo-demo-pill.is-on {
+  background: rgba(143, 168, 255, 0.22);
+  border-color: rgba(143, 168, 255, 0.78);
+  color: #ffffff;
+}
+
+.wo-demo-submit {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.wo-demo-submit__note {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.wo-demo-success {
+  padding: 12px 4px;
+}
+
+.wo-demo-success__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(35, 226, 160, 0.14);
+  border: 1px solid rgba(35, 226, 160, 0.36);
   color: #9bf6d3;
-  font-size: 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.wo-demo-success h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  color: #f5f8ff;
+}
+
+.wo-demo-success p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.74);
 }
 
 .wo-demo-card__err {
@@ -2585,7 +2695,7 @@ body:has(.wo-pg)::after {
   .wo-demo-grid {
     grid-template-columns: 1fr;
   }
-  .wo-demo-row {
-    flex-direction: column;
+  .wo-demo-win-body {
+    padding: 18px;
   }
 }

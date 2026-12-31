@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { homePathForRole, useAuth } from "../lib/auth";
 import { api, publicConfig } from "../lib/api";
+import { getTurnstileToken } from "../lib/turnstile";
 import { Button, Modal, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
@@ -234,9 +235,10 @@ export function SignInPage() {
     setResetError(null);
     setResetBusy(true);
     try {
+      const turnstileToken = await getTurnstileToken("forgot_password");
       const data = await api<{ requestId?: string; phone?: string | null; message: string }>("/auth/forgot-password", {
         method: "POST",
-        body: { email: resetEmail },
+        body: { email: resetEmail, turnstileToken },
         retry: false,
       });
       if (!data.requestId) {

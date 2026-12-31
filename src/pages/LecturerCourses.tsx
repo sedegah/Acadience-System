@@ -335,6 +335,9 @@ export function CourseDetail() {
   const [csv, setCsv] = useState("");
   const [rosterFile, setRosterFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lockBusy, setLockBusy] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<{ id: number; fullName: string; studentId: string } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
   const [importResult, setImportResult] = useState<{ importedCount: number; skippedCount: number; createdAccounts?: number } | null>(null);
 
   const load = () => {
@@ -372,6 +375,50 @@ export function CourseDetail() {
       load();
     } catch (err) {
       push({ title: "Could not add student", message: (err as Error).message, tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleRosterLock = async () => {
+    if (!data) return;
+    const nextLocked = !(data.course as { rosterUploaded?: boolean }).rosterUploaded;
+    setLockBusy(true);
+    try {
+      await api(`/lecturer/courses/${courseId}/roster-lock`, {
+        method: "POST",
+        body: { locked: nextLocked },
+      });
+      push({
+        title: nextLocked ? "Class roster locked" : "Class roster reopened",
+        message: nextLocked
+          ? "Web check-in now verifies students against this locked roster."
+          : "New students can now type their name during check-in to join this roster.",
+        tone: "success",
+      });
+      load();
+    } catch (err) {
+      push({ title: "Could not update roster lock", message: (err as Error).message, tone: "error" });
+    } finally {
+      setLockBusy(false);
+    }
+  };
+
+  const saveRename = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!renameTarget) return;
+    setBusy(true);
+    try {
+      await api(`/lecturer/courses/${courseId}/students/${renameTarget.id}`, {
+        method: "PATCH",
+        body: { fullName: renameValue },
+      });
+      push({ title: "Student name updated", message: `Updated to ${renameValue.trim()}.`, tone: "success" });
+      setRenameTarget(null);
+      setRenameValue("");
+      load();
+    } catch (err) {
+      push({ title: "Could not rename student", message: (err as Error).message, tone: "error" });
     } finally {
       setBusy(false);
     }
@@ -443,6 +490,13 @@ export function CourseDetail() {
         subtitle={`${course.schedule || "Schedule not set"} · ${course.room || "Venue TBC"} · ${course.enrolled} enrolled`}
         actions={
           <>
+            <Button
+              icon={(course as { rosterUploaded?: boolean }).rosterUploaded ? "Verified" : "Flagged"}
+              loading={lockBusy}
+              onClick={toggleRosterLock}
+            >
+              {(course as { rosterUploaded?: boolean }).rosterUploaded ? "Roster locked" : "Lock roster"}
+            </Button>
             <Button icon="Import CSV" onClick={() => { setImportOpen(true); setImportResult(null); }}>
               Import CSV
             </Button>
@@ -554,6 +608,16 @@ export function CourseDetail() {
                         <td><StatusBadge status={status} /></td>
                         <td>
                           <div className="table-actions">
+                            <button
+                              type="button"
+                              className="btn btn--small btn--ghost"
+                              onClick={() => {
+                                setRenameTarget({ id: student.id, fullName: student.fullName, studentId: student.studentId });
+                                setRenameValue(student.fullName);
+                              }}
+                            >
+                              Rename
+                            </button>
                             <Link className="btn btn--small" to={`/lecturer/reports?student=${student.id}`}>Report</Link>
                           </div>
                         </td>
@@ -784,6 +848,34 @@ export function CourseDetail() {
               </span>
             </div>
           )}
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(renameTarget)}
+        title="Edit student name"
+        subtitle={renameTarget ? `Student ID ${renameTarget.studentId}` : undefined}
+        onClose={() => setRenameTarget(null)}
+        footer={
+          <>
+            <Button onClick={() => setRenameTarget(null)}>Cancel</Button>
+            <Button variant="primary" loading={busy} onClick={saveRename as any}>Save name</Button>
+          </>
+        }
+      >
+        <form className="stack" onSubmit={saveRename}>
+          <div className="field">
+            <label htmlFor="rename-student-name">Full name</label>
+            <input
+              id="rename-student-name"
+              className="input"
+              value={renameValue}
+              onChange={(event) => setRenameValue(event.target.value)}
+              placeholder="Student full name"
+              required
+            />
+            <span className="field__hint">Corrects typos from dynamic check-ins across all session sheets and reports.</span>
+          </div>
         </form>
       </Modal>
     </div>

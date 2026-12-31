@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
-import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
+import { getHighAccuracyPosition, locationErrorMessage, startLocationWarmup } from "../lib/geolocation";
 import { isTransientNetworkError, useResilientCheckin } from "../lib/useResilientCheckin";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
@@ -110,8 +110,10 @@ export function StudentScanPage() {
   };
 
   useEffect(() => {
+    const stopWarmup = startLocationWarmup();
     const queryToken = searchParams.get("token");
     if (queryToken) openPreview(queryToken);
+    return () => stopWarmup();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

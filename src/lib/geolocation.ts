@@ -5,19 +5,85 @@ export interface PreciseLocation {
   samples: number;
 }
 
+const WARM_MAX_AGE_MS = 45_000;
+let warmFix: (PreciseLocation & { capturedAt: number }) | null = null;
+let warmWatchCount = 0;
+let warmWatchId: number | null = null;
+
+/**
+ * Starts a passive background GPS warm-up while the check-in page is open so
+ * that by the time the student taps "Use my current location", a high-accuracy
+ * fix is already locked (saving 3–6 seconds on mobile phones).
+ */
+export function startLocationWarmup(): () => void {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return () => {};
+  warmWatchCount += 1;
+  if (warmWatchId === null) {
+    try {
+      warmWatchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const next = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: Math.round(position.coords.accuracy),
+            samples: (warmFix?.samples || 0) + 1,
+            capturedAt: Date.now(),
+          };
+          if (
+            !warmFix ||
+            Date.now() - warmFix.capturedAt > WARM_MAX_AGE_MS ||
+            next.accuracy <= warmFix.accuracy + 4
+          ) {
+            warmFix = next;
+          }
+        },
+        () => {
+          // Silent warm-up: ignore permission/timeout errors until user explicitly requests GPS
+        },
+        { enableHighAccuracy: true, maximumAge: 15_000, timeout: 10_000 },
+      );
+    } catch {
+      warmWatchId = null;
+    }
+  }
+  return () => {
+    warmWatchCount = Math.max(0, warmWatchCount - 1);
+    if (warmWatchCount === 0 && warmWatchId !== null) {
+      navigator.geolocation.clearWatch(warmWatchId);
+      warmWatchId = null;
+    }
+  };
+}
+
 /**
  * Browsers expose a single noisy GPS reading. Watching for a few seconds and
  * keeping the most accurate sample is materially better than one-shot
  * getCurrentPosition, especially on phones near a window or inside a hall.
  */
 export function getHighAccuracyPosition(timeoutMs = 7000): Promise<PreciseLocation> {
+  if (warmFix && Date.now() - warmFix.capturedAt <= WARM_MAX_AGE_MS && warmFix.accuracy <= 25) {
+    return Promise.resolve({
+      latitude: warmFix.latitude,
+      longitude: warmFix.longitude,
+      accuracy: warmFix.accuracy,
+      samples: warmFix.samples,
+    });
+  }
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error("This browser does not support location access."));
       return;
     }
-    let best: GeolocationPosition | null = null;
-    let samples = 0;
+    let best: PreciseLocation | null =
+      warmFix && Date.now() - warmFix.capturedAt <= WARM_MAX_AGE_MS
+        ? {
+            latitude: warmFix.latitude,
+            longitude: warmFix.longitude,
+            accuracy: warmFix.accuracy,
+            samples: warmFix.samples,
+          }
+        : null;
+    let samples = best?.samples || 0;
     let finished = false;
     let watchId = 0;
     const finish = (error?: GeolocationPositionError) => {
@@ -26,12 +92,8 @@ export function getHighAccuracyPosition(timeoutMs = 7000): Promise<PreciseLocati
       navigator.geolocation.clearWatch(watchId);
       window.clearTimeout(timer);
       if (best) {
-        resolve({
-          latitude: best.coords.latitude,
-          longitude: best.coords.longitude,
-          accuracy: Math.round(best.coords.accuracy),
-          samples,
-        });
+        warmFix = { ...best, capturedAt: Date.now() };
+        resolve(best);
       } else {
         reject(error || new Error("Your location could not be determined."));
       }
@@ -40,9 +102,15 @@ export function getHighAccuracyPosition(timeoutMs = 7000): Promise<PreciseLocati
     watchId = navigator.geolocation.watchPosition(
       (position) => {
         samples += 1;
-        if (!best || position.coords.accuracy < best.coords.accuracy) best = position;
+        const candidate: PreciseLocation = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: Math.round(position.coords.accuracy),
+          samples,
+        };
+        if (!best || candidate.accuracy < best.accuracy) best = candidate;
         // A precise reading can finish early; otherwise keep sampling to improve.
-        if (position.coords.accuracy <= 12) finish();
+        if (candidate.accuracy <= 15) finish();
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) finish(error);

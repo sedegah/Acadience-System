@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import QRCode from "qrcode";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/Brand";
-import { DemoRequestForm } from "../components/DemoRequestForm";
 import { MarketingFooter } from "../components/MarketingFooter";
 import { useMarketingScroll } from "../lib/useMarketingScroll";
 import { COMPARE_ROWS, FAQS } from "../lib/landingContent";
@@ -163,9 +162,9 @@ export function LandingPage() {
                 <Link to="/login" className="wo-btn">
                   Open workspace
                 </Link>
-                <a href="#demo" className="wo-btn line">
+                <Link to="/demo" className="wo-btn line">
                   Book a campus demo
-                </a>
+                </Link>
               </div>
             </div>
 
@@ -904,12 +903,10 @@ export function LandingPage() {
             <Link to="/login" className="wo-btn">
               Sign in to workspace
             </Link>
-            <Link to="/register" className="wo-btn line">
-              Create an account
+            <Link to="/demo" className="wo-btn line">
+              Book a campus demo
             </Link>
           </div>
-
-          <DemoRequestForm />
 
           <MarketingFooter />
         </div>

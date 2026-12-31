@@ -119,6 +119,7 @@ const AdminSignInPage = lazyWithRetry(() => import("./pages/AuthPages").then((m)
 const InstitutionEntryPage = lazyWithRetry(() => import("./pages/AuthPages").then((m) => ({ default: m.InstitutionEntryPage })));
 const LandingPage = lazyWithRetry(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const AboutPage = lazyWithRetry(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const DemoPage = lazyWithRetry(() => import("./pages/DemoPage").then((m) => ({ default: m.DemoPage })));
 const LecturerDashboard = lazyWithRetry(() => import("./pages/LecturerDashboard").then((m) => ({ default: m.LecturerDashboard })));
 const LecturerCourses = lazyWithRetry(() => import("./pages/LecturerCourses").then((m) => ({ default: m.LecturerCourses })));
 const CourseDetail = lazyWithRetry(() => import("./pages/LecturerCourses").then((m) => ({ default: m.CourseDetail })));
@@ -135,6 +136,7 @@ const StudentProfilePage = lazyWithRetry(() => import("./pages/StudentProfilePag
 const AdminOverview = lazyWithRetry(() => import("./pages/AdminOverview").then((m) => ({ default: m.AdminOverview })));
 const AdminClassesPage = lazyWithRetry(() => import("./pages/AdminClasses").then((m) => ({ default: m.AdminClassesPage })));
 const AdminIssuesPage = lazyWithRetry(() => import("./pages/AdminIssues").then((m) => ({ default: m.AdminIssuesPage })));
+const AdminDemosPage = lazyWithRetry(() => import("./pages/AdminDemos").then((m) => ({ default: m.AdminDemosPage })));
 const AdminReportsPage = lazyWithRetry(() => import("./pages/AdminReports").then((m) => ({ default: m.AdminReportsPage })));
 const AdminInstitutionsPage = lazyWithRetry(() => import("./pages/AdminInstitutions").then((m) => ({ default: m.AdminInstitutionsPage })));
 const StaffProfilePage = lazyWithRetry(() => import("./pages/StaffProfilePage").then((m) => ({ default: m.StaffProfilePage })));
@@ -235,6 +237,7 @@ export default function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<SignInPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/demo" element={<DemoPage />} />
             <Route path="/admin/login" element={<AdminSignInPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/i/:slug" element={<InstitutionEntryPage />} />
@@ -289,6 +292,7 @@ export default function App() {
               <Route path="/admin/institutions" element={<AdminInstitutionsPage />} />
               <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
               <Route path="/admin/classes" element={<AdminClassesPage />} />
+              <Route path="/admin/demos" element={<AdminDemosPage />} />
               <Route path="/admin/issues" element={<AdminIssuesPage />} />
               <Route path="/admin/reports" element={<AdminReportsPage />} />
               <Route path="/admin/venues" element={<AdminVenuesPage />} />

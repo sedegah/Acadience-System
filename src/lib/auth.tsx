@@ -12,6 +12,7 @@ import { startAuthentication } from "@simplewebauthn/browser";
 import type { AuthPayload, Role, User } from "../types";
 import { api, refreshAccessToken, setAccessToken, getAccessToken } from "./api";
 import { getDeviceInfo } from "./device";
+import { getTurnstileToken } from "./turnstile";
 
 interface AuthContextValue {
   user: User | null;
@@ -133,7 +134,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [scheduleTransitionEnd]);
 
   const startRegistration = useCallback(async (payload: Record<string, unknown>) => {
-    return api<any>("/auth/register", { method: "POST", body: payload, retry: false });
+    const turnstileToken = await getTurnstileToken("register");
+    return api<any>("/auth/register", { method: "POST", body: { ...payload, turnstileToken }, retry: false });
   }, []);
 
   const verifyRegistration = useCallback(async (requestId: string, code: string) => {
