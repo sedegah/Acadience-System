@@ -12,7 +12,9 @@ function AuthFrame({ children }: { children: ReactNode }) {
     <div className="auth-shell">
       <section className="auth-brand">
         <div className="auth-brand__top">
-          <Logo variant="light" size={35} showTagline />
+          <Link to="/" aria-label="Acadience home" style={{ textDecoration: "none", color: "inherit", display: "inline-flex" }}>
+            <Logo variant="light" size={35} showTagline />
+          </Link>
           <span className="auth-brand__badge">
             <span className="status-dot" /> QR + geofence
           </span>
@@ -73,7 +75,9 @@ function AuthFrame({ children }: { children: ReactNode }) {
       <main className="auth-panel">
         <div className="auth-panel__inner">
           <div className="auth-panel__top">
-            <Logo variant="dark" size={30} />
+            <Link to="/" aria-label="Acadience home" style={{ textDecoration: "none", color: "inherit", display: "inline-flex" }}>
+              <Logo variant="dark" size={30} />
+            </Link>
             <span className="auth-brand__badge">Acadience workspace</span>
           </div>
           {children}
