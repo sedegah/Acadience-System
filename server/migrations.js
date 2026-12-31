@@ -20,6 +20,18 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 2,
+    name: "course_semester_archival",
+    up(db) {
+      const cols = db.prepare("PRAGMA table_info(courses)").all();
+      const hasArchivedAt = cols.some((col) => col.name === "archived_at");
+      if (!hasArchivedAt) {
+        db.exec("ALTER TABLE courses ADD COLUMN archived_at TEXT;");
+      }
+      db.exec("CREATE INDEX IF NOT EXISTS ix_courses_archived ON courses(university_id, archived_at);");
+    },
+  },
 ];
 
 export function runMigrations(db, { one, run, transaction }) {

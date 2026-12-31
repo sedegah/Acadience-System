@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
 import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
+import { isTransientNetworkError, useResilientCheckin } from "../lib/useResilientCheckin";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { QrScanner } from "../components/QrScanner";
@@ -67,6 +68,16 @@ export function StudentScanPage() {
   const [result, setResult] = useState<CheckInResponse | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const device = useMemo(getDeviceInfo, []);
+  const {
+    isOnline,
+    retryPending,
+    retryAttempt,
+    maxRetries,
+    retryInSeconds,
+    scheduleRetry,
+    clearRetry,
+    retryNow,
+  } = useResilientCheckin();
 
   const openPreview = async (value: string) => {
     const clean = coerceToken(value);
@@ -105,6 +116,7 @@ export function StudentScanPage() {
   }, []);
 
   const reset = () => {
+    clearRetry();
     setToken("");
     setPreview(null);
     setPreviewError(null);
@@ -131,13 +143,14 @@ export function StudentScanPage() {
     }
   };
 
-  const submit = async () => {
-    if (!preview || !coords) return;
+  const attemptSubmit = async (): Promise<boolean> => {
+    if (!preview || !coords) return false;
     setSubmitting(true);
     setLocationError(null);
     try {
       const response = await api<CheckInResponse>("/student/check-in", {
         method: "POST",
+        retry: false,
         body: {
           token,
           latitude: coords.latitude,
@@ -147,6 +160,7 @@ export function StudentScanPage() {
           deviceLabel: device.label,
         },
       });
+      clearRetry();
       setResult(response);
       push({
         title:
@@ -160,10 +174,25 @@ export function StudentScanPage() {
         message: response.message,
         tone: response.result === "verified" ? "success" : response.result === "rejected" ? "error" : "info",
       });
+      return true;
     } catch (err) {
+      if (isTransientNetworkError(err)) {
+        setLocationError("Weak hall Wi-Fi - your scan and GPS are saved and retrying automatically.");
+        return false;
+      }
+      clearRetry();
       setLocationError((err as Error).message);
+      return true;
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!preview || !coords) return;
+    const done = await attemptSubmit();
+    if (!done) {
+      scheduleRetry(attemptSubmit);
     }
   };
 
@@ -430,6 +459,23 @@ export function StudentScanPage() {
                   </Button>
 
                   {locationError && <div className="camera-error" style={{ marginTop: 9 }}>{locationError}</div>}
+
+                  {(!isOnline || retryPending) && (
+                    <div className="notice" style={{ marginTop: 10, justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                      <span>
+                        {!isOnline
+                          ? "Offline - keep this screen open and your check-in will submit automatically once signal returns."
+                          : retryInSeconds > 0
+                            ? `Retrying check-in in ${retryInSeconds}s (attempt ${retryAttempt}/${maxRetries})...`
+                            : "Still waiting for a stable connection. Tap retry when signal returns."}
+                      </span>
+                      {retryPending && (
+                        <Button size="small" variant="primary" loading={submitting} onClick={retryNow}>
+                          Retry now
+                        </Button>
+                      )}
+                    </div>
+                  )}
 
                 </div>
 

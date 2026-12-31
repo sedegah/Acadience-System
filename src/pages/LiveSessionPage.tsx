@@ -31,6 +31,7 @@ export function LiveSessionPage() {
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [statusBusy, setStatusBusy] = useState(false);
+  const [batchApproving, setBatchApproving] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const fetchingQr = useRef(false);
   const qrRetryAfter = useRef(0);
@@ -179,11 +180,44 @@ export function LiveSessionPage() {
     }
   };
 
+  const approveAllIndoorGps = async () => {
+    setBatchApproving(true);
+    try {
+      const result = await api<{ approvedCount: number; session: Session }>(
+        `/lecturer/sessions/${sessionId}/approve-indoor-gps`,
+        { method: "POST" },
+      );
+      setData((current) => (current ? { ...current, session: result.session } : current));
+      push({
+        title: result.approvedCount > 0 ? "Indoor GPS approved" : "No flagged records",
+        message:
+          result.approvedCount > 0
+            ? `Approved ${result.approvedCount} flagged check-in${result.approvedCount === 1 ? "" : "s"}.`
+            : "There are no flagged check-ins left to approve.",
+        tone: result.approvedCount > 0 ? "success" : "info",
+      });
+      loadDetail(true);
+    } catch (err) {
+      push({ title: "Batch approval failed", message: (err as Error).message, tone: "error" });
+    } finally {
+      setBatchApproving(false);
+    }
+  };
+
   useEffect(() => {
     const onFullscreenChange = () => setQrFullscreen(document.fullscreenElement === qrCardRef.current);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && qrFullscreen && !document.fullscreenElement) {
+        setQrFullscreen(false);
+      }
+    };
     document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
-  }, []);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [qrFullscreen]);
 
   const toggleQrFullscreen = async () => {
     const element = qrCardRef.current;
@@ -232,6 +266,14 @@ export function LiveSessionPage() {
         subtitle={`${session.courseName} · ${session.venueName} · started ${formatTime(session.startsAt)} · closes ${formatTime(session.endsAt)}`}
         actions={
           <>
+            <Button variant="primary" icon="Scan QR" onClick={toggleQrFullscreen}>
+              Projector mode
+            </Button>
+            {session.flagged > 0 && (
+              <Button icon="Verified" loading={batchApproving} onClick={approveAllIndoorGps}>
+                Approve indoor GPS ({session.flagged})
+              </Button>
+            )}
             {isLive ? (
               <Button icon="Late" loading={statusBusy} onClick={() => setStatus("pause")}>Pause</Button>
             ) : session.status === "paused" ? (
@@ -247,16 +289,23 @@ export function LiveSessionPage() {
         <section ref={qrCardRef} className={`qr-card ${qrFullscreen ? "is-fullscreen" : ""}`}>
           <div className="qr-card__top">
             <div>
-              <div className="eyebrow">Dynamic QR</div>
-              <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>Scan to check in</div>
+              <div className="eyebrow">{qrFullscreen ? `${session.courseCode} · ${session.venueName}` : "Dynamic QR"}</div>
+              <div style={{ fontSize: qrFullscreen ? 20 : 13, fontWeight: 700, marginTop: 2 }}>
+                {qrFullscreen ? session.courseName : "Scan to check in"}
+              </div>
             </div>
             <div className="inline" style={{ gap: 7 }}>
+              {qrFullscreen && session.flagged > 0 && (
+                <Button size="small" variant="primary" icon="Verified" loading={batchApproving} onClick={approveAllIndoorGps}>
+                  Approve indoor GPS ({session.flagged})
+                </Button>
+              )}
               <button
                 type="button"
                 className="icon-btn qr-fullscreen-btn"
                 onClick={toggleQrFullscreen}
-                aria-label={qrFullscreen ? "Exit full-screen QR" : "Show QR full screen"}
-                title={qrFullscreen ? "Exit full screen" : "Full screen"}
+                aria-label={qrFullscreen ? "Exit projector mode" : "Open projector mode"}
+                title={qrFullscreen ? "Exit projector mode (Esc)" : "Projector mode"}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   {qrFullscreen ? <><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /><path d="m9 9 6 6M15 9l-6 6" /></> : <><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /></>}
@@ -264,6 +313,13 @@ export function LiveSessionPage() {
               </button>
               {isLive && secondsLeft > 0 ? <Badge tone="live">Rotating</Badge> : <Badge tone="neutral">{session.status}</Badge>}
             </div>
+          </div>
+
+          <div className="qr-projector-stats" aria-live="polite">
+            <div><b>{session.present}</b><span>Present</span></div>
+            <div><b>{session.late}</b><span>Late</span></div>
+            <div className={session.flagged > 0 ? "is-warn" : ""}><b>{session.flagged}</b><span>Flagged</span></div>
+            <div><b>{notCheckedIn.length}</b><span>Remaining</span></div>
           </div>
 
           <div className={`qr-image-wrap ${!isLive ? "is-paused" : ""}`}>

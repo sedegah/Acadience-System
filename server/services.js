@@ -111,6 +111,7 @@ export function getCourse(courseId, universityId = null) {
     schedule: row.schedule,
     room: row.room,
     color: row.color,
+    archivedAt: row.archived_at || null,
     enrolled: Number(row.enrolled || 0),
   };
 }

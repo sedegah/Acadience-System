@@ -149,6 +149,7 @@ export interface CourseMetrics {
   rate: number;
   flagged: number;
   atRisk: number;
+  archivedAt?: string | null;
   attended?: number;
   late?: number;
   status?: "on-track" | "watch" | "at-risk";

@@ -125,3 +125,20 @@ export async function sendPhoneOtp(phone) {
   }
   return { code, taskId: String(data?.data?.task_id || data?.data?.job_id || ""), phone: number };
 }
+
+export async function sendSmsMessage(phone, message) {
+  if (!smsConfigured()) return { ok: false, skipped: true };
+  const number = normalizePhone(phone);
+  if (!number) return { ok: false, skipped: true, reason: "invalid_phone" };
+  const data = await call("/api/v1/send", {
+    sender: env().SASUSYNC_SENDER_ID || "Acadience",
+    recipients: [number],
+    message: String(message || "").slice(0, 320),
+    route: number.startsWith("233") ? "local" : "international",
+  });
+  return {
+    ok: Boolean(data?.success),
+    taskId: String(data?.data?.task_id || data?.data?.job_id || ""),
+    phone: number,
+  };
+}

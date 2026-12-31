@@ -13,6 +13,7 @@ interface Course {
   lecturerName?: string | null;
   universityId?: number;
   universityShort?: string;
+  archivedAt?: string | null;
 }
 
 interface Student {
@@ -43,6 +44,8 @@ export function AdminClassesPage() {
   const [roster, setRoster] = useState<Roster | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archivingSemester, setArchivingSemester] = useState(false);
 
   const load = (targetUniversityId = universityId) => {
     setError(null);
@@ -143,10 +146,42 @@ export function AdminClassesPage() {
     }
   };
 
+  const archiveSemester = async () => {
+    setArchivingSemester(true);
+    try {
+      const qs = universityId ? `?universityId=${encodeURIComponent(universityId)}` : "";
+      const result = await api<{ archivedCourses: number; endedSessions: number }>(`/admin/semester/archive${qs}`, {
+        method: "POST",
+      });
+      push({
+        title: "Semester archived",
+        message: `Archived ${result.archivedCourses} course${result.archivedCourses === 1 ? "" : "s"} and closed ${result.endedSessions} live session${result.endedSessions === 1 ? "" : "s"}.`,
+        tone: "success",
+      });
+      setArchiveOpen(false);
+      load(universityId);
+    } catch (err) {
+      push({ title: "Could not archive semester", message: (err as Error).message, tone: "error" });
+    } finally {
+      setArchivingSemester(false);
+    }
+  };
+
+  const restoreCourse = async (course: Course) => {
+    try {
+      await api(`/admin/courses/${course.id}/unarchive`, { method: "POST" });
+      push({ title: "Course restored", message: `${course.code} is active again.`, tone: "info" });
+      load(universityId);
+    } catch (err) {
+      push({ title: "Could not restore course", message: (err as Error).message, tone: "error" });
+    }
+  };
+
   const selectedInstitution = useMemo(
     () => institutions.find((institution) => String(institution.id) === universityId) || null,
     [institutions, universityId],
   );
+  const activeCount = (courses || []).filter((c) => !c.archivedAt).length;
 
   return (
     <div className="page">
@@ -154,7 +189,36 @@ export function AdminClassesPage() {
         eyebrow="Platform management"
         title="Classes & rosters"
         subtitle="See every class on the platform and populate rosters for lecturers."
+        actions={
+          (!platform || universityId) && activeCount > 0 ? (
+            <Button onClick={() => setArchiveOpen(true)}>
+              End semester & archive ({activeCount})
+            </Button>
+          ) : undefined
+        }
       />
+
+      <Modal
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        title="End semester & archive active courses?"
+        subtitle="All active courses will become read-only. Past attendance records, reports, and audit logs remain preserved and exportable."
+        footer={
+          <>
+            <Button onClick={() => setArchiveOpen(false)}>Cancel</Button>
+            <Button variant="primary" loading={archivingSemester} onClick={archiveSemester}>
+              Archive {activeCount} course{activeCount === 1 ? "" : "s"}
+            </Button>
+          </>
+        }
+      >
+        <div className="notice">
+          <Icon name="Integrity" size={16} />
+          <span>
+            Active sessions will be ended and lecturers will start the next semester with a clean active course list. Individual courses can be restored at any time.
+          </span>
+        </div>
+      </Modal>
 
       {error && <div className="notice notice--error">{error}</div>}
 
@@ -213,10 +277,20 @@ export function AdminClassesPage() {
                     <tbody>
                       {lecturerCourses.map((course) => (
                         <tr key={course.id}>
-                          <td><b>{course.code}</b> <span className="muted tiny">{course.name}</span></td>
+                          <td>
+                            <b>{course.code}</b> <span className="muted tiny">{course.name}</span>{" "}
+                            {course.archivedAt && <Badge tone="neutral" symbol={false}>Archived</Badge>}
+                          </td>
                           <td className="muted">{course.level}</td>
                           <td><b>{course.enrolled}</b></td>
-                          <td><Button size="small" icon="Students" onClick={() => openRoster(course)}>Manage roster</Button></td>
+                          <td>
+                            <div className="inline" style={{ gap: 6 }}>
+                              {course.archivedAt && (
+                                <Button size="small" onClick={() => restoreCourse(course)}>Restore</Button>
+                              )}
+                              <Button size="small" icon="Students" onClick={() => openRoster(course)}>Manage roster</Button>
+                            </div>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

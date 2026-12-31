@@ -5913,6 +5913,102 @@ html.landing-scroll body::-webkit-scrollbar {
   .qr-card.is-fullscreen { padding: 14px; }
 }
 
+.qr-projector-stats {
+  display: none;
+}
+.qr-card:fullscreen,
+.qr-card:-webkit-full-screen,
+.qr-card.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 28px 32px;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 0%, #152238 0%, #07080a 70%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow: auto;
+}
+.qr-card:fullscreen .eyebrow,
+.qr-card:-webkit-full-screen .eyebrow,
+.qr-card.is-fullscreen .eyebrow {
+  color: #8fa8ff;
+}
+.qr-card:fullscreen .qr-card__top,
+.qr-card:-webkit-full-screen .qr-card__top,
+.qr-card.is-fullscreen .qr-card__top {
+  width: min(860px, 100%);
+  margin-bottom: 4px;
+}
+.qr-card:fullscreen .qr-projector-stats,
+.qr-card:-webkit-full-screen .qr-projector-stats,
+.qr-card.is-fullscreen .qr-projector-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: min(620px, 94vw);
+}
+.qr-projector-stats > div {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.qr-projector-stats > div.is-warn {
+  background: rgba(242, 184, 75, 0.14);
+  border-color: rgba(242, 184, 75, 0.4);
+}
+.qr-projector-stats b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.1;
+  color: #ffffff;
+}
+.qr-projector-stats span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+}
+.qr-card:fullscreen .qr-image-wrap,
+.qr-card:-webkit-full-screen .qr-image-wrap,
+.qr-card.is-fullscreen .qr-image-wrap {
+  width: min(56vh, 72vw);
+  height: min(56vh, 72vw);
+  max-width: 100%;
+  flex: none;
+  margin: 0 auto;
+  padding: 16px;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+.qr-card:fullscreen .qr-timer,
+.qr-card:-webkit-full-screen .qr-timer,
+.qr-card.is-fullscreen .qr-timer {
+  width: min(560px, 92vw);
+  margin-top: 4px;
+  color: #ffffff;
+}
+.qr-card:fullscreen .qr-timer__label,
+.qr-card.is-fullscreen .qr-timer__label {
+  color: rgba(255, 255, 255, 0.72);
+}
+.qr-card:fullscreen .icon-btn,
+.qr-card.is-fullscreen .icon-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
 /* Remove notification accent bars */
 .alert-card.is-unread::before {
   content: none !important;

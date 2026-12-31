@@ -3,35 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0E1B2E" />
+    <meta name="theme-color" content="#07080A" />
     <meta
       name="description"
-      content="Acadience is a verified attendance platform for universities - dynamic QR check-in, GPS geofencing, device binding and a complete audit trail."
+      content="Acadience Attendance is a verified university attendance system using rotating QR codes, GPS venue geofencing, one-device lock, and audit-ready PDF & Excel exports. No student app install required."
     />
-    <meta name="robots" content="index, follow" />
-    <meta name="application-name" content="Acadience" />
-    <link rel="canonical" href="https://acadience-system.vercel.app/" />
+    <meta
+      name="keywords"
+      content="Acadience attendance, Acadience, university attendance system, QR code attendance, GPS geofence attendance, lecture attendance tracker, anti-proxy attendance"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="application-name" content="Acadience Attendance" />
+    <link rel="canonical" href="https://acadience.obliquesuite.com/" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Acadience" />
-    <meta property="og:title" content="Acadience - Verified university attendance" />
+    <meta property="og:site_name" content="Acadience Attendance" />
+    <meta property="og:title" content="Acadience Attendance - Verified University QR & GPS Attendance" />
     <meta
       property="og:description"
-      content="Dynamic QR check-in, GPS geofencing, device binding and a complete attendance audit trail for universities."
+      content="Verified attendance for lectures using phones. Rotating QR tokens, GPS venue geofencing, one-device lock, and audit-ready attendance exports."
     />
-    <meta property="og:url" content="https://acadience-system.vercel.app/" />
-    <meta property="og:image" content="https://acadience-system.vercel.app/og-image.png" />
+    <meta property="og:url" content="https://acadience.obliquesuite.com/" />
+    <meta property="og:image" content="https://acadience.obliquesuite.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Acadience - verified attendance for universities" />
+    <meta property="og:image:alt" content="Acadience Attendance - verified university attendance" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Acadience - Verified university attendance" />
+    <meta name="twitter:title" content="Acadience Attendance - Verified University QR & GPS Attendance" />
     <meta
       name="twitter:description"
-      content="Dynamic QR check-in, GPS geofencing, device binding and a complete attendance audit trail."
+      content="Verified attendance for lectures using phones. Rotating QR tokens, GPS geofencing, one-device binding, and audit-ready exports."
     />
-    <meta name="twitter:image" content="https://acadience-system.vercel.app/og-image.png" />
+    <meta name="twitter:image" content="https://acadience.obliquesuite.com/og-image.png" />
 
     <link rel="icon" type="image/png" href="/brand/acadience-icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -41,13 +45,54 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Acadience",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "Web",
-        "url": "https://acadience-system.vercel.app/",
-        "description": "Verified university attendance with dynamic QR codes, GPS geofencing and device binding.",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "Acadience Attendance",
+            "alternateName": ["Acadience", "Acadience Attendance System"],
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "url": "https://acadience.obliquesuite.com/",
+            "image": "https://acadience.obliquesuite.com/og-image.png",
+            "description": "Verified university attendance platform combining rotating QR codes, GPS venue geofencing, one-device lock, and PDF/Excel audit exports.",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "WebSite",
+            "name": "Acadience Attendance",
+            "alternateName": "Acadience",
+            "url": "https://acadience.obliquesuite.com/"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Do students need to install an app for Acadience Attendance?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Students point their phone camera at the projected QR code, sign in once in their mobile browser, and confirm location."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when lecture-hall walls weaken GPS?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Uncertain GPS accuracy is never silently marked absent. Acadience flags the check-in with its accuracy reading so the lecturer can approve or reject in one click."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can a student screenshot the QR code and send it to an absent friend?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Session tokens rotate continuously so forwarded screenshots expire automatically, and each phone hardware profile is bound to one student per session."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
     <script>
@@ -61,7 +106,7 @@
         document.documentElement.style.colorScheme = "light";
       }
     </script>
-    <title>Acadience - Verified university attendance</title>
+    <title>Acadience Attendance - Verified University QR &amp; GPS Attendance</title>
   </head>
   <body>
     <div id="root"></div>

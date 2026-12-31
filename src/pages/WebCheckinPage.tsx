@@ -4,6 +4,7 @@ import { api, ApiError } from "../lib/api";
 import type { Check, CheckInResponse, Session } from "../types";
 import { getDeviceInfo } from "../lib/device";
 import { getHighAccuracyPosition, locationErrorMessage } from "../lib/geolocation";
+import { isTransientNetworkError, useResilientCheckin } from "../lib/useResilientCheckin";
 import { Badge, Button, StatusBadge, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Brand";
@@ -78,6 +79,16 @@ export function WebCheckinPage() {
   const [result, setResult] = useState<CheckInResponse | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const device = useMemo(getDeviceInfo, []);
+  const {
+    isOnline,
+    retryPending,
+    retryAttempt,
+    maxRetries,
+    retryInSeconds,
+    scheduleRetry,
+    clearRetry,
+    retryNow,
+  } = useResilientCheckin();
 
   const loadPreview = async (value: string) => {
     const clean = value.trim();
@@ -125,14 +136,14 @@ export function WebCheckinPage() {
     }
   };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!preview || !coords) return;
+  const attemptSubmit = async (): Promise<boolean> => {
+    if (!preview || !coords) return false;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const response = await api<CheckInResponse>("/public/check-in", {
         method: "POST",
+        retry: false,
         body: {
           token,
           studentId: identity.studentId,
@@ -145,6 +156,7 @@ export function WebCheckinPage() {
           deviceLabel: device.label,
         },
       });
+      clearRetry();
       setResult(response);
       push({
         title:
@@ -156,16 +168,33 @@ export function WebCheckinPage() {
         message: response.message,
         tone: response.result === "rejected" ? "error" : response.result === "verified" ? "success" : "info",
       });
+      return true;
     } catch (err) {
       if (err instanceof ApiError && err.code === "DEVICE_ALREADY_USED_QR" && token) {
+        clearRetry();
         navigate(`/check-in/device?token=${encodeURIComponent(token)}`);
-        return;
+        return true;
       }
+      if (isTransientNetworkError(err)) {
+        setSubmitError("Weak hall Wi-Fi - your scan and GPS are saved and retrying automatically.");
+        return false;
+      }
+      clearRetry();
       const message = (err as Error).message;
       setSubmitError(message);
       push({ title: "Could not record attendance", message, tone: "error" });
+      return true;
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!preview || !coords) return;
+    const done = await attemptSubmit();
+    if (!done) {
+      scheduleRetry(attemptSubmit);
     }
   };
 
@@ -394,6 +423,22 @@ export function WebCheckinPage() {
 
                 {locationError && <div className="notice notice--error">{locationError}</div>}
                 {submitError && <div className="notice notice--error">{submitError}</div>}
+                {(!isOnline || retryPending) && (
+                  <div className="notice" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                    <span>
+                      {!isOnline
+                        ? "Offline - keep this tab open and your check-in will submit automatically when connection returns."
+                        : retryInSeconds > 0
+                          ? `Retrying check-in in ${retryInSeconds}s (attempt ${retryAttempt}/${maxRetries})...`
+                          : "Still waiting for a stable connection. Tap retry when signal returns."}
+                    </span>
+                    {retryPending && (
+                      <Button type="button" size="small" variant="primary" loading={submitting} onClick={retryNow}>
+                        Retry now
+                      </Button>
+                    )}
+                  </div>
+                )}
 
                 <div className="webcheck-submit">
                   <div className="notice" style={{ flex: 1 }}>

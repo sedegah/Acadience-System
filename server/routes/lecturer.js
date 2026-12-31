@@ -194,6 +194,56 @@ function deleteLecturerCourse(req, res) {
 lecturerRouter.delete("/lecturer/courses/:courseId", deleteLecturerCourse);
 lecturerRouter.post("/lecturer/courses/:courseId/delete", deleteLecturerCourse);
 
+lecturerRouter.post("/lecturer/courses/:courseId/archive", (req, res) => {
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND lecturer_id = ? AND university_id = ?",
+    Number(req.params.courseId),
+    req.user.id,
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const nowIso = new Date().toISOString();
+  run("UPDATE courses SET archived_at = ? WHERE id = ?", nowIso, course.id);
+  run(
+    "UPDATE attendance_sessions SET status = 'ended', ended_at = COALESCE(ended_at, ?) WHERE course_id = ? AND status IN ('active','paused')",
+    nowIso,
+    course.id,
+  );
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "course.archived",
+    entityType: "course",
+    entityId: course.id,
+    details: { code: course.code, name: course.name },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, archivedAt: nowIso });
+});
+
+lecturerRouter.post("/lecturer/courses/:courseId/unarchive", (req, res) => {
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND lecturer_id = ? AND university_id = ?",
+    Number(req.params.courseId),
+    req.user.id,
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  run("UPDATE courses SET archived_at = NULL WHERE id = ?", course.id);
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "course.unarchived",
+    entityType: "course",
+    entityId: course.id,
+    details: { code: course.code, name: course.name },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, archivedAt: null });
+});
+
 lecturerRouter.post("/lecturer/courses/:courseId/students", (req, res) => {
   const course = ensureCourse(req, res);
   if (!course) return;
@@ -341,6 +391,9 @@ lecturerRouter.post("/lecturer/sessions", async (req, res) => {
     req.user.university_id,
   );
   if (!course) return res.status(404).json({ error: "Choose one of your courses." });
+  if (course.archived_at) {
+    return res.status(400).json({ error: "This course is archived. Restore it before starting a new session." });
+  }
   const venue = req.body?.venueId
     ? one(
         "SELECT * FROM venues WHERE id = ? AND university_id = ?",
@@ -718,6 +771,71 @@ lecturerRouter.post("/lecturer/sessions/:id/records/:recordId/review", (req, res
     entityId: owned.id,
   });
   res.json({ record: updated, session: getSession(owned.id) });
+});
+
+lecturerRouter.post("/lecturer/sessions/:id/approve-indoor-gps", (req, res) => {
+  const owned = ensureSession(req, res);
+  if (!owned) return;
+  const flaggedRows = all(
+    `SELECT r.*, u.full_name
+       FROM attendance_records r
+       JOIN users u ON u.id = r.student_id
+      WHERE r.session_id = ? AND r.status = 'flagged'`,
+    owned.id,
+  );
+
+  const nowIso = new Date().toISOString();
+  const lateThresholdMs = new Date(owned.starts_at).getTime() + owned.late_after_min * 60_000;
+  let approvedCount = 0;
+
+  for (const record of flaggedRows) {
+    const conflict = one(
+      "SELECT id FROM attendance_records WHERE session_id = ? AND student_id = ? AND status IN ('present','late') AND id <> ?",
+      owned.id,
+      record.student_id,
+      record.id,
+    );
+    if (conflict) continue;
+
+    const isLate =
+      record.checked_in_at && new Date(record.checked_in_at).getTime() > lateThresholdMs;
+    run(
+      "UPDATE attendance_records SET status = ?, verification = 'verified', reviewed_by = ?, reviewed_at = ?, review_note = ? WHERE id = ?",
+      isLate ? "late" : "present",
+      req.user.id,
+      nowIso,
+      "Batch approved indoor GPS check-in",
+      record.id,
+    );
+    approvedCount += 1;
+
+    notify({
+      universityId: req.user.university_id,
+      userId: record.student_id,
+      type: "success",
+      title: "Attendance approved",
+      body: `Your flagged indoor GPS check-in for ${courseCode(owned.course_id)} was approved.`,
+      entityType: "session",
+      entityId: owned.id,
+    });
+  }
+
+  const session = getSession(owned.id);
+  if (approvedCount > 0) {
+    broadcast(owned.id, "attendance.reviewed", { batchApproved: approvedCount, session });
+    audit({
+      universityId: req.user.university_id,
+      actorId: req.user.id,
+      actorName: req.user.full_name,
+      action: "attendance.batch_approve_indoor_gps",
+      entityType: "attendance_session",
+      entityId: owned.id,
+      details: { session: owned.id, approvedCount },
+      ip: clientIp(req),
+    });
+  }
+
+  res.json({ approvedCount, session });
 });
 
 function courseCode(courseId) {

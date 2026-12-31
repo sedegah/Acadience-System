@@ -50,11 +50,14 @@ const ROLES = [
 
 export function AboutPage() {
   useEffect(() => {
+    const prevTitle = document.title;
+    document.title = "About Acadience Attendance - Verified University Attendance";
     const prevTheme = document.documentElement.dataset.theme;
     const prevScheme = document.documentElement.style.colorScheme;
     document.documentElement.dataset.theme = "light";
     document.documentElement.style.colorScheme = "dark";
     return () => {
+      document.title = prevTitle;
       let saved: string | null = null;
       try {
         saved = window.localStorage.getItem("acadience.theme");

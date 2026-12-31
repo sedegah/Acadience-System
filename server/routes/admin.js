@@ -894,6 +894,7 @@ adminRouter.get("/admin/courses", (req, res) => {
     enrolled: Number(row.enrolled || 0),
     sessions: Number(row.sessions || 0),
     schedule: row.schedule,
+    archivedAt: row.archived_at || null,
   }));
   res.json({ courses, universityId });
 });
@@ -941,6 +942,61 @@ function deleteAdminCourse(req, res) {
 
 adminRouter.delete("/admin/courses/:courseId", deleteAdminCourse);
 adminRouter.post("/admin/courses/:courseId/delete", deleteAdminCourse);
+
+adminRouter.post("/admin/semester/archive", (req, res) => {
+  const universityId = scopedUniversityId(req, { allowAll: false });
+  if (!universityId) return res.status(400).json({ error: "Select an institution to archive its semester." });
+  const nowIso = new Date().toISOString();
+  const ended = run(
+    `UPDATE attendance_sessions
+        SET status = 'ended', ended_at = COALESCE(ended_at, ?)
+      WHERE university_id = ? AND status IN ('active','paused')`,
+    nowIso,
+    universityId,
+  );
+  const archived = run(
+    "UPDATE courses SET archived_at = ? WHERE university_id = ? AND archived_at IS NULL",
+    nowIso,
+    universityId,
+  );
+  audit({
+    universityId,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "semester.archived",
+    entityType: "university",
+    entityId: universityId,
+    details: { archivedCourses: Number(archived.changes || 0), endedSessions: Number(ended.changes || 0) },
+    ip: clientIp(req),
+  });
+  res.json({
+    ok: true,
+    archivedCourses: Number(archived.changes || 0),
+    endedSessions: Number(ended.changes || 0),
+    archivedAt: nowIso,
+  });
+});
+
+adminRouter.post("/admin/courses/:courseId/unarchive", (req, res) => {
+  const platform = Boolean(req.user.is_platform_admin);
+  const course = one(
+    `SELECT * FROM courses WHERE id = ? ${platform ? "" : "AND university_id = ?"}`,
+    ...(platform ? [Number(req.params.courseId)] : [Number(req.params.courseId), req.user.university_id]),
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  run("UPDATE courses SET archived_at = NULL WHERE id = ?", course.id);
+  audit({
+    universityId: course.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "course.unarchived",
+    entityType: "course",
+    entityId: course.id,
+    details: { code: course.code, name: course.name },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true });
+});
 
 adminRouter.get("/admin/maintenance/backup", (req, res) => {
   if (!req.user.is_platform_admin) return res.status(403).json({ error: "Only the platform developer can export the database." });

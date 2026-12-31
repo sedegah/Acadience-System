@@ -31,6 +31,8 @@ export function LecturerCourses() {
   const [courses, setCourses] = useState<CourseMetrics[] | null>(null);
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"active" | "archived">("active");
+  const [archivingId, setArchivingId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -84,6 +86,34 @@ export function LecturerCourses() {
     }
   };
 
+  const toggleArchive = async (course: CourseMetrics, event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const isArchived = Boolean(course.archivedAt);
+    setArchivingId(course.id);
+    try {
+      await api(`/lecturer/courses/${course.id}/${isArchived ? "unarchive" : "archive"}`, {
+        method: "POST",
+      });
+      push({
+        title: isArchived ? "Course restored" : "Course archived",
+        message: isArchived
+          ? `${course.code} is active again.`
+          : `${course.code} moved to archived semesters. Records remain read-only and exportable.`,
+        tone: "info",
+      });
+      load();
+    } catch (err) {
+      push({ title: "Could not update course", message: (err as Error).message, tone: "error" });
+    } finally {
+      setArchivingId(null);
+    }
+  };
+
+  const activeCourses = useMemo(() => (courses || []).filter((c) => !c.archivedAt), [courses]);
+  const archivedCourses = useMemo(() => (courses || []).filter((c) => Boolean(c.archivedAt)), [courses]);
+  const visibleCourses = tab === "archived" ? archivedCourses : activeCourses;
+
   return (
     <div className="page">
       <PageHeader
@@ -106,19 +136,34 @@ export function LecturerCourses() {
         </div>
       )}
 
+      {courses && courses.length > 0 && (
+        <div className="tabs" style={{ marginBottom: 14 }}>
+          <button type="button" className={tab === "active" ? "is-active" : ""} onClick={() => setTab("active")}>
+            Active ({activeCourses.length})
+          </button>
+          <button type="button" className={tab === "archived" ? "is-active" : ""} onClick={() => setTab("archived")}>
+            Archived ({archivedCourses.length})
+          </button>
+        </div>
+      )}
+
       {!courses ? (
         <div className="card"><LoadingBlock label="Loading courses" /></div>
-      ) : courses.length ? (
+      ) : visibleCourses.length ? (
         <div className="grid grid--3">
-          {courses.map((course) => (
+          {visibleCourses.map((course) => (
             <Link to={`/lecturer/courses/${course.id}`} key={course.id} className="course-tile">
               <div className="course-tile__top">
                 <span className="course-code-mark" style={{ width: 40, height: 40, fontSize: 12 }}>
                   {course.code.split(" ")[1] || course.code}
                 </span>
-                <Badge tone={course.rate >= 75 ? "verified" : course.rate >= 60 ? "flagged" : "rejected"} symbol={false}>
-                  {course.rate >= 75 ? "On track" : course.rate >= 60 ? "Watch" : "At risk"}
-                </Badge>
+                {course.archivedAt ? (
+                  <Badge tone="neutral" symbol={false}>Archived</Badge>
+                ) : (
+                  <Badge tone={course.rate >= 75 ? "verified" : course.rate >= 60 ? "flagged" : "rejected"} symbol={false}>
+                    {course.rate >= 75 ? "On track" : course.rate >= 60 ? "Watch" : "At risk"}
+                  </Badge>
+                )}
               </div>
               <div>
                 <div className="course-tile__code">{course.code} · Level {course.level}</div>
@@ -137,7 +182,17 @@ export function LecturerCourses() {
                 <span>
                   <Icon name="Students" size={13} /> {course.atRisk} below threshold
                 </span>
-                <span className="course-tile__open">Open <Icon name="Course" size={13} /></span>
+                <div className="inline" style={{ gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn--small btn--ghost"
+                    disabled={archivingId === course.id}
+                    onClick={(event) => toggleArchive(course, event)}
+                  >
+                    {course.archivedAt ? "Restore" : "Archive"}
+                  </button>
+                  <span className="course-tile__open">Open <Icon name="Course" size={13} /></span>
+                </div>
               </div>
             </Link>
           ))}
@@ -146,10 +201,12 @@ export function LecturerCourses() {
         <div className="card">
           <Empty
             icon="Course"
-            title="No courses yet"
-            action={<Button variant="primary" onClick={() => setCreateOpen(true)}>Create your first course</Button>}
+            title={tab === "archived" ? "No archived courses" : "No active courses"}
+            action={tab === "active" ? <Button variant="primary" onClick={() => setCreateOpen(true)}>Create your first course</Button> : undefined}
           >
-            Create a course to build a roster, start sessions and track attendance.
+            {tab === "archived"
+              ? "Archived courses from past semesters appear here with read-only records and exports."
+              : "Create a course to build a roster, start sessions and track attendance."}
           </Empty>
         </div>
       )}

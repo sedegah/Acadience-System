@@ -1,12 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 Disallow: /admin/
 Disallow: /lecturer/
 Disallow: /student/
-Disallow: /onboarding
-Disallow: /setup
-Disallow: /web-checkin
-Disallow: /api/
 
-Sitemap: https://acadience-system.vercel.app/sitemap.xml
-Host: https://acadience-system.vercel.app
+Sitemap: https://acadience.obliquesuite.com/sitemap.xml
