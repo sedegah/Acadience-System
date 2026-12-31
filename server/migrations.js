@@ -1,3 +1,5 @@
+import { syncUniversityDepartments } from "./departments.js";
+
 /**
  * Versioned, idempotent SQLite schema migrations.
  * Works identically on Node's node:sqlite and Cloudflare Durable Object SQLite.
@@ -60,6 +62,19 @@ const MIGRATIONS = [
         );
         CREATE INDEX IF NOT EXISTS ix_webauthn_challenges_expires ON webauthn_challenges(expires_at);
       `);
+    },
+  },
+  {
+    version: 4,
+    name: "institution_specific_departments",
+    up(db) {
+      const universities = db.prepare("SELECT id, slug FROM universities").all();
+      const allFn = (sql, ...params) => db.prepare(sql).all(...params);
+      const oneFn = (sql, ...params) => db.prepare(sql).get(...params);
+      const runFn = (sql, ...params) => db.prepare(sql).run(...params);
+      for (const uni of universities) {
+        syncUniversityDepartments(uni.id, uni.slug, { all: allFn, one: oneFn, run: runFn });
+      }
     },
   },
 ];

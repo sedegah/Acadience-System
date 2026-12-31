@@ -70,7 +70,7 @@ export function ensureGhanaUniversities() {
       run("UPDATE universities SET student_id_rule = 'numeric', student_id_length = 8 WHERE id = ?", university.id);
     }
     const departmentCount = one("SELECT COUNT(*) AS count FROM departments WHERE university_id = ?", university.id).count;
-    if (!Number(departmentCount)) seedDepartments(university.id, run);
+    if (!Number(departmentCount)) seedDepartments(university.id, run, slug);
   }
 }
 
