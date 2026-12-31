@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import express from "express";
 import { authRouter } from "./routes/auth.js";
+import { authProvidersRouter } from "./routes/authProviders.js";
 import { lecturerRouter } from "./routes/lecturer.js";
 import { studentRouter } from "./routes/student.js";
 import { adminRouter } from "./routes/admin.js";
@@ -110,6 +111,7 @@ export function createApp() {
 
   app.use("/api", publicRouter);
   app.use("/api", authRouter);
+  app.use("/api", authProvidersRouter);
   app.use("/api", lecturerRouter);
   app.use("/api", studentRouter);
   app.use("/api", adminRouter);

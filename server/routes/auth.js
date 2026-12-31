@@ -70,7 +70,7 @@ function validEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function profileResponse(user) {
+export function profileResponse(user) {
   const policies = getPolicies(user.university_id);
   const university = one("SELECT logo_url, shard_key FROM universities WHERE id = ?", user.university_id);
   const unread = one(

@@ -32,6 +32,36 @@ const MIGRATIONS = [
       db.exec("CREATE INDEX IF NOT EXISTS ix_courses_archived ON courses(university_id, archived_at);");
     },
   },
+  {
+    version: 3,
+    name: "passkeys_and_webauthn",
+    up(db) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS passkeys (
+          id TEXT PRIMARY KEY,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          university_id INTEGER NOT NULL REFERENCES universities(id) ON DELETE CASCADE,
+          public_key TEXT NOT NULL,
+          counter INTEGER NOT NULL DEFAULT 0,
+          transports TEXT,
+          device_name TEXT,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          last_used_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS ix_passkeys_user ON passkeys(user_id);
+
+        CREATE TABLE IF NOT EXISTS webauthn_challenges (
+          id TEXT PRIMARY KEY,
+          user_id INTEGER,
+          purpose TEXT NOT NULL,
+          challenge TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_webauthn_challenges_expires ON webauthn_challenges(expires_at);
+      `);
+    },
+  },
 ];
 
 export function runMigrations(db, { one, run, transaction }) {

@@ -6,6 +6,7 @@ import { useAuth } from "../lib/auth";
 import { getDeviceInfo } from "../lib/device";
 import { Avatar, Badge, Button, LoadingBlock, Switch, useToast } from "../components/ui";
 import { Icon } from "../components/Icon";
+import { PasskeyManager } from "../components/PasskeyManager";
 import { formatDate } from "../lib/utils";
 
 interface ProfileData {
@@ -140,6 +141,9 @@ export function StudentProfilePage() {
 
           </div>
           <div className="student-profile-column">
+        <div className="phone-section-title"><h2>Sign-in &amp; Passkeys</h2></div>
+        <PasskeyManager compact />
+
         <div className="phone-section-title"><h2>Privacy</h2></div>
         <div className="phone-card toggle-row" style={{ padding: 12 }}>
           <div>

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { startAuthentication } from "@simplewebauthn/browser";
 import type { AuthPayload, Role, User } from "../types";
 import { api, refreshAccessToken, setAccessToken, getAccessToken } from "./api";
 import { getDeviceInfo } from "./device";
@@ -17,6 +18,7 @@ interface AuthContextValue {
   loading: boolean;
   transitioning: boolean;
   login: (email: string, password: string, role?: Role) => Promise<User>;
+  loginWithPasskey: (email?: string) => Promise<User>;
   requestLoginOtp: (email: string, role: Role) => Promise<{ requestId: string; phone: string | null; message: string }>;
   verifyLoginOtp: (requestId: string, code: string) => Promise<User>;
   startRegistration: (payload: Record<string, unknown>) => Promise<any>;
@@ -72,6 +74,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await api<AuthPayload>("/auth/login", {
         method: "POST",
         body: { email, password, role, deviceId: device.deviceId, deviceLabel: device.label },
+        retry: false,
+      });
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      scheduleTransitionEnd(1400);
+      return data.user;
+    } catch (error) {
+      setTransitioning(false);
+      throw error;
+    }
+  }, [scheduleTransitionEnd]);
+
+  const loginWithPasskey = useCallback(async (email?: string) => {
+    const device = getDeviceInfo();
+    const { challengeId, options } = await api<{ challengeId: string; options: any }>("/auth/passkey/login/options", {
+      method: "POST",
+      body: { email: email?.trim() || undefined },
+      retry: false,
+    });
+    const assertion = await startAuthentication({ optionsJSON: options });
+    setTransitioning(true);
+    try {
+      const data = await api<AuthPayload>("/auth/passkey/login/verify", {
+        method: "POST",
+        body: { challengeId, response: assertion, deviceId: device.deviceId, deviceLabel: device.label },
         retry: false,
       });
       setAccessToken(data.accessToken);
@@ -168,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       transitioning,
       login,
+      loginWithPasskey,
       requestLoginOtp,
       verifyLoginOtp,
       startRegistration,
@@ -178,7 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       startImpersonation,
       stopImpersonation,
     }),
-    [user, loading, transitioning, login, requestLoginOtp, verifyLoginOtp, startRegistration, verifyRegistration, logout, refreshUser, startImpersonation, stopImpersonation],
+    [user, loading, transitioning, login, loginWithPasskey, requestLoginOtp, verifyLoginOtp, startRegistration, verifyRegistration, logout, refreshUser, startImpersonation, stopImpersonation],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

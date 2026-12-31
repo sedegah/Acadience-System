@@ -1,6 +1,7 @@
 import { useAuth } from "../lib/auth";
 import { Avatar, Badge, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
+import { PasskeyManager } from "../components/PasskeyManager";
 import { formatDate } from "../lib/utils";
 
 export function StaffProfilePage() {
@@ -120,6 +121,10 @@ export function StaffProfilePage() {
             </div>
           </div>
         </section>
+
+        <div className="profile-card--wide">
+          <PasskeyManager />
+        </div>
 
         <section className="card profile-card profile-card--wide">
           <div className="card__head">

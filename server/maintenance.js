@@ -22,6 +22,10 @@ export function runMaintenance(nowMs = Date.now()) {
     "DELETE FROM phone_verifications WHERE expires_at < ?",
     nowIso,
   );
+  const expiredWebAuthn = run(
+    "DELETE FROM webauthn_challenges WHERE expires_at < ?",
+    nowIso,
+  );
   const staleRateLimits = run(
     "DELETE FROM rate_limit_hits WHERE window_start < ?",
     rateLimitCutoff,
