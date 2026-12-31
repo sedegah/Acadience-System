@@ -348,28 +348,28 @@ export function LandingPage() {
                         <div className="wo-recent-item">
                           <span className="wo-dot ok" />
                           <div>
-                            <b>Student #104218</b>
+                            <b>Kwabena Boateng</b>
                             <small>Verified · 6 m from hall centre</small>
                           </div>
                         </div>
                         <div className="wo-recent-item">
                           <span className="wo-dot ok" />
                           <div>
-                            <b>Student #104295</b>
+                            <b>Abena Osei</b>
                             <small>Verified · Device #9F2A bound</small>
                           </div>
                         </div>
                         <div className="wo-recent-item">
                           <span className="wo-dot warn" />
                           <div>
-                            <b>Student #104312</b>
+                            <b>Selorm Agbeko</b>
                             <small>Indoor GPS ±40 m · Queued for review</small>
                           </div>
                         </div>
                         <div className="wo-recent-item">
                           <span className="wo-dot ok" />
                           <div>
-                            <b>Student #104389</b>
+                            <b>Naa Adjei</b>
                             <small>Verified · 10:04:18 GMT</small>
                           </div>
                         </div>
@@ -378,8 +378,8 @@ export function LandingPage() {
 
                     <div className="wo-start__foot">
                       <div className="wo-start__user">
-                        <span className="wo-avatar">CS</span>
-                        <span>Course Lecturer · Computer Science</span>
+                        <span className="wo-avatar">KA</span>
+                        <span>Dr. Kwesi Amponsah · Computer Science</span>
                       </div>
                       <div className="wo-start__actions" aria-hidden="true">
                         <span>50 m radius</span>
@@ -438,22 +438,22 @@ export function LandingPage() {
                     </div>
                     <div className="wo-os-list l">
                       <div className="wo-os-row">
-                        <b>#104389 · Verified seat</b>
+                        <b>Naa Adjei · Verified seat</b>
                         <span>7 m · 10:04</span>
                         <em className="ok">Verified</em>
                       </div>
                       <div className="wo-os-row">
-                        <b>#104218 · Verified seat</b>
+                        <b>Kwabena Boateng · Verified seat</b>
                         <span>6 m · 10:04</span>
                         <em className="ok">Verified</em>
                       </div>
                       <div className="wo-os-row">
-                        <b>#104312 · Indoor signal</b>
+                        <b>Selorm Agbeko · Indoor signal</b>
                         <span>±40 m · 10:08</span>
                         <em className="warn">Review</em>
                       </div>
                       <div className="wo-os-row">
-                        <b>22239812 · Proxy attempt</b>
+                        <b>Yaw Boakye · Proxy attempt</b>
                         <span>184 m · Outside</span>
                         <em className="off">Blocked</em>
                       </div>
@@ -566,7 +566,7 @@ export function LandingPage() {
                     <div className="wo-os-row">
                       <div>
                         <b>Primary phone · Profile #9F2A</b>
-                        <small>Bound to 22241019 for session #408</small>
+                        <small>Bound to Abena Osei (104295) for session #408</small>
                       </div>
                       <em className="ok">Locked</em>
                     </div>
@@ -703,7 +703,7 @@ export function LandingPage() {
                     <b>Flagged indoor GPS reading</b>
                   </div>
                   <p>
-                    <b>Student #104312</b> scanned the live code inside the time window, with indoor
+                    <b>Selorm Agbeko</b> scanned the live code inside the time window, with indoor
                     signal accuracy of <b>±40 m</b> at Lecture Hall A.
                   </p>
                   <div className="wo-prompt__btns">
@@ -781,10 +781,10 @@ export function LandingPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td>104389</td><td>ID #104389</td><td>12 / 12</td><td>100%</td><td>On track</td></tr>
-                    <tr><td>104218</td><td>ID #104218</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
-                    <tr><td>104295</td><td>ID #104295</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
-                    <tr className="is-watch"><td>104312</td><td>ID #104312</td><td>8 / 12</td><td>66.7%</td><td>At risk (&lt;75%)</td></tr>
+                    <tr><td>104389</td><td>Naa Adjei</td><td>12 / 12</td><td>100%</td><td>On track</td></tr>
+                    <tr><td>104218</td><td>Kwabena Boateng</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
+                    <tr><td>104295</td><td>Abena Osei</td><td>11 / 12</td><td>91.7%</td><td>On track</td></tr>
+                    <tr className="is-watch"><td>104312</td><td>Selorm Agbeko</td><td>8 / 12</td><td>66.7%</td><td>At risk (&lt;75%)</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -818,9 +818,9 @@ export function LandingPage() {
                     <div><small>Attendance</small><b>97.8%</b></div>
                   </div>
                   <div className="wo-pdf__lines">
-                    <span>104389 · Present (QR + 7 m GPS)</span>
-                    <span>104218 · Present (QR + 6 m GPS)</span>
-                    <span>104312 · Approved by lecturer</span>
+                    <span>Naa Adjei (104389) · Present (QR + 7 m GPS)</span>
+                    <span>Kwabena Boateng (104218) · Present (QR + 6 m GPS)</span>
+                    <span>Selorm Agbeko (104312) · Approved by lecturer</span>
                   </div>
                 </div>
               </div>
