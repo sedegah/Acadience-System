@@ -37,6 +37,8 @@ export function StudentHome() {
   const [joinOpen, setJoinOpen] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
+  const [leaveTarget, setLeaveTarget] = useState<CourseMetrics | null>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const load = () => {
     setError(null);
@@ -66,6 +68,25 @@ export function StudentHome() {
       push({ title: "Could not join course", message: (err as Error).message, tone: "error" });
     } finally {
       setJoining(false);
+    }
+  };
+
+  const leaveCourse = async () => {
+    if (!leaveTarget) return;
+    setLeaving(true);
+    try {
+      await api(`/student/courses/${leaveTarget.id}/leave`, { method: "POST" });
+      push({
+        title: `Left ${leaveTarget.code}`,
+        message: "You have been removed from the course roster. You can rejoin later with the course code.",
+        tone: "info",
+      });
+      setLeaveTarget(null);
+      load();
+    } catch (err) {
+      push({ title: "Could not leave course", message: (err as Error).message, tone: "error" });
+    } finally {
+      setLeaving(false);
     }
   };
 
@@ -158,7 +179,21 @@ export function StudentHome() {
                     <ProgressBar value={course.rate} quiet={course.status !== "on-track"} />
                     <div className="course-card__meta">
                       <span><b>{course.rate}%</b> attendance</span>
-                      <span>{course.attended} of {course.sessions} sessions</span>
+                      <span className="inline" style={{ gap: 8 }}>
+                        <span>{course.attended} of {course.sessions} sessions</span>
+                        <button
+                          type="button"
+                          className="btn btn--small btn--ghost"
+                          style={{ height: 24, padding: "0 8px", fontSize: 11 }}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setLeaveTarget(course);
+                          }}
+                        >
+                          Leave
+                        </button>
+                      </span>
                     </div>
                   </Link>
                 ))}
@@ -252,6 +287,28 @@ export function StudentHome() {
             <span className="field__hint">Course codes are specific to your institution.</span>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(leaveTarget)}
+        onClose={() => setLeaveTarget(null)}
+        title={leaveTarget ? `Leave ${leaveTarget.code}?` : "Leave course?"}
+        subtitle={leaveTarget ? leaveTarget.name : ""}
+        footer={
+          <>
+            <Button onClick={() => setLeaveTarget(null)}>Cancel</Button>
+            <Button variant="danger" loading={leaving} onClick={leaveCourse}>
+              Leave course
+            </Button>
+          </>
+        }
+      >
+        <div className="notice">
+          <Icon name="Integrity" size={16} />
+          <span>
+            You will stop seeing live sessions for this course. Any past attendance records stay preserved, and you can rejoin later with the course code.
+          </span>
+        </div>
       </Modal>
     </>
   );

@@ -147,6 +147,7 @@ studentRouter.post("/student/courses/join", (req, res) => {
     code,
   );
   if (!course) return res.status(404).json({ error: "No course with that code was found at your institution." });
+  if (course.archived_at) return res.status(400).json({ error: "This course has been archived and is no longer accepting enrolments." });
   if (one("SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, req.user.id)) {
     return res.status(409).json({ error: "You are already enrolled in this course." });
   }
@@ -173,6 +174,36 @@ studentRouter.post("/student/courses/join", (req, res) => {
   const policy = getPolicies(req.user.university_id);
   res.status(201).json({ course: studentCourseMetrics(req.user.id, course.id, policy.min_attendance) });
 });
+
+function leaveStudentCourse(req, res) {
+  const courseId = Number(req.params.courseId);
+  const course = one(
+    "SELECT * FROM courses WHERE id = ? AND university_id = ?",
+    courseId,
+    req.user.university_id,
+  );
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const existing = one(
+    "SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?",
+    course.id,
+    req.user.id,
+  );
+  if (!existing) return res.status(404).json({ error: "You are not enrolled in this course." });
+  run("DELETE FROM enrollments WHERE course_id = ? AND student_id = ?", course.id, req.user.id);
+  audit({
+    universityId: req.user.university_id,
+    actorId: req.user.id,
+    actorName: req.user.full_name,
+    action: "enrollment.left",
+    entityType: "course",
+    entityId: course.id,
+    details: { code: course.code, name: course.name },
+    ip: clientIp(req),
+  });
+  res.json({ ok: true, courseId: course.id, code: course.code });
+}
+studentRouter.delete("/student/courses/:courseId", leaveStudentCourse);
+studentRouter.post("/student/courses/:courseId/leave", leaveStudentCourse);
 
 studentRouter.get("/student/history", (req, res) => {
   const courseId = req.query.courseId ? Number(req.query.courseId) : null;
