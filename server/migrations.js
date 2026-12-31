@@ -77,6 +77,19 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 5,
+    name: "refresh_institution_department_names",
+    up(db) {
+      const universities = db.prepare("SELECT id, slug FROM universities").all();
+      const allFn = (sql, ...params) => db.prepare(sql).all(...params);
+      const oneFn = (sql, ...params) => db.prepare(sql).get(...params);
+      const runFn = (sql, ...params) => db.prepare(sql).run(...params);
+      for (const uni of universities) {
+        syncUniversityDepartments(uni.id, uni.slug, { all: allFn, one: oneFn, run: runFn });
+      }
+    },
+  },
 ];
 
 export function runMigrations(db, { one, run, transaction }) {

@@ -672,7 +672,9 @@ export function syncUniversityDepartments(universityId, slug, { all, one, run })
   const allowedCodes = new Set(catalog.map(([, code]) => code));
   for (const [name, code] of catalog) {
     run(
-      "INSERT OR IGNORE INTO departments (university_id, name, code) VALUES (?, ?, ?)",
+      `INSERT INTO departments (university_id, name, code)
+       VALUES (?, ?, ?)
+       ON CONFLICT(university_id, code) DO UPDATE SET name = excluded.name`,
       universityId,
       name,
       code,
