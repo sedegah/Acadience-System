@@ -6,6 +6,7 @@ import { Button, Switch, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
 import { InstitutionPicker } from "../components/InstitutionPicker";
+import { DepartmentPicker } from "../components/DepartmentPicker";
 
 interface Department {
   id: number;
@@ -534,9 +535,14 @@ export function OnboardingPage() {
                 {!individualMode && (
                   <div className="field">
                     <label htmlFor="ob-dept">Department</label>
-                    <select id="ob-dept" className="select" value={profile.departmentId} onChange={(event) => setProfile((current) => ({ ...current, departmentId: event.target.value }))}>
-                      {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
-                    </select>
+                    <DepartmentPicker
+                      id="ob-dept"
+                      departments={departments}
+                      value={profile.departmentId}
+                      onChange={(departmentId) => setProfile((current) => ({ ...current, departmentId }))}
+                      disabled={!profile.universityId}
+                      required
+                    />
                   </div>
                 )}
                 <div className="field">

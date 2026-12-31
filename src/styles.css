@@ -6266,6 +6266,44 @@ html.landing-scroll body::-webkit-scrollbar {
   text-align: center;
 }
 
+.dept-picker__code {
+  position: absolute;
+  left: 10px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(48, 98, 224, 0.1);
+  color: var(--orange, #3062e0);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.inst-picker__input-wrap .input.has-dept-code {
+  padding-left: 64px;
+  padding-right: 30px;
+}
+
+.dept-picker__pill {
+  flex: 0 0 auto;
+  min-width: 48px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(48, 98, 224, 0.1);
+  color: var(--orange, #3062e0);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.dept-picker__name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
 
 .uni-mark img,
 .sidebar__institution .uni-mark img {

@@ -6,6 +6,7 @@ import { Button, Modal, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
 import { InstitutionPicker } from "../components/InstitutionPicker";
+import { DepartmentPicker } from "../components/DepartmentPicker";
 import type { PublicConfig, Role, User } from "../types";
 
 function AuthFrame({ children }: { children: ReactNode }) {
@@ -824,9 +825,14 @@ export function RegisterPage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="register-dept">Department</label>
-                <select id="register-dept" className="select" value={form.departmentId} onChange={(event) => update("departmentId", event.target.value)} required>
-                  {departments.map((department) => <option key={department.id} value={department.id}>{department.code} · {department.name}</option>)}
-                </select>
+                <DepartmentPicker
+                  id="register-dept"
+                  departments={departments}
+                  value={form.departmentId}
+                  onChange={(departmentId) => update("departmentId", departmentId)}
+                  disabled={!form.universityId}
+                  required
+                />
               </div>
               {role === "student" && (
                 <div className="field">
