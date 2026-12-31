@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { homePathForRole, useAuth } from "../lib/auth";
 import { api, publicConfig } from "../lib/api";
@@ -623,58 +623,79 @@ export function RegisterPage() {
   const [otp, setOtp] = useState("");
   const [otpInfo, setOtpInfo] = useState<{ requestId: string; email: string; phone: string; universityName: string } | null>(null);
   const [departments, setDepartments] = useState<{ id: number; name: string; code: string }[]>([]);
+  const deptReqRef = useRef(0);
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
+    let alive = true;
     publicConfig()
       .then(async (data) => {
+        if (!alive) return;
         setConfig(data);
         const slug = searchParams.get("institution");
-        const selected = (data.institutions || []).find((entry) => entry.slug === slug);
-        if (selected && selected.id !== data.university.id) {
+        const selected = slug ? (data.institutions || []).find((entry) => entry.slug === slug) : null;
+        if (selected) {
+          const reqId = ++deptReqRef.current;
           const selectedDepartments = await api<{ departments: { id: number; name: string; code: string }[] }>(
             `/public/institutions/${selected.id}/departments`,
             { retry: false },
           );
+          if (!alive || deptReqRef.current !== reqId) return;
           setDepartments(selectedDepartments.departments);
           setForm((current) => ({
             ...current,
             universityId: String(selected.id),
             departmentId: String(selectedDepartments.departments[0]?.id || ""),
           }));
-          return;
         }
-        setDepartments(data.departments);
-        setForm((current) => ({
-          ...current,
-          universityId: current.universityId || String(data.university.id),
-          departmentId: current.departmentId || String(data.departments[0]?.id || ""),
-        }));
       })
-      .catch(() => setConfig(null));
+      .catch(() => {
+        if (alive) setConfig(null);
+      });
+    return () => {
+      alive = false;
+    };
   }, [searchParams]);
 
   if (user) return <Navigate to={homePathForRole(user.role)} replace />;
 
-  const selectedInstitution = config?.institutions?.find((institution) => String(institution.id) === form.universityId);
+  const selectableInstitutions = (config?.institutions || []).filter(
+    (entry) => entry.slug !== "acadience-university" || (config?.institutions?.length || 0) <= 1,
+  );
+  const selectedInstitution = selectableInstitutions.find((institution) => String(institution.id) === form.universityId);
   const studentIdNumeric = selectedInstitution?.studentIdRule === "numeric";
   const studentIdLength = Number(selectedInstitution?.studentIdLength || 8);
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
   const changeInstitution = async (universityId: string) => {
+    const reqId = ++deptReqRef.current;
     setForm((current) => ({ ...current, universityId, departmentId: "" }));
+    setDepartments([]);
     setError(null);
+    if (!universityId) return;
     try {
       const data = await api<{ departments: { id: number; name: string; code: string }[] }>(`/public/institutions/${universityId}/departments`, { retry: false });
+      if (deptReqRef.current !== reqId) return;
       setDepartments(data.departments);
-      setForm((current) => ({ ...current, universityId, departmentId: String(data.departments[0]?.id || "") }));
+      setForm((current) =>
+        current.universityId === universityId
+          ? { ...current, departmentId: String(data.departments[0]?.id || "") }
+          : current,
+      );
     } catch (err) {
+      if (deptReqRef.current !== reqId) return;
       setError((err as Error).message);
     }
   };
 
   const begin = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitLockRef.current) return;
     setError(null);
+    if (!form.universityId) {
+      setError("Search and select your institution first.");
+      return;
+    }
     if (form.password.length < 8) {
       setError("Use a password with at least 8 characters.");
       return;
@@ -683,6 +704,7 @@ export function RegisterPage() {
       setError("The passwords do not match.");
       return;
     }
+    submitLockRef.current = true;
     setLoading(true);
     try {
       const data = await startRegistration({
@@ -702,6 +724,7 @@ export function RegisterPage() {
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      submitLockRef.current = false;
       setLoading(false);
     }
   };
@@ -767,7 +790,7 @@ export function RegisterPage() {
               <label htmlFor="register-institution">Institution</label>
               <InstitutionPicker
                 id="register-institution"
-                institutions={config?.institutions || []}
+                institutions={selectableInstitutions}
                 value={form.universityId}
                 onChange={changeInstitution}
                 required

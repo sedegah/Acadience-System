@@ -1,5 +1,5 @@
 import express from "express";
-import { all, one, run, audit } from "../db.js";
+import { all, one, run, audit, transaction } from "../db.js";
 import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { DEPARTMENT_CATALOG } from "../departments.js";
 import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
@@ -287,29 +287,41 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
   if (req.user.role === "student" && !isValidStudentId(university, studentId)) {
     return res.status(400).json({ error: `Enter a valid ${university.name} student ID (${studentIdRule(university).hint}).` });
   }
-  run(
-    `UPDATE users SET university_id = ?, shard_key = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
-      WHERE id = ?`,
-    university.id,
-    university.shard_key || null,
-    fullName,
-    department?.id || null,
-    studentId,
-    level,
-    localGhanaPhone(normalizedPhone) || phone,
-    title,
-    office,
-    req.user.id,
-  );
   let autoEnrolledCourses = [];
-  if (req.user.role === "student" && studentId) {
-    autoEnrolledCourses = mergePreImportedEnrollments({
-      universityId: university.id,
-      userId: req.user.id,
+  const outcome = transaction(() => {
+    const updated = run(
+      `UPDATE users
+          SET university_id = ?, shard_key = ?, full_name = ?, department_id = ?, student_id = ?, level = ?, phone = ?, title = ?, office = ?, onboarding_completed = 1
+        WHERE id = ? AND onboarding_completed = 0`,
+      university.id,
+      university.shard_key || null,
+      fullName,
+      department?.id || null,
       studentId,
-      email: req.user.email,
-    });
+      level,
+      localGhanaPhone(normalizedPhone) || phone,
+      title,
+      office,
+      req.user.id,
+    );
+    if (Number(updated.changes || 0) !== 1) {
+      return { alreadyCompleted: true, autoEnrolledCourses: [] };
+    }
+    const merged =
+      req.user.role === "student" && studentId
+        ? mergePreImportedEnrollments({
+            universityId: university.id,
+            userId: req.user.id,
+            studentId,
+            email: req.user.email,
+          })
+        : [];
+    return { alreadyCompleted: false, autoEnrolledCourses: merged };
+  });
+  if (outcome.alreadyCompleted) {
+    return res.status(409).json({ error: "Your onboarding is already complete." });
   }
+  autoEnrolledCourses = outcome.autoEnrolledCourses;
   audit({
     universityId: university.id,
     actorId: req.user.id,
@@ -337,8 +349,18 @@ onboardingRouter.post("/onboarding/complete", requireAuth, requireRole("admin"),
   if (!adminPhone?.phone_verified) {
     return res.status(400).json({ error: "Verify the administrator phone number before finishing setup.", code: "PHONE_NOT_VERIFIED" });
   }
-  run("UPDATE universities SET onboarding_completed = 1 WHERE id = ?", req.user.university_id);
-  run("UPDATE users SET onboarding_completed = 1 WHERE id = ?", req.user.id);
+  const completed = transaction(() => {
+    const updated = run(
+      "UPDATE users SET onboarding_completed = 1 WHERE id = ? AND onboarding_completed = 0",
+      req.user.id,
+    );
+    if (Number(updated.changes || 0) !== 1) return false;
+    run("UPDATE universities SET onboarding_completed = 1 WHERE id = ?", req.user.university_id);
+    return true;
+  });
+  if (!completed) {
+    return res.status(409).json({ error: "Institution setup was already completed." });
+  }
   audit({
     universityId: req.user.university_id,
     actorId: req.user.id,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { homePathForRole, useAuth } from "../lib/auth";
@@ -88,10 +88,14 @@ export function OnboardingPage() {
     phone: "",
     universityId: "",
   });
+  const deptReqRef = useRef(0);
+  const actionLockRef = useRef(false);
 
   useEffect(() => {
+    let alive = true;
     api<OnboardingStatus>("/onboarding/status", { retry: false })
       .then((data) => {
+        if (!alive) return;
         if (data.completed) {
           navigate(homePathForRole(data.role), { replace: true });
           return;
@@ -105,23 +109,35 @@ export function OnboardingPage() {
           location: data.university.location || "",
           academicYear: data.university.academicYear || "2026/2027",
         });
-        setDepartments(data.departments);
-        setUniversities(data.universities || []);
+        const allUnis = data.universities || [];
+        const realUnis =
+          data.role === "admin"
+            ? allUnis
+            : allUnis.filter((u) => u.domain !== "acadience.edu" || allUnis.length <= 1);
+        const isPlaceholderUni =
+          data.role !== "admin" && data.university.domain === "acadience.edu" && realUnis.length > 0;
+        setDepartments(isPlaceholderUni ? [] : data.departments);
+        setUniversities(realUnis);
         setSelected(data.role === "admin" ? data.departments.map((department) => department.id) : []);
         setProfile({
           fullName: data.profile.fullName || "",
-          departmentId: String(data.departments[0]?.id || ""),
+          departmentId: isPlaceholderUni ? "" : String(data.departments[0]?.id || ""),
           studentId: data.profile.studentId || "",
           level: data.profile.level || "Level 100",
           title: data.profile.title || "Dr.",
           office: data.profile.office || "",
           phone: data.profile.phone || "",
-          universityId: String(data.university.id),
+          universityId: isPlaceholderUni ? "" : String(data.university.id),
         });
         setPhoneVerified(Boolean(data.profile.phoneVerified));
         setPhoneStage(data.profile.phoneVerified ? "verified" : "idle");
       })
-      .catch((err) => setError((err as Error).message));
+      .catch((err) => {
+        if (alive) setError((err as Error).message);
+      });
+    return () => {
+      alive = false;
+    };
   }, [navigate]);
 
   const isAdmin = status?.role === "admin";
@@ -230,18 +246,33 @@ export function OnboardingPage() {
   };
 
   const changeInstitution = async (universityId: string) => {
+    const reqId = ++deptReqRef.current;
     setProfile((current) => ({ ...current, universityId, departmentId: "" }));
+    setDepartments([]);
     setError(null);
+    if (!universityId) return;
     try {
       const data = await api<{ departments: Department[] }>(`/public/institutions/${universityId}/departments`, { retry: false });
+      if (deptReqRef.current !== reqId) return;
       setDepartments(data.departments);
-      setProfile((current) => ({ ...current, universityId, departmentId: String(data.departments[0]?.id || "") }));
+      setProfile((current) =>
+        current.universityId === universityId
+          ? { ...current, departmentId: String(data.departments[0]?.id || "") }
+          : current,
+      );
     } catch (err) {
+      if (deptReqRef.current !== reqId) return;
       setError((err as Error).message);
     }
   };
 
   const saveProfile = async () => {
+    if (actionLockRef.current) return;
+    if (!individualMode && !profile.universityId) {
+      setError("Search and select your institution first.");
+      return;
+    }
+    actionLockRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -265,6 +296,7 @@ export function OnboardingPage() {
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      actionLockRef.current = false;
       setBusy(false);
     }
   };
