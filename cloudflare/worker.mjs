@@ -192,6 +192,23 @@ export default {
       return env.ACADIENCE_PROD.get(id).fetch(request);
     }
     const assetResponse = await env.ASSETS.fetch(request);
+    if (url.pathname.startsWith("/assets/")) {
+      const ct = String(assetResponse.headers.get("content-type") || "");
+      // Never serve SPA index.html as a JS/CSS asset or cache a missing asset
+      if (ct.includes("text/html")) {
+        return new Response("Asset not found", {
+          status: 404,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
     return applyStaticHeaders(assetResponse, url.pathname);
   },
   async scheduled(_controller, env, ctx) {

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+document.documentElement.dataset.acadienceBuild = "20261231b";
 import "./styles.css";
 import "./styles-extra.css";
 import "./styles-courses.css";
