@@ -6125,6 +6125,147 @@ html.landing-scroll body::-webkit-scrollbar {
   background: var(--line);
 }
 
+.inst-picker {
+  position: relative;
+}
+
+.inst-picker__input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.inst-picker__logo {
+  position: absolute;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line-faint);
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink);
+  pointer-events: none;
+  padding: 2px;
+}
+
+.inst-picker__logo img,
+.inst-picker__opt-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.inst-picker__input-wrap .input.has-logo {
+  padding-left: 42px;
+  padding-right: 32px;
+}
+
+.inst-picker__clear {
+  position: absolute;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--field, rgba(0, 0, 0, 0.06));
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.inst-picker__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 42px rgba(10, 18, 36, 0.16);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inst-picker__opt {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.inst-picker__opt.is-hl,
+.inst-picker__opt:hover {
+  background: var(--field, #f2f4f8);
+}
+
+.inst-picker__opt.is-selected {
+  background: rgba(48, 98, 224, 0.1);
+}
+
+.inst-picker__opt-logo {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line-faint);
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.inst-picker__opt-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inst-picker__opt-text b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inst-picker__opt-text small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.inst-picker__empty {
+  padding: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
 
 .uni-mark img,
 .sidebar__institution .uni-mark img {

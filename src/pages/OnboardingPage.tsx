@@ -5,6 +5,7 @@ import { homePathForRole, useAuth } from "../lib/auth";
 import { Button, Switch, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
+import { InstitutionPicker } from "../components/InstitutionPicker";
 
 interface Department {
   id: number;
@@ -489,19 +490,13 @@ export function OnboardingPage() {
                 {!individualMode && (
                   <div className="field">
                     <label htmlFor="ob-university">Institution</label>
-                    <div className="inline" style={{ gap: 10 }}>
-                      {(() => {
-                        const chosen = universities.find((u) => String(u.id) === String(profile.universityId));
-                        return chosen ? (
-                          <span className="tenant-mark" style={{ flex: "none" }}>
-                            {chosen.logoUrl ? <img src={chosen.logoUrl} alt="" /> : chosen.shortName}
-                          </span>
-                        ) : null;
-                      })()}
-                      <select id="ob-university" className="select" style={{ flex: 1 }} value={profile.universityId} onChange={(event) => changeInstitution(event.target.value)}>
-                        {universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
-                      </select>
-                    </div>
+                    <InstitutionPicker
+                      id="ob-university"
+                      institutions={universities}
+                      value={profile.universityId}
+                      onChange={changeInstitution}
+                      required
+                    />
                   </div>
                 )}
                 {!individualMode && (

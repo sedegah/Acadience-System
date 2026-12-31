@@ -6,6 +6,7 @@ import { getDeviceInfo } from "../lib/device";
 import { Button, Modal, useToast } from "../components/ui";
 import { Logo } from "../components/Brand";
 import { Icon } from "../components/Icon";
+import { InstitutionPicker } from "../components/InstitutionPicker";
 import type { PublicConfig, Role, User } from "../types";
 
 function AuthFrame({ children }: { children: ReactNode }) {
@@ -808,17 +809,13 @@ export function RegisterPage() {
             </div>
             <div className="field">
               <label htmlFor="register-institution">Institution</label>
-              <select
+              <InstitutionPicker
                 id="register-institution"
-                className="select"
+                institutions={config?.institutions || []}
                 value={form.universityId}
-                onChange={(event) => changeInstitution(event.target.value)}
+                onChange={changeInstitution}
                 required
-              >
-                {(config?.institutions || []).map((institution) => (
-                  <option key={institution.id} value={institution.id}>{institution.name}</option>
-                ))}
-              </select>
+              />
               <span className="field__hint">Your account will be linked to this institution.</span>
             </div>
             <div className="field">
