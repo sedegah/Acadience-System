@@ -70,30 +70,52 @@ export function SessionReviewPage() {
   );
 
   const act = async () => {
-    if (!selected || !pendingAction) return;
+    if (!selected || !pendingAction || !data) return;
+    const action = pendingAction;
+    const targetRecord = selected;
+    const previousData = data;
+    const optimisticStatus: AttendanceRecord["status"] =
+      action === "approve" ? "present" : action === "flag" ? "flagged" : "absent";
+    const optimisticVerification: AttendanceRecord["verification"] =
+      action === "approve" ? "verified" : action === "flag" ? "flagged" : "rejected";
+
+    // Optimistic UI update: reflect immediately (0ms) and rollback cleanly if the server rejects.
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            records: current.records.map((rec) =>
+              rec.id === targetRecord.id
+                ? { ...rec, status: optimisticStatus, verification: optimisticVerification }
+                : rec,
+            ),
+          }
+        : current,
+    );
+    setReviewOpen(false);
+    setPendingAction(null);
     setBusy(true);
     try {
-      await api(`/lecturer/sessions/${sessionId}/records/${selected.id}/review`, {
+      await api(`/lecturer/sessions/${sessionId}/records/${targetRecord.id}/review`, {
         method: "POST",
-        body: { action: pendingAction },
+        body: { action },
       });
       push({
         title:
-          pendingAction === "approve"
+          action === "approve"
             ? "Attendance approved"
-            : pendingAction === "flag"
+            : action === "flag"
               ? "Record flagged for review"
               : "Student marked absent",
         message:
-          pendingAction === "approve"
-            ? `${selected.studentName} now has a verified record.`
-            : `${selected.studentName} has been updated.`,
-        tone: pendingAction === "approve" ? "success" : "info",
+          action === "approve"
+            ? `${targetRecord.studentName} now has a verified record.`
+            : `${targetRecord.studentName} has been updated.`,
+        tone: action === "approve" ? "success" : "info",
       });
-      setReviewOpen(false);
-      setPendingAction(null);
       await load();
     } catch (err) {
+      setData(previousData);
       push({ title: "Could not update record", message: (err as Error).message, tone: "error" });
     } finally {
       setBusy(false);

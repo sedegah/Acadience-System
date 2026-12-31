@@ -250,36 +250,7 @@ export function Empty({
   );
 }
 
-export function LoadingBlock({ label = "Loading" }: { label?: string }) {
-  return (
-    <div className="loader-block">
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <div className="loader" />
-        <span className="eyebrow">{label}</span>
-      </div>
-    </div>
-  );
-}
-
-export function PageLoader() {
-  return (
-    <div className="loading-screen" role="status" aria-live="polite" aria-label="Loading Acadience">
-      <div className="loading-brand">
-        <div className="loading-brand__orbit" aria-hidden="true">
-          <span className="loading-brand__ring loading-brand__ring--a" />
-          <span className="loading-brand__ring loading-brand__ring--b" />
-          <div className="loading-brand__core">
-            <img src="/brand/acadience-icon.png" alt="" className="loading-brand__mark" />
-          </div>
-        </div>
-        <div className="loading-brand__word">
-          <span className="loading-brand__name">Acadience</span>
-          <span className="loading-brand__sub">Preparing workspace</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+export { AcadienceMarkSvg, LoadingBlock, PageLoader } from "./PageLoader";
 
 export function Modal({
   open,

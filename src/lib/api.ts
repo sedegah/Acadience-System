@@ -5,6 +5,17 @@ const API_BASE = "/api";
 let accessToken: string | null = null;
 let refreshPromise: Promise<AuthPayload | null> | null = null;
 
+// Short-lived client SWR cache & in-flight GET deduplication for instant tab switches.
+const GET_CACHE = new Map<string, { data: unknown; storedAt: number }>();
+const IN_FLIGHT_GET = new Map<string, Promise<unknown>>();
+const GET_CACHE_FRESH_MS = 12_000;
+const GET_CACHE_STALE_MS = 60_000;
+
+export function clearApiCache() {
+  GET_CACHE.clear();
+  IN_FLIGHT_GET.clear();
+}
+
 function readableMessage(value: unknown): string {
   if (typeof value === "string") return value.trim();
   if (value == null) return "";
@@ -43,6 +54,7 @@ export class ApiError extends Error {
 }
 
 export function setAccessToken(token: string | null) {
+  if (accessToken !== token) clearApiCache();
   accessToken = token;
 }
 
@@ -91,9 +103,17 @@ interface ApiOptions {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   retry?: boolean;
+  cache?: boolean;
 }
 
-export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+function isCacheableGet(path: string, method: string, optCache?: boolean): boolean {
+  if (optCache === false || method.toUpperCase() !== "GET") return false;
+  if (path.startsWith("/public/check-in/device-status")) return false;
+  if (path.includes("/qr") || path.includes("/stream")) return false;
+  return true;
+}
+
+async function fetchApi<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = "GET", body, headers = {}, signal, retry = true } = options;
   const requestHeaders: Record<string, string> = {
     Accept: "application/json",
@@ -133,8 +153,9 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   if (res.status === 401 && retry && !path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      return api<T>(path, { ...options, retry: false });
+      return fetchApi<T>(path, { ...options, retry: false });
     }
+    clearApiCache();
     emit("acadience:session-expired");
   }
 
@@ -158,6 +179,53 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   }
   if (data?.accessToken) accessToken = data.accessToken;
   return data as T;
+}
+
+export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  if (method !== "GET") {
+    const result = await fetchApi<T>(path, options);
+    clearApiCache();
+    return result;
+  }
+
+  if (!isCacheableGet(path, method, options.cache) || options.signal) {
+    return fetchApi<T>(path, options);
+  }
+
+  const cacheKey = `${accessToken ? "auth" : "anon"}:${path}`;
+  const cached = GET_CACHE.get(cacheKey);
+  const now = Date.now();
+  if (cached && now - cached.storedAt < GET_CACHE_FRESH_MS) {
+    return cached.data as T;
+  }
+
+  const revalidate = () => {
+    const existing = IN_FLIGHT_GET.get(cacheKey);
+    if (existing) return existing as Promise<T>;
+    const promise = fetchApi<T>(path, options)
+      .then((fresh) => {
+        GET_CACHE.set(cacheKey, { data: fresh, storedAt: Date.now() });
+        if (GET_CACHE.size > 120) {
+          const oldestKey = GET_CACHE.keys().next().value;
+          if (oldestKey) GET_CACHE.delete(oldestKey);
+        }
+        return fresh;
+      })
+      .finally(() => {
+        IN_FLIGHT_GET.delete(cacheKey);
+      });
+    IN_FLIGHT_GET.set(cacheKey, promise);
+    return promise;
+  };
+
+  if (cached && now - cached.storedAt < GET_CACHE_STALE_MS) {
+    // Stale-while-revalidate: return immediately (0ms) and refresh quietly in background.
+    revalidate().catch(() => {});
+    return cached.data as T;
+  }
+
+  return revalidate();
 }
 
 export async function publicConfig() {

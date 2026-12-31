@@ -42,6 +42,23 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="preload" href="/fonts/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/brand/acadience-mark-white.png" as="image" />
+    <style>
+      #ac-boot-loader{min-height:100dvh;display:grid;place-items:center;margin:0;background:radial-gradient(circle at 50% 42%,rgba(48,98,224,.10),transparent 52%),#f5f7fb;color:#0e1320;font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif}
+      [data-theme="chalkboard"] #ac-boot-loader{background:radial-gradient(circle at 50% 42%,rgba(143,168,255,.14),transparent 50%),#0b111c;color:#f3f6fc}
+      #ac-boot-loader .ac-bl{display:flex;flex-direction:column;align-items:center;gap:18px}
+      #ac-boot-loader .ac-bl-orb{position:relative;width:96px;height:96px;display:grid;place-items:center}
+      #ac-boot-loader .ac-bl-ring{position:absolute;inset:0;border-radius:999px;border:1.5px solid rgba(48,98,224,.34);animation:ac-bl-pulse 2s cubic-bezier(.16,1,.3,1) infinite}
+      #ac-boot-loader .ac-bl-ring.b{border-color:rgba(35,226,160,.36);animation-delay:1s}
+      #ac-boot-loader .ac-bl-core{position:relative;z-index:2;width:62px;height:62px;border-radius:18px;background:#0b1628;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 32px rgba(11,22,40,.22);display:grid;place-items:center}
+      #ac-boot-loader .ac-bl-name{font-size:21px;font-weight:650;letter-spacing:-.025em;line-height:1.1}
+      #ac-boot-loader .ac-bl-bar{width:112px;height:3px;border-radius:999px;background:rgba(14,19,32,.09);overflow:hidden;position:relative}
+      [data-theme="chalkboard"] #ac-boot-loader .ac-bl-bar{background:rgba(243,246,252,.12)}
+      #ac-boot-loader .ac-bl-bar::after{content:"";position:absolute;inset:0;width:44%;border-radius:999px;background:linear-gradient(90deg,#3062e0,#23e2a0);animation:ac-bl-slide 1.15s cubic-bezier(.4,0,.2,1) infinite}
+      @keyframes ac-bl-pulse{0%{transform:scale(.66);opacity:.8}100%{transform:scale(1.38);opacity:0}}
+      @keyframes ac-bl-slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+      @media(prefers-reduced-motion:reduce){#ac-boot-loader .ac-bl-ring,#ac-boot-loader .ac-bl-bar::after{animation:none}}
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -109,7 +126,25 @@
     <title>Acadience Attendance - Verified University QR &amp; GPS Attendance</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="ac-boot-loader" role="status" aria-live="polite" aria-label="Loading Acadience">
+        <div class="ac-bl">
+          <div class="ac-bl-orb" aria-hidden="true">
+            <span class="ac-bl-ring"></span>
+            <span class="ac-bl-ring b"></span>
+            <div class="ac-bl-core">
+              <svg viewBox="0 0 64 64" width="44" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="2.4" stroke-dasharray="2.6 4.4" stroke-linecap="round"/>
+                <path d="M21 44L32 19L43 44" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26.5 34.5L31 39L39 28.5" stroke="#23E2A0" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <span class="ac-bl-name">Acadience</span>
+          <div class="ac-bl-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
