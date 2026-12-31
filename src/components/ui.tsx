@@ -263,17 +263,19 @@ export function LoadingBlock({ label = "Loading" }: { label?: string }) {
 
 export function PageLoader() {
   return (
-    <div className="loading-screen" role="status" aria-live="polite">
+    <div className="loading-screen" role="status" aria-live="polite" aria-label="Loading Acadience">
       <div className="loading-brand">
-        <div className="loading-brand__tile">
-          <img src="/brand/acadience-mark-white.png" alt="" className="loading-brand__mark" />
+        <div className="loading-brand__orbit" aria-hidden="true">
+          <span className="loading-brand__ring loading-brand__ring--a" />
+          <span className="loading-brand__ring loading-brand__ring--b" />
+          <div className="loading-brand__core">
+            <img src="/brand/acadience-icon.png" alt="" className="loading-brand__mark" />
+          </div>
         </div>
-        <div className="loading-brand__name">Acadience</div>
-        <div className="loading-brand__line"><span /></div>
-      </div>
-      <div className="loading-brand__caption">
-        <span className="loading-brand__dot" aria-hidden="true" />
-        Attendance, intelligently verified
+        <div className="loading-brand__word">
+          <span className="loading-brand__name">Acadience</span>
+          <span className="loading-brand__sub">Preparing workspace</span>
+        </div>
       </div>
     </div>
   );
