@@ -4,6 +4,7 @@ import { requireAuth, requireRole, clientIp } from "../auth.js";
 import { DEPARTMENT_CATALOG } from "../departments.js";
 import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
 import { isValidStudentId, studentIdRule } from "../institutions.js";
+import { mergePreImportedEnrollments } from "../rosterImport.js";
 
 export const onboardingRouter = express.Router();
 
@@ -300,6 +301,15 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     office,
     req.user.id,
   );
+  let autoEnrolledCourses = [];
+  if (req.user.role === "student" && studentId) {
+    autoEnrolledCourses = mergePreImportedEnrollments({
+      universityId: university.id,
+      userId: req.user.id,
+      studentId,
+      email: req.user.email,
+    });
+  }
   audit({
     universityId: university.id,
     actorId: req.user.id,
@@ -307,10 +317,10 @@ onboardingRouter.put("/onboarding/profile", requireAuth, requireRole("student", 
     action: "onboarding.profile_completed",
     entityType: "user",
     entityId: req.user.id,
-    details: { department: department?.code || "independent", tenantType: university.tenant_type || "institution" },
+    details: { department: department?.code || "independent", tenantType: university.tenant_type || "institution", autoEnrolledCourses },
     ip: clientIp(req),
   });
-  res.json({ ok: true });
+  res.json({ ok: true, autoEnrolledCourses });
 });
 
 onboardingRouter.post("/onboarding/complete", requireAuth, requireRole("admin"), (req, res) => {

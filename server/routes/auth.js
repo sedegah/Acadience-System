@@ -17,6 +17,7 @@ import { normalizeDeviceId } from "../devices.js";
 import { seedDepartments } from "../departments.js";
 import { sendPhoneOtp, hashOtp, verifyOtpRow, normalizeGhanaPhone, localGhanaPhone, smsConfigured } from "../sms.js";
 import { isValidStudentId, studentIdRule } from "../institutions.js";
+import { claimOrCreateStudentAccount } from "../rosterImport.js";
 
 export const authRouter = express.Router();
 
@@ -526,8 +527,17 @@ authRouter.post("/auth/register", async (req, res) => {
   if (departmentId && !department) {
     return res.status(400).json({ error: "Choose a valid department." });
   }
-  if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", email)) {
-    return res.status(409).json({ error: "An account already exists for this email. Sign in instead." });
+  const existingByEmail = one("SELECT id, role, university_id, verified, phone_verified FROM users WHERE email = ? COLLATE NOCASE", email);
+  if (existingByEmail) {
+    const isClaimablePlaceholder =
+      role === "student" &&
+      existingByEmail.role === "student" &&
+      existingByEmail.university_id === university.id &&
+      !existingByEmail.verified &&
+      !existingByEmail.phone_verified;
+    if (!isClaimablePlaceholder) {
+      return res.status(409).json({ error: "An account already exists for this email. Sign in instead." });
+    }
   }
   const existingRegistration = activeSmsRequest(email, "registration");
   if (existingRegistration) {
@@ -592,26 +602,44 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
     const result = verifyOtpRow({ table: "sms_auth_requests", id: request.id, codeHash: request.code_hash, attempts: request.attempts, code });
     if (!result.verified) return otpFailure(res, result);
     const payload = JSON.parse(request.payload);
-    if (one("SELECT id FROM users WHERE email = ? COLLATE NOCASE", payload.email)) {
-      run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
-      return res.status(409).json({ error: "An account already exists for this email." });
+    const existingByEmail = one("SELECT id, role, university_id, verified, phone_verified FROM users WHERE email = ? COLLATE NOCASE", payload.email);
+    if (existingByEmail) {
+      const isClaimablePlaceholder =
+        payload.role === "student" &&
+        existingByEmail.role === "student" &&
+        existingByEmail.university_id === payload.universityId &&
+        !existingByEmail.verified &&
+        !existingByEmail.phone_verified;
+      if (!isClaimablePlaceholder) {
+        run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
+        return res.status(409).json({ error: "An account already exists for this email." });
+      }
     }
-    const inserted = run(
-      `INSERT INTO users (university_id, shard_key, department_id, role, email, password_hash, full_name, student_id, staff_id, phone, phone_verified, verified)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
-      payload.universityId,
-      payload.shardKey,
-      payload.departmentId,
-      payload.role,
-      payload.email,
-      payload.passwordHash,
-      payload.fullName,
-      payload.studentId,
-      payload.staffId,
-      payload.phone,
-    );
+
+    let userId;
+    let autoEnrolledCourses = [];
+    if (payload.role === "student") {
+      const claimed = claimOrCreateStudentAccount(payload);
+      userId = claimed.userId;
+      autoEnrolledCourses = claimed.autoEnrolledCourses;
+    } else {
+      const inserted = run(
+        `INSERT INTO users (university_id, shard_key, department_id, role, email, password_hash, full_name, student_id, staff_id, phone, phone_verified, verified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+        payload.universityId,
+        payload.shardKey,
+        payload.departmentId,
+        payload.role,
+        payload.email,
+        payload.passwordHash,
+        payload.fullName,
+        payload.studentId,
+        payload.staffId,
+        payload.phone,
+      );
+      userId = Number(inserted.lastInsertRowid);
+    }
     run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
-    const userId = Number(inserted.lastInsertRowid);
     const user = one(
       `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
               d.name AS department_name, d.code AS department_code
@@ -639,7 +667,9 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
       title: "Welcome to Acadience",
       body:
         payload.role === "student"
-          ? "Your phone is verified. Join a course with its course code to start tracking attendance."
+          ? autoEnrolledCourses.length
+            ? `Your phone is verified. You were automatically enrolled in ${autoEnrolledCourses.join(", ")} from your lecturer's class list.`
+            : "Your phone is verified. Join a course with its course code to start tracking attendance."
           : "Your phone is verified. Create your first course to start an attendance session.",
     });
     return res.json({ user: profileResponse(user), ...tokens });

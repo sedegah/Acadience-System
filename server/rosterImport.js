@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { one, run, audit, transaction } from "./db.js";
+import { all, one, run, audit, transaction } from "./db.js";
 import { hashPassword } from "./auth.js";
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -306,4 +306,181 @@ export function importRoster({ course, university, records, actor, ip }) {
     skippedCount: skipped.length,
     createdAccounts,
   };
+}
+
+/**
+ * Finds unverified placeholder student accounts created by lecturer roster imports
+ * that match the student's ID or email at this institution.
+ */
+export function findPreImportedPlaceholders({ universityId, studentId, email, excludeUserId = null }) {
+  const cleanId = clean(studentId);
+  const cleanEmail = clean(email).toLowerCase();
+  if (!cleanId && !cleanEmail) return [];
+
+  const clauses = [];
+  const params = [universityId];
+  if (cleanId) {
+    clauses.push("student_id = ? COLLATE NOCASE");
+    params.push(cleanId);
+  }
+  if (cleanEmail) {
+    clauses.push("email = ? COLLATE NOCASE");
+    params.push(cleanEmail);
+  }
+
+  let sql = `SELECT * FROM users
+              WHERE university_id = ?
+                AND role = 'student'
+                AND verified = 0
+                AND phone_verified = 0
+                AND (${clauses.join(" OR ")})`;
+  if (excludeUserId) {
+    sql += " AND id <> ?";
+    params.push(excludeUserId);
+  }
+  sql += " ORDER BY id ASC";
+  return all(sql, ...params);
+}
+
+/**
+ * Merges enrollments and any attendance records from pre-imported placeholder student rows
+ * into the real student's account, then removes the placeholder rows.
+ * Returns the list of course codes the student is now enrolled in from those placeholders.
+ */
+export function mergePreImportedEnrollments({ universityId, userId, studentId, email }) {
+  const placeholders = findPreImportedPlaceholders({
+    universityId,
+    studentId,
+    email,
+    excludeUserId: userId,
+  });
+  if (!placeholders.length) return [];
+
+  const enrolledCodes = new Set();
+  transaction(() => {
+    for (const placeholder of placeholders) {
+      const courses = all(
+        `SELECT e.course_id, c.code
+           FROM enrollments e
+           JOIN courses c ON c.id = e.course_id
+          WHERE e.student_id = ? AND c.university_id = ?`,
+        placeholder.id,
+        universityId,
+      );
+      for (const row of courses) {
+        const exists = one(
+          "SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?",
+          row.course_id,
+          userId,
+        );
+        if (!exists) {
+          run("INSERT INTO enrollments (course_id, student_id) VALUES (?, ?)", row.course_id, userId);
+        }
+        enrolledCodes.add(row.code);
+      }
+      run("UPDATE attendance_records SET student_id = ? WHERE student_id = ?", userId, placeholder.id);
+      run("DELETE FROM enrollments WHERE student_id = ?", placeholder.id);
+      run("DELETE FROM users WHERE id = ?", placeholder.id);
+    }
+  });
+  return [...enrolledCodes];
+}
+
+/**
+ * Claims an existing pre-imported placeholder student account on registration (or inserts a new user
+ * if none exists), merging any additional matching placeholder rows so the student is automatically
+ * enrolled in every class whose roster included their student ID or email.
+ */
+export function claimOrCreateStudentAccount(payload) {
+  return transaction(() => {
+    const placeholders = findPreImportedPlaceholders({
+      universityId: payload.universityId,
+      studentId: payload.studentId,
+      email: payload.email,
+    });
+
+    let userId;
+    if (placeholders.length > 0) {
+      const primary = placeholders[0];
+      userId = primary.id;
+      run(
+        `UPDATE users
+            SET university_id = ?,
+                shard_key = ?,
+                department_id = COALESCE(?, department_id),
+                email = ?,
+                password_hash = ?,
+                full_name = ?,
+                student_id = ?,
+                phone = ?,
+                phone_verified = 1,
+                verified = 1,
+                active = 1
+          WHERE id = ?`,
+        payload.universityId,
+        payload.shardKey,
+        payload.departmentId,
+        payload.email,
+        payload.passwordHash,
+        payload.fullName,
+        payload.studentId,
+        payload.phone,
+        userId,
+      );
+
+      // Merge any extra placeholder rows (strictly scoped to the same institution)
+      for (const extra of placeholders.slice(1)) {
+        const courses = all(
+          `SELECT e.course_id
+             FROM enrollments e
+             JOIN courses c ON c.id = e.course_id
+            WHERE e.student_id = ? AND c.university_id = ?`,
+          extra.id,
+          payload.universityId,
+        );
+        for (const row of courses) {
+          const exists = one(
+            "SELECT id FROM enrollments WHERE course_id = ? AND student_id = ?",
+            row.course_id,
+            userId,
+          );
+          if (!exists) {
+            run("INSERT INTO enrollments (course_id, student_id) VALUES (?, ?)", row.course_id, userId);
+          }
+        }
+        run(
+          "UPDATE attendance_records SET student_id = ? WHERE student_id = ? AND university_id = ?",
+          userId,
+          extra.id,
+          payload.universityId,
+        );
+        run("DELETE FROM enrollments WHERE student_id = ?", extra.id);
+        run("DELETE FROM users WHERE id = ? AND university_id = ?", extra.id, payload.universityId);
+      }
+    } else {
+      const inserted = run(
+        `INSERT INTO users (university_id, shard_key, department_id, role, email, password_hash, full_name, student_id, staff_id, phone, phone_verified, verified)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+        payload.universityId,
+        payload.shardKey,
+        payload.departmentId,
+        payload.role,
+        payload.email,
+        payload.passwordHash,
+        payload.fullName,
+        payload.studentId,
+        payload.staffId,
+        payload.phone,
+      );
+      userId = Number(inserted.lastInsertRowid);
+    }
+
+    const autoEnrolledCourses = all(
+      `SELECT c.code FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.student_id = ? AND c.university_id = ? ORDER BY c.code`,
+      userId,
+      payload.universityId,
+    ).map((r) => r.code);
+
+    return { userId, claimed: placeholders.length > 0, autoEnrolledCourses };
+  });
 }
