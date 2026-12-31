@@ -822,35 +822,33 @@ export function RegisterPage() {
               />
               <span className="field__hint">Use Gmail for now. You’ll choose your university and department next.</span>
             </div>
-            <div className="form-grid">
+            <div className="field">
+              <label htmlFor="register-dept">Department</label>
+              <DepartmentPicker
+                id="register-dept"
+                departments={departments}
+                value={form.departmentId}
+                onChange={(departmentId) => update("departmentId", departmentId)}
+                disabled={!form.universityId}
+                required
+              />
+            </div>
+            {role === "student" && (
               <div className="field">
-                <label htmlFor="register-dept">Department</label>
-                <DepartmentPicker
-                  id="register-dept"
-                  departments={departments}
-                  value={form.departmentId}
-                  onChange={(departmentId) => update("departmentId", departmentId)}
-                  disabled={!form.universityId}
+                <label htmlFor="register-id">Student ID</label>
+                <input
+                  id="register-id"
+                  className="input"
+                  placeholder={studentIdNumeric ? `e.g. ${"1".repeat(studentIdLength)}` : "Your student ID"}
+                  value={form.studentId}
+                  onChange={(event) => update("studentId", studentIdNumeric ? event.target.value.replace(/\D/g, "").slice(0, studentIdLength) : event.target.value)}
+                  inputMode={studentIdNumeric ? "numeric" : "text"}
+                  maxLength={studentIdNumeric ? studentIdLength : 20}
                   required
                 />
+                {studentIdNumeric && <span className="field__hint">{studentIdLength} digits, numbers only.</span>}
               </div>
-              {role === "student" && (
-                <div className="field">
-                  <label htmlFor="register-id">Student ID</label>
-                  <input
-                    id="register-id"
-                    className="input"
-                    placeholder={studentIdNumeric ? `e.g. ${"1".repeat(studentIdLength)}` : "Your student ID"}
-                    value={form.studentId}
-                    onChange={(event) => update("studentId", studentIdNumeric ? event.target.value.replace(/\D/g, "").slice(0, studentIdLength) : event.target.value)}
-                    inputMode={studentIdNumeric ? "numeric" : "text"}
-                    maxLength={studentIdNumeric ? studentIdLength : 20}
-                    required
-                  />
-                  {studentIdNumeric && <span className="field__hint">{studentIdLength} digits, numbers only.</span>}
-                </div>
-              )}
-            </div>
+            )}
             <div className="field">
               <label htmlFor="register-phone">Phone number</label>
               <input
