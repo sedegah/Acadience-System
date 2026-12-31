@@ -422,7 +422,15 @@ input[type="range"] {
 .history-filters button.is-active {
   background: var(--ink);
   border-color: var(--ink);
-  color: var(--dark);
+  color: #ffffff;
+}
+
+[data-theme="chalkboard"] .history-filters button.is-active {
+  color: #0b1220;
+}
+
+.history-filters button.is-active span {
+  opacity: 0.78;
 }
 
 .history-filters button span {
