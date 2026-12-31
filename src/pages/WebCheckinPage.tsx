@@ -14,27 +14,24 @@ import { formatDate, formatTime } from "../lib/utils";
 interface Preview {
   tokenValid: boolean;
   tokenError: string | null;
-  session: Session;
-  course: { id: number; code: string; name: string };
-  university: { name: string; short_name: string; domain: string };
-  policy: { minGpsAccuracyM: number; deviceBinding: boolean; flagUncertainGps: boolean };
-  demoLocations: {
-    inside: { latitude: number; longitude: number; accuracy: number };
-    weak: { latitude: number; longitude: number; accuracy: number };
-    outside: { latitude: number; longitude: number; accuracy: number };
+  rosterUploaded?: boolean;
+  session: {
+    courseCode: string;
+    courseName: string;
+    venueName: string;
+    venueBuilding?: string;
+    radiusM: number;
+    startsAt: string;
+    endsAt: string;
+    lateAfterMin: number;
+    status: Session["status"];
   };
+  course: { code: string; name: string };
+  university: { name: string; short_name: string } | null;
+  policy: { minGpsAccuracyM: number; deviceBinding: boolean; flagUncertainGps: boolean };
 }
 
 type Coords = { latitude: number; longitude: number; accuracy: number; source: "gps" | "inside" | "weak" | "outside" };
-
-function distanceMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
-  const R = 6371008.8;
-  const toRad = (value: number) => (value * Math.PI) / 180;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLng = toRad(b.longitude - a.longitude);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 export function WebCheckinPage() {
   const [searchParams] = useSearchParams();
@@ -45,26 +42,43 @@ export function WebCheckinPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [nameLocked, setNameLocked] = useState(false);
+  const [rosterToken, setRosterToken] = useState("");
   const [identityLookup, setIdentityLookup] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [identity, setIdentity] = useState({ studentId: "", fullName: "", courseCode: "" });
+  const rosterUploaded = preview?.rosterUploaded !== false;
   useEffect(() => {
+    if (!preview || !preview.rosterUploaded) {
+      setNameLocked(false);
+      setRosterToken("");
+      setIdentityLookup(false);
+      return;
+    }
     const studentId = identity.studentId.trim();
-    if ((!token && !preview) || studentId.length < 4) return;
+    if (!token || studentId.length < 4) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setIdentityLookup(true);
       try {
-        const data = await api<{ matched: boolean; fullName: string; studentId: string; courseCode: string }>("/public/check-in/identity", {
+        const data = await api<{ matched: boolean; rosterUploaded?: boolean; maskedName?: string; rosterToken?: string; courseCode?: string }>("/public/check-in/identity", {
           method: "POST",
           retry: false,
           body: { token, studentId },
         });
         if (cancelled) return;
-        setIdentity((current) => ({ ...current, fullName: data.fullName, courseCode: data.courseCode }));
-        setNameLocked(true);
+        if (data.matched && data.maskedName) {
+          setIdentity((current) => ({ ...current, fullName: data.maskedName || current.fullName, courseCode: data.courseCode || current.courseCode }));
+          setRosterToken(data.rosterToken || "");
+          setNameLocked(true);
+        } else {
+          setRosterToken("");
+          setNameLocked(false);
+        }
       } catch {
-        if (!cancelled) setNameLocked(false);
+        if (!cancelled) {
+          setRosterToken("");
+          setNameLocked(false);
+        }
       } finally {
         if (!cancelled) setIdentityLookup(false);
       }
@@ -148,6 +162,7 @@ export function WebCheckinPage() {
           token,
           studentId: identity.studentId,
           fullName: identity.fullName,
+          rosterToken: rosterToken || undefined,
           courseCode: identity.courseCode,
           latitude: coords.latitude,
           longitude: coords.longitude,
@@ -198,15 +213,7 @@ export function WebCheckinPage() {
     }
   };
 
-  const approximateDistance = useMemo(() => {
-    if (!preview || !coords) return null;
-    return Math.round(
-      distanceMeters(
-        { latitude: preview.session.latitude, longitude: preview.session.longitude },
-        coords,
-      ),
-    );
-  }, [preview, coords]);
+  const approximateDistance = null;
 
   const mapMode = useMemo(() => {
     if (!coords) return "venue" as const;
@@ -324,7 +331,7 @@ export function WebCheckinPage() {
                 <div className="webcheck-facts">
                   <span><Icon name="Geofence" size={13} /> {preview?.session.radiusM} m geofence</span>
                   <span><Icon name="Late" size={13} /> late after {preview?.session.lateAfterMin} min</span>
-                  <span><Icon name="University" size={13} /> {preview?.university.name}</span>
+                  <span><Icon name="University" size={13} /> {preview?.university?.name || "Institution"}</span>
                 </div>
               </div>
 
@@ -339,7 +346,9 @@ export function WebCheckinPage() {
                 <div className="eyebrow">Step 1 · Confirm identity</div>
                 <h2>Enter your student details</h2>
                 <p className="webcheck-lead">
-                  Enter your student ID and the name on your course roster will be filled automatically. Each device can record one check-in per session.
+                  {rosterUploaded
+                    ? "Enter your student ID and the name on your course roster will be filled automatically. Each device can record one check-in per session."
+                    : "Enter your student ID, full name, and course code. No class roster has been uploaded yet, so you will be added to the course roster automatically when your check-in is verified."}
                 </p>
                 <div className="webcheck-form-grid">
                   <div className="field">
@@ -354,25 +363,27 @@ export function WebCheckinPage() {
                         setIdentity((current) => ({ ...current, studentId: next }));
                         if (nameLocked) {
                           setNameLocked(false);
+                          setRosterToken("");
                           setIdentity((current) => ({ ...current, fullName: "" }));
                         }
                       }}
                       required
                     />
-                    {identityLookup && <span className="field__hint">Checking the course roster…</span>}
+                    {rosterUploaded && identityLookup && <span className="field__hint">Checking the course roster…</span>}
                   </div>
                   <div className="field">
                     <label htmlFor="web-full-name">Full name</label>
                     <input
                       id="web-full-name"
                       className="input"
-                      placeholder="Your full name as registered"
+                      placeholder={rosterUploaded ? "Your full name as registered" : "Type your full name"}
                       value={identity.fullName}
                       onChange={(event) => setIdentity((current) => ({ ...current, fullName: event.target.value }))}
-                      readOnly={nameLocked}
+                      readOnly={rosterUploaded && nameLocked}
                       required
                     />
-                    {nameLocked && <span className="field__hint">Matched to the course roster and locked.</span>}
+                    {rosterUploaded && nameLocked && <span className="field__hint">Matched to the course roster and locked.</span>}
+                    {!rosterUploaded && <span className="field__hint">Enter your full name to be added to this class roster.</span>}
                   </div>
                   <div className="field">
                     <label htmlFor="web-course-code">Course code</label>
@@ -406,7 +417,7 @@ export function WebCheckinPage() {
                     </div>
                     <div className="inline--between" style={{ marginTop: 8 }}>
                       <span className="tiny muted">
-                        {coords ? `${approximateDistance} m from centre · ±${coords.accuracy} m` : "Location not captured"}
+                        {coords ? `Location captured · ±${Math.round(coords.accuracy)} m accuracy` : "Location not captured"}
                       </span>
                       {coords && <Badge tone={mapMode === "outside" ? "rejected" : mapMode === "weak" ? "flagged" : "verified"}>{mapMode}</Badge>}
                     </div>

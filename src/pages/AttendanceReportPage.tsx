@@ -83,6 +83,20 @@ export function AttendanceReportPage() {
     );
   }
 
+  const seenStudentIds = new Set(
+    data.records.map((r) => String(r.studentNumber || "").trim().toLowerCase()).filter(Boolean),
+  );
+  const seenNames = new Set(
+    data.records.map((r) => String(r.studentName || "").trim().toLowerCase()).filter(Boolean),
+  );
+  const uniqueAbsentees = data.absentees.filter((student) => {
+    const idKey = String(student.studentId || "").trim().toLowerCase();
+    const nameKey = String(student.fullName || "").trim().toLowerCase();
+    if (idKey && seenStudentIds.has(idKey)) return false;
+    if (!idKey && nameKey && seenNames.has(nameKey)) return false;
+    return true;
+  });
+
   const rows = [
     ...data.records.map((record) => ({
       name: record.studentName,
@@ -90,7 +104,7 @@ export function AttendanceReportPage() {
       status: record.status,
       checkedInAt: record.checkedInAt,
     })),
-    ...data.absentees.map((student) => ({
+    ...uniqueAbsentees.map((student) => ({
       name: student.fullName,
       id: student.studentId || "",
       status: "absent",

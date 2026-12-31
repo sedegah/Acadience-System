@@ -56,6 +56,9 @@ playwright-report/
 test-results/
 *.log
 
+# local server directory
+server/
+
 # deploy caches, videos, and local project links
 .vercel/
 .vercel-deploy/
