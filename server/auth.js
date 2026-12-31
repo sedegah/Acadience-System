@@ -242,6 +242,7 @@ export function refreshTokenFromRequest(req) {
 export function findUserById(userId) {
   return one(
     `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id

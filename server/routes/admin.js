@@ -216,7 +216,7 @@ adminRouter.get("/admin/users", (req, res) => {
   }
   const users = all(
     `SELECT u.*, d.name AS department_name, d.code AS department_code,
-            un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+            un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             (SELECT COUNT(*) FROM enrollments e WHERE e.student_id = u.id) AS course_count,
             (SELECT label FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_label,
             (SELECT device_id FROM devices dv WHERE dv.user_id = u.id ORDER BY dv.created_at DESC LIMIT 1) AS device_id
@@ -297,7 +297,7 @@ adminRouter.post("/admin/users", (req, res) => {
 adminRouter.get("/admin/users/:id", (req, res) => {
   const platform = Boolean(req.user.is_platform_admin);
   const row = one(
-    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id
@@ -343,7 +343,7 @@ adminRouter.post("/admin/users/:id/impersonate", (req, res) => {
     return res.status(403).json({ error: "Only the platform developer can open a user workspace." });
   }
   const target = one(
-    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id
@@ -494,7 +494,7 @@ adminRouter.patch("/admin/users/:id", (req, res) => {
     ip: clientIp(req),
   });
   const updated = one(
-    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id

@@ -203,7 +203,7 @@ authRouter.post("/setup", (req, res) => {
     return res.status(409).json({ error: "That institution domain is already registered." });
   }
   const user = one(
-    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id
@@ -240,7 +240,7 @@ authRouter.post("/auth/login", (req, res) => {
     });
   }
   const user = one(
-    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+    `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
             d.name AS department_name, d.code AS department_code
        FROM users u
        JOIN universities un ON un.id = u.university_id
@@ -329,7 +329,7 @@ authRouter.post("/auth/verify-otp", async (req, res) => {
     if (!result.verified) return otpFailure(res, result);
     const payload = JSON.parse(request.payload);
     const user = one(
-      `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+      `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
               d.name AS department_name, d.code AS department_code
          FROM users u
          JOIN universities un ON un.id = u.university_id
@@ -613,7 +613,7 @@ authRouter.post("/auth/verify-registration", async (req, res) => {
     run("DELETE FROM sms_auth_requests WHERE id = ?", request.id);
     const userId = Number(inserted.lastInsertRowid);
     const user = one(
-      `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain,
+      `SELECT u.*, un.name AS university_name, un.short_name AS university_short, un.domain AS university_domain, un.logo_url AS university_logo, un.shard_key AS shard_key,
               d.name AS department_name, d.code AS department_code
          FROM users u
          JOIN universities un ON un.id = u.university_id
