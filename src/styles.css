@@ -580,17 +580,25 @@ svg {
 }
 
 .sidebar__institution .uni-mark {
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
   background: var(--panel-2);
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.uni-mark:has(img),
+.sidebar__institution .uni-mark:has(img) {
+  background: #ffffff;
+  border-color: rgba(20, 22, 27, 0.12);
+  padding: 3px;
 }
 
 .sidebar__institution b {
@@ -4877,16 +4885,18 @@ h1, h2, h3, .page-head h1, .profile-hero h2, .attendance-report-page h1, .attend
 
 
 /* Center the scan CTA icon without changing the CTA palette. */
-.scan-cta__icon {
+.scan-cta .scan-cta__icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-top: 0;
+  opacity: 1;
   line-height: 0;
   padding: 0;
 }
-.scan-cta__icon svg {
+.scan-cta .scan-cta__icon svg {
   display: block;
-  margin: auto;
+  margin: 0;
 }
 
 .tenant-mark {
@@ -6069,12 +6079,15 @@ html.landing-scroll body::-webkit-scrollbar {
 }
 
 
+.uni-mark img,
 .sidebar__institution .uni-mark img {
   width: 100%;
   height: 100%;
+  display: block;
   object-fit: contain;
   border-radius: 5px;
-  background: #fff;
+  background: #ffffff;
+  image-rendering: -webkit-optimize-contrast;
 }
 
 

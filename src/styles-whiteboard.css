@@ -376,6 +376,13 @@
   background: #1f56c9 !important;
   border-color: #1f56c9 !important;
 }
+[data-theme="whiteboard"] .uni-mark:has(img),
+[data-theme="whiteboard"] .sidebar__institution .uni-mark:has(img),
+[data-theme="whiteboard"] .sidebar__institution > .uni-mark:has(img) {
+  background: #ffffff !important;
+  border-color: #d6e2ec !important;
+  padding: 3px !important;
+}
 [data-theme="whiteboard"] .sidebar__institution span:not(.uni-mark) {
   color: #5e7183 !important;
 }
